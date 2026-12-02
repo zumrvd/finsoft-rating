@@ -1,0 +1,22 @@
+name: finsoft_rating
+description: Local Windows app that builds a verified daily sales ranking from a FinSoft export.
+publish_to: none
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  rating_core:
+    path: packages/rating_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true

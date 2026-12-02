@@ -29,17 +29,25 @@ __pycache__/
 
 # Local databases, logs, and temp files
 *.db
-*.sqlite
-*.sqlite3
 *.db-wal
 *.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.key
 *.log
 *.tmp
+/backups/
+/archive/
+/quarantine/
+/logs/
 
 # Excel temp files & accidental real exports (only mock fixtures in test/fixtures/ are allowed)
 ~$*.xlsx
 *.xlsx
-!test/fixtures/**/*.xlsx
+*.xls
+*.xlsm
+!**/test/fixtures/**/*.xlsx
 
 # OS
 Thumbs.db

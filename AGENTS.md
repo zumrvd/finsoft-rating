@@ -69,3 +69,19 @@ Strict one-way dependencies across three layers plus adapters:
 - Small commits; run analyzer and all tests before each commit.
 - Explain every newly created file in 2–3 plain sentences so the owner can understand and defend it.
 - A feature is complete only with code, tests, error states, Azerbaijani localization strings, audit entries, and docs.
+
+## FinSoft Rating build rules (added in S01)
+
+- **Sources of truth and precedence:** `DECISIONS.md` overrides `documents/BLUEPRINT.md`, which overrides everything else. The blueprint lives only at `documents/BLUEPRINT.md`. Progress lives in `PROGRESS.md`.
+- **Before a step:** Read `AGENTS.md`, `PROGRESS.md`, `DECISIONS.md`, and the blueprint sections named in the step prompt. Do only the current step; never start the next one. State a plan first (max 5 lines: files to create or change).
+- **While working:**
+  - Do not invent business rules. If something is unclear, take the safest default from the blueprint, make it configurable, and log it in `DECISIONS.md`. If the blueprint conflicts with itself or is impossible, stop and ask.
+  - Money is never `double`. Never swallow an exception. No network code of any kind.
+  - Mock data only: no real names, numbers, or files anywhere, including tests, fixtures, and screenshots.
+  - Never weaken, skip, or delete a test to make it pass. Fix the code, or ask.
+  - Add a dependency only if the step allows it. Pin the exact version (no `^`) and log the reason in `DECISIONS.md`.
+  - `packages/rating_core` stays pure: no Flutter, no `dart:io`, no UI or data code, and no user-facing text (issue codes and parameters only).
+  - Language policy: all user-facing text is Azerbaijani and comes only from `lib/l10n/app_az.arb` (from S21 on). Tests use the generated ARB getters, not typed strings. Code, comments, identifiers, and commit messages are English. A step is not done if it added any English user-facing text.
+  - Keep code small and readable. Comments explain why, not what. Every public core function has a doc comment.
+- **Before finishing:** Run the analyzer and all tests with zero warnings. Update `PROGRESS.md` (tick the step only if every acceptance check passed) and `DECISIONS.md`. Explain each new file in 2 to 3 plain sentences, because the owner must understand all code. Commit with the message `"Sxx: short title"`. Then write the report in the format below and STOP.
+- **Report format:** 1) Done 2) Files created or changed 3) Commands run and their results 4) Decisions made 5) Open questions 6) Next step (name only, do not start it).

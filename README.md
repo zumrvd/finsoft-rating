@@ -42,3 +42,27 @@ Strict one-way dependencies across three layers plus adapters:
 
 - **Mock data only:** Never commit real FinSoft exports, real employee names, or real sales figures. `.xlsx` files are only permitted inside `test/fixtures/`.
 - **Dependencies:** Pin exact versions from `pub.dev` and commit `pubspec.lock`.
+
+## Development
+
+### Prerequisites
+- Windows 10/11 with Visual Studio Build Tools (Desktop development with C++)
+- Flutter SDK `3.44.8` (Dart `3.12.2`) with Windows desktop enabled (`flutter config --enable-windows-desktop`)
+
+### Common Commands
+```powershell
+# Get dependencies
+pushd packages/rating_core; dart pub get; popd
+flutter pub get
+
+# Static analysis
+pushd packages/rating_core; dart analyze; popd
+flutter analyze
+
+# Tests
+pushd packages/rating_core; dart test; popd
+flutter test
+
+# Run Windows desktop app
+flutter run -d windows
+```
