@@ -68,3 +68,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-020** (2026-12-02) Core validation issues carry `ValidationIssueCode`, `IssueSeverity`, `CellLocation`, `isResolved`, and typed string parameters only; all Azerbaijani wording lives in the UI ARB layer.
   - *Reason:* Keeps `rating_core` free of user-facing prose while preserving structured machine parameters for UI localization and audit logging.
   - *Status:* Confirmed.
+- **D-021** (2026-12-02) Deterministic issue IDs (`code:global`, `excludedByStatus:<token>`, `ambiguousEmployeeMatch:roster:<key>`, `code:row:<rowIndex>`), `saleId` uniqueness (`repeatedSaleId`, blocking) vs `(employeeId, date, status, amount)` duplicate heuristic (`possibleDuplicateRow`, `needsConfirmation` supporting operator `excludeRow`), non-fallback when `externalId` is provided, and mandatory non-empty reason for all confirmations and row exclusions.
+  - *Reason:* Keeps `IssueResolution` bindings stable across validation re-runs, enforces fail-closed identity matching when external IDs are supplied, and ensures all operator overrides are justified and auditable.
+  - *Status:* Confirmed.
