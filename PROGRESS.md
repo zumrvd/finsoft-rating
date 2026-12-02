@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S07
+Current step: S08
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -11,7 +11,7 @@ Current step: S07
 - [x] S04 Name key and Azerbaijani collation
 - [x] S05 Domain types
 - [x] S06 Row validation and issue rules (issue codes and parameters only, no text)
-- [ ] S07 Ranking v1
+- [x] S07 Ranking v1
 - [ ] S08 Second computation path and reconciliation
 - [ ] S09 Known-answer tests from the mock fixture
 - [ ] S10 Property-based tests

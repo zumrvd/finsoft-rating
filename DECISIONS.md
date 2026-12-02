@@ -71,3 +71,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-021** (2026-12-02) Deterministic issue IDs (`code:global`, `excludedByStatus:<token>`, `ambiguousEmployeeMatch:roster:<key>`, `code:row:<rowIndex>`), `saleId` uniqueness (`repeatedSaleId`, blocking) vs `(employeeId, date, status, amount)` duplicate heuristic (`possibleDuplicateRow`, `needsConfirmation` supporting operator `excludeRow`), non-fallback when `externalId` is provided, and mandatory non-empty reason for all confirmations and row exclusions.
   - *Reason:* Keeps `IssueResolution` bindings stable across validation re-runs, enforces fail-closed identity matching when external IDs are supplied, and ensures all operator overrides are justified and auditable.
   - *Status:* Confirmed.
+- **D-022** (2026-12-02) Competition ranking (`1, 2, 2, 4`) with tie-breakers `total desc -> Azerbaijani alphabet asc -> employee ID asc`; all zero-sale active employees share the bottom rank (when `allowZeroSaleActiveEmployees` is true); inactive employees appear only if they have approved sales (requiring confirmation); `reconciliation` stays `null` until S08 so export remains fail-closed.
+  - *Reason:* Matches FinSoft Rating's deterministic Azerbaijani ranking rules while keeping `canExport` fail-closed until dual-path reconciliation is implemented in S08.
+  - *Status:* Confirmed.
