@@ -77,3 +77,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-023** (2026-12-02) Dual computation uses grouped-map vs independent sort-then-scan; reconciliation enforces row accounting, money accounting (`approvedInputSum == rankingTotalSum + userExcludedSum`), file total cross-check (`fileReportedTotal == validated.approvedInputSum`), dual parity, and ranking invariants as un-overridable blocking checks wired into `buildRanking`.
   - *Reason:* Guarantees independent verification of integer money conservation, row partitioning, workbook totals, and ranking invariants so `canExport` remains fail-closed on any discrepancy.
   - *Status:* Confirmed.
+- **D-024** (2026-12-02) Blueprint Section 11 12-employee mock roster and 9-row known-answer fixture locked into regression tests (`8,870.50` grand total, competition rank `1, 2, 2, 4`, zero-sale order `Ç, L, O, R, Ş, T, Ü`).
+  - *Reason:* Establishes a permanent, deterministic regression baseline matching the blueprint's exact reference dataset before and after resolving `"Aysel M."`, under user exclusion, and under total-row cross-checking.
+  - *Status:* Confirmed.

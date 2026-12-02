@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S09
+Current step: S10
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -13,7 +13,7 @@ Current step: S09
 - [x] S06 Row validation and issue rules (issue codes and parameters only, no text)
 - [x] S07 Ranking v1
 - [x] S08 Second computation path and reconciliation
-- [ ] S09 Known-answer tests from the mock fixture
+- [x] S09 Known-answer tests from the mock fixture
 - [ ] S10 Property-based tests
 - [ ] S11 Python reference and differential test
 
