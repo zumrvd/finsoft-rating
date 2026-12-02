@@ -44,3 +44,15 @@ Format per entry: ID, date, decision, reason, status.
 - **D-012** (2026-12-02) `.gitignore` re-includes `.xlsx`, `.xls`, and `.xlsm` only under `test/fixtures`; the pre-commit hook (`tool/hooks/pre-commit`) is a local convenience enabled with `core.hooksPath`, and CI is the enforcement.
   - *Reason:* Allow mock and hostile test fixtures inside `test/fixtures/` while blocking accidental real spreadsheets or database/key artifacts locally and in CI.
   - *Status:* Confirmed.
+- **D-013** (2026-12-02) `Money` is an `int` of minor units (2 decimal digits). Parse limit per single amount: `10^12` minor units (`10,000,000,000.00`). Arithmetic bound: `10^18` minor units; exceeding it throws `MoneyOverflowException` (enough for `10^6` maximal rows).
+  - *Reason:* Guarantees exact integer sums with zero floating-point drift while catching arithmetic overflow before 64-bit integer wrap.
+  - *Status:* Confirmed.
+- **D-014** (2026-12-02) Parser strictness, assumed pending real FinSoft data: no `+`, no parentheses for negatives, no Unicode minus, no mixed thousands separators, no leading zeros, no fewer than one or more than two decimal digits (`"12."` and `"12.500"` fail), currency symbols only if configured and case-sensitive, `"-0.00"` equals zero. Failures return codes only (never raw input).
+  - *Reason:* Fail-closed parsing prevents silent misinterpretation of ambiguous spreadsheets and keeps sensitive values out of logs.
+  - *Status:* Assumed.
+- **D-015** (2026-12-02) Numeric (`double`) cells are converted through Dart's shortest round-trip text (`toString()`) and must have at most 2 decimal digits. Floating-point noise (for example `0.30000000000000004`) is rejected as `tooManyDecimalDigits` instead of rounded. Revisit when real FinSoft files exist (S19, S31).
+  - *Reason:* Rejecting noisy binary floats instead of silently rounding prevents disguised rounding discrepancies from entering financial totals.
+  - *Status:* Assumed.
+- **D-016** (2026-12-02) Dev dependency `coverage: 1.16.2` (exact pinned version) added to `packages/rating_core` only to measure test line and branch coverage.
+  - *Reason:* Enables reproducible LCOV line and branch coverage verification for `rating_core` without affecting runtime dependencies.
+  - *Status:* Confirmed.

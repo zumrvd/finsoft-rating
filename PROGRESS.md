@@ -1,13 +1,13 @@
 # Progress
 
-Current step: S03
+Current step: S04
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
 - [x] S02 CI workflow and guard scripts: analyze, tests, no-network import check, .xlsx guard verified with `git check-ignore` (test/fixtures/sample.xlsx must NOT be ignored, any .xlsx elsewhere must be), OSV-Scanner dependency vulnerability scan
 
 ## M1 Core
-- [ ] S03 Money type and strict parser
+- [x] S03 Money type and strict parser
 - [ ] S04 Name key and Azerbaijani collation
 - [ ] S05 Domain types
 - [ ] S06 Row validation and issue rules (issue codes and parameters only, no text)
