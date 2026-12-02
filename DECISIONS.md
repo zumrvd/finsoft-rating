@@ -35,3 +35,12 @@ Format per entry: ID, date, decision, reason, status.
 - **D-009** (2026-12-02) Database encryption feasibility (`drift` + SQLCipher on Windows) is spiked in S12. If not workable, fall back to Windows file permissions plus BitLocker.
   - *Reason:* Verify native SQLCipher stability on Windows early before building data persistence around it.
   - *Status:* Open.
+- **D-010** (2026-12-02) The guards (`tool/guard_no_network.dart`, `tool/guard_data_files.dart`) are tripwires (static scans), not proof; they check direct dependencies only (transitive packages such as `http` appear legitimately through test tooling). Code review still applies.
+  - *Reason:* Provide fast deterministic CI and pre-commit tripwires without breaking standard Dart/Flutter dev/test tooling.
+  - *Status:* Confirmed.
+- **D-011** (2026-12-02) CI = a `windows-latest` job (Flutter `3.44.8` pinned to D-003, `--enforce-lockfile`, `flutter analyze`, `dart analyze --fatal-infos`, `flutter test`, `dart test`, both guard scripts) plus a separate `ubuntu-latest` OSV job (`google/osv-scanner-action/osv-scanner-action@v2.7.1` scanning both `pubspec.lock` files with `permissions: contents: read`). Actions are pinned to version tags; SHA pinning is an optional later hardening.
+  - *Reason:* Automate quality, safety-guard, and vulnerability checks on every push and PR without requiring extra repository permissions.
+  - *Status:* Confirmed.
+- **D-012** (2026-12-02) `.gitignore` re-includes `.xlsx`, `.xls`, and `.xlsm` only under `test/fixtures`; the pre-commit hook (`tool/hooks/pre-commit`) is a local convenience enabled with `core.hooksPath`, and CI is the enforcement.
+  - *Reason:* Allow mock and hostile test fixtures inside `test/fixtures/` while blocking accidental real spreadsheets or database/key artifacts locally and in CI.
+  - *Status:* Confirmed.

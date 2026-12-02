@@ -1,10 +1,10 @@
 # Progress
 
-Current step: S02
+Current step: S03
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
-- [ ] S02 CI workflow and guard scripts: analyze, tests, no-network import check, .xlsx guard verified with `git check-ignore` (test/fixtures/sample.xlsx must NOT be ignored, any .xlsx elsewhere must be), OSV-Scanner dependency vulnerability scan
+- [x] S02 CI workflow and guard scripts: analyze, tests, no-network import check, .xlsx guard verified with `git check-ignore` (test/fixtures/sample.xlsx must NOT be ignored, any .xlsx elsewhere must be), OSV-Scanner dependency vulnerability scan
 
 ## M1 Core
 - [ ] S03 Money type and strict parser

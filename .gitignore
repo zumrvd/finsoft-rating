@@ -48,6 +48,8 @@ __pycache__/
 *.xls
 *.xlsm
 !**/test/fixtures/**/*.xlsx
+!**/test/fixtures/**/*.xls
+!**/test/fixtures/**/*.xlsm
 
 # OS
 Thumbs.db

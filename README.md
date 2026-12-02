@@ -66,3 +66,26 @@ flutter test
 # Run Windows desktop app
 flutter run -d windows
 ```
+
+### Checks
+Run these local checks before committing:
+
+```powershell
+# Static analysis
+flutter analyze
+pushd packages/rating_core; dart analyze --fatal-infos; popd
+
+# Unit and widget tests
+flutter test
+pushd packages/rating_core; dart test; popd
+
+# Repository safety guards (no network code, no disallowed data files)
+dart run tool/guard_no_network.dart
+dart run tool/guard_data_files.dart
+
+# One-time local git pre-commit hook setup
+git config core.hooksPath tool/hooks
+
+# Optional: run OSV-Scanner locally if installed
+osv-scanner --lockfile=pubspec.lock --lockfile=packages/rating_core/pubspec.lock
+```

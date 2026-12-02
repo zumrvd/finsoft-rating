@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.8"
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get --enforce-lockfile
+      - run: dart pub get --enforce-lockfile
+        working-directory: packages/rating_core
+      - run: flutter analyze
+      - run: dart analyze --fatal-infos
+        working-directory: packages/rating_core
+      - run: flutter test
+      - run: dart test
+        working-directory: packages/rating_core
+      - run: dart run tool/guard_no_network.dart
+      - run: dart run tool/guard_data_files.dart
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+        with:
+          scan-args: |-
+            --lockfile=pubspec.lock
+            --lockfile=packages/rating_core/pubspec.lock

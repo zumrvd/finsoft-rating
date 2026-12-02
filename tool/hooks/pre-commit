@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+dart run tool/guard_data_files.dart --staged
+dart run tool/guard_no_network.dart
