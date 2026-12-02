@@ -56,3 +56,9 @@ Format per entry: ID, date, decision, reason, status.
 - **D-016** (2026-12-02) Dev dependency `coverage: 1.16.2` (exact pinned version) added to `packages/rating_core` only to measure test line and branch coverage.
   - *Reason:* Enables reproducible LCOV line and branch coverage verification for `rating_core` without affecting runtime dependencies.
   - *Status:* Confirmed.
+- **D-017** (2026-12-02) Pure-Dart Unicode NFC in `rating_core` covers Latin-1 Supplement, Latin Extended-A, Romanian comma-below (`Ș/ș`, `Ț/ț`), and multi-mark sequences (`Ḉ/ḉ`, `U+0300`..`U+0331`) with canonical combining class ordering (`i+\u0307` stays `i\u0307` in `toNfc`). `maxEmployeeNameLength = 100` runes without silent truncation (`isDisplayNameTooLong` flags oversized names). `buildNameKey` folds `I`, `İ`, `ı`, `i` (and `i+\u0307`) to `'i'`, lowercases ASCII/Azerbaijani/supported Latin letters, and never folds `Ə/E`, `Ö/O`, `Ü/U`, `Ş/S`, `Ç/C`, `Ğ/G` automatically.
+  - *Reason:* Keeps `rating_core` dependency-free (`dart:core` only) while preventing silent diacritic conflation or name truncation during matching.
+  - *Status:* Confirmed.
+- **D-018** (2026-12-02) `AzerbaijaniCollation` uses the 32-letter Azerbaijani alphabet order (`A B C Ç D E Ə F G Ğ H X I İ J K Q L M N O Ö P R S Ş T U Ü V Y Z`), placing dotless `I/ı` before dotted `İ/i`, assigning `1000 + codePoint` to unknown/non-alphabet characters, sorting shorter prefixes first, and applying normalized UTF-16 code-unit comparison (`normA.compareTo(normB)`) as a deterministic secondary tie-breaker.
+  - *Reason:* Guarantees a strict total order matching Azerbaijani alphabet rules while preserving the distinction between collation (`I/ı` < `İ/i`) and matching (`buildNameKey` folds all four).
+  - *Status:* Confirmed.

@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S04
+Current step: S05
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -8,7 +8,7 @@ Current step: S04
 
 ## M1 Core
 - [x] S03 Money type and strict parser
-- [ ] S04 Name key and Azerbaijani collation
+- [x] S04 Name key and Azerbaijani collation
 - [ ] S05 Domain types
 - [ ] S06 Row validation and issue rules (issue codes and parameters only, no text)
 - [ ] S07 Ranking v1
