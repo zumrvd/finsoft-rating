@@ -33,7 +33,7 @@ void main() {
 
   group('buildRanking', () {
     test(
-      'sums positive and negative approved rows in exact minor units and keeps reconciliation null',
+      'sums positive and negative approved rows in exact minor units and passes reconciliation',
       () {
         final roster = RosterSnapshot(
           employees: <Employee>[
@@ -74,8 +74,9 @@ void main() {
         final result = buildRanking(day, roster, settings);
 
         expect(result.runDate, runDate);
-        expect(result.reconciliation, isNull);
-        expect(result.canExport, isFalse);
+        expect(result.reconciliation, isNotNull);
+        expect(result.reconciliation!.allPassed, isTrue);
+        expect(result.canExport, isTrue);
         expect(result.statusExclusionCounts, <String, int>{'cancelled': 1});
         expect(result.rankedRows, hasLength(2));
 
@@ -346,8 +347,9 @@ void main() {
         final result = buildRanking(day, RosterSnapshot(), settings);
 
         expect(result.rankedRows, isEmpty);
-        expect(result.reconciliation, isNull);
-        expect(result.canExport, isFalse);
+        expect(result.reconciliation, isNotNull);
+        expect(result.reconciliation!.allPassed, isTrue);
+        expect(result.canExport, isTrue);
         expect(
           () => result.rankedRows.add(
             RankedEmployeeRow(

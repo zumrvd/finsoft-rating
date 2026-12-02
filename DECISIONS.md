@@ -74,3 +74,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-022** (2026-12-02) Competition ranking (`1, 2, 2, 4`) with tie-breakers `total desc -> Azerbaijani alphabet asc -> employee ID asc`; all zero-sale active employees share the bottom rank (when `allowZeroSaleActiveEmployees` is true); inactive employees appear only if they have approved sales (requiring confirmation); `reconciliation` stays `null` until S08 so export remains fail-closed.
   - *Reason:* Matches FinSoft Rating's deterministic Azerbaijani ranking rules while keeping `canExport` fail-closed until dual-path reconciliation is implemented in S08.
   - *Status:* Confirmed.
+- **D-023** (2026-12-02) Dual computation uses grouped-map vs independent sort-then-scan; reconciliation enforces row accounting, money accounting (`approvedInputSum == rankingTotalSum + userExcludedSum`), file total cross-check (`fileReportedTotal == validated.approvedInputSum`), dual parity, and ranking invariants as un-overridable blocking checks wired into `buildRanking`.
+  - *Reason:* Guarantees independent verification of integer money conservation, row partitioning, workbook totals, and ranking invariants so `canExport` remains fail-closed on any discrepancy.
+  - *Status:* Confirmed.

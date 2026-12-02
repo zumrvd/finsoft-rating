@@ -2,18 +2,22 @@ import '../domain/employee.dart';
 import '../domain/ranking_result.dart';
 import '../domain/rating_settings.dart';
 import '../domain/sale_row.dart';
+import '../domain/validation_issue.dart';
 import '../money/money.dart';
 import '../names/azerbaijani_collation.dart';
+import '../reconcile/reconciler.dart';
 import '../validation/day_validator.dart';
 import '../validation/validated_day.dart';
 
-/// Validates [day] against [roster] and [settings], then computes the primary
-/// grouped ranking when there are no blocking validation issues.
+/// Validates [day] against [roster] and [settings], computes the primary
+/// grouped ranking when there are no blocking validation issues, and runs the
+/// full 5-part reconciliation engine via [reconcileDay].
 ///
 /// If validation emits any blocking issue, returns a fail-closed
 /// [RankingResult] with empty `rankedRows` and `reconciliation: null`.
-/// Otherwise delegates to [rankValidatedDay], which leaves `reconciliation` as
-/// `null` until dual-path reconciliation is attached.
+/// Otherwise attaches `outcome.report` and appends any reconciliation blocking
+/// issues so [RankingResult.canExport] can only be `true` when every
+/// validation and reconciliation check passes.
 RankingResult buildRanking(
   DayInput day,
   RosterSnapshot roster,
@@ -29,7 +33,20 @@ RankingResult buildRanking(
       reconciliation: null,
     );
   }
-  return rankValidatedDay(validated, roster, settings);
+  final primaryRows = computeGroupedRanking(validated, roster, settings);
+  final outcome = reconcileDay(
+    validated: validated,
+    roster: roster,
+    settings: settings,
+    primaryRows: primaryRows,
+  );
+  return RankingResult(
+    runDate: validated.effectiveDate,
+    rankedRows: primaryRows,
+    issues: <ValidationIssue>[...validated.issues, ...outcome.issues],
+    statusExclusionCounts: validated.statusExclusionCounts,
+    reconciliation: outcome.report,
+  );
 }
 
 /// Computes a [RankingResult] from an already-validated [validated] day.

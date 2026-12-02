@@ -16,6 +16,8 @@ export 'src/names/azerbaijani_collation.dart';
 export 'src/names/name_normalizer.dart';
 export 'src/names/unicode_nfc.dart';
 export 'src/ranking/ranking_builder.dart';
+export 'src/reconcile/reconciler.dart';
+export 'src/reconcile/sort_scan_ranking.dart';
 export 'src/validation/day_validator.dart';
 export 'src/validation/validated_day.dart';
 
