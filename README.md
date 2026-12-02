@@ -1,0 +1,1 @@
+# finsoft rating
