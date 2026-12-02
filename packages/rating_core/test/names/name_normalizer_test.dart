@@ -61,6 +61,12 @@ void main() {
       expect(buildNameKey('i\u0307\u0307'), 'i\u0307');
     });
 
+    test('normalizes folded dotless i with combining marks back to NFC', () {
+      const input = '\u0131\u0306';
+      expect(buildNameKey(input), '\u012D');
+      expect(buildNameKey(buildNameKey(input)), buildNameKey(input));
+    });
+
     test(
       'lowercases Azerbaijani and Latin letters without folding diacritics',
       () {

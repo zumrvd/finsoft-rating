@@ -80,3 +80,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-024** (2026-12-02) Blueprint Section 11 12-employee mock roster and 9-row known-answer fixture locked into regression tests (`8,870.50` grand total, competition rank `1, 2, 2, 4`, zero-sale order `Ç, L, O, R, Ş, T, Ü`).
   - *Reason:* Establishes a permanent, deterministic regression baseline matching the blueprint's exact reference dataset before and after resolving `"Aysel M."`, under user exclusion, and under total-row cross-checking.
   - *Status:* Confirmed.
+- **D-025** (2026-12-02) Dev dependency `glados: 1.1.7` (exact pinned version) added to `packages/rating_core` for deterministic property-based testing (`ExploreConfig` with fixed `Random` seeds). Also normalized `buildNameKey` output with `toNfc` after `I/İ/ı/i` folding so dotless `ı` + combining mark inputs (e.g., `ı\u0306` -> `ĭ`) remain idempotent.
+  - *Reason:* Enables reproducible property-based verification of `Money`, `nameKey`, `AzerbaijaniCollation`, and `buildRanking` invariants without affecting runtime dependencies.
+  - *Status:* Confirmed.

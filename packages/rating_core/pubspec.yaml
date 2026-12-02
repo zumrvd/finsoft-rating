@@ -8,5 +8,6 @@ environment:
 
 dev_dependencies:
   coverage: 1.16.2
+  glados: 1.1.7
   lints: 6.1.0
   test: 1.33.0

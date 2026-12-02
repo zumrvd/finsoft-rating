@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S10
+Current step: S11
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -14,7 +14,7 @@ Current step: S10
 - [x] S07 Ranking v1
 - [x] S08 Second computation path and reconciliation
 - [x] S09 Known-answer tests from the mock fixture
-- [ ] S10 Property-based tests
+- [x] S10 Property-based tests
 - [ ] S11 Python reference and differential test
 
 ## M2 Data

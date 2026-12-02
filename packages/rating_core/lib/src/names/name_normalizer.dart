@@ -109,5 +109,5 @@ String buildNameKey(String raw) {
     buffer.writeCharCode(lower ?? rune);
   }
 
-  return buffer.toString();
+  return toNfc(buffer.toString());
 }
