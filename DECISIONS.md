@@ -62,3 +62,9 @@ Format per entry: ID, date, decision, reason, status.
 - **D-018** (2026-12-02) `AzerbaijaniCollation` uses the 32-letter Azerbaijani alphabet order (`A B C Ç D E Ə F G Ğ H X I İ J K Q L M N O Ö P R S Ş T U Ü V Y Z`), placing dotless `I/ı` before dotted `İ/i`, assigning `1000 + codePoint` to unknown/non-alphabet characters, sorting shorter prefixes first, and applying normalized UTF-16 code-unit comparison (`normA.compareTo(normB)`) as a deterministic secondary tie-breaker.
   - *Reason:* Guarantees a strict total order matching Azerbaijani alphabet rules while preserving the distinction between collation (`I/ı` < `İ/i`) and matching (`buildNameKey` folds all four).
   - *Status:* Confirmed.
+- **D-019** (2026-12-02) Calendar dates in core use strict `LocalDate` (`YYYY-MM-DD`, years `1..9999`, no `DateTime` or timezone/UTC conversion).
+  - *Reason:* Prevents timezone or DST shifts from altering calendar run dates across environments and keeps core date validation deterministic.
+  - *Status:* Confirmed.
+- **D-020** (2026-12-02) Core validation issues carry `ValidationIssueCode`, `IssueSeverity`, `CellLocation`, `isResolved`, and typed string parameters only; all Azerbaijani wording lives in the UI ARB layer.
+  - *Reason:* Keeps `rating_core` free of user-facing prose while preserving structured machine parameters for UI localization and audit logging.
+  - *Status:* Confirmed.

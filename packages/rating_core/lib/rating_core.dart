@@ -1,6 +1,13 @@
 /// Pure Dart core library for FinSoft Rating.
 library;
 
+export 'src/domain/employee.dart';
+export 'src/domain/local_date.dart';
+export 'src/domain/ranking_result.dart';
+export 'src/domain/rating_settings.dart';
+export 'src/domain/result.dart';
+export 'src/domain/sale_row.dart';
+export 'src/domain/validation_issue.dart';
 export 'src/money/money.dart';
 export 'src/money/money_format.dart';
 export 'src/money/money_parse_result.dart';
