@@ -1,1 +1,44 @@
-# finsoft rating
+# FinSoft Rating
+
+Offline Windows desktop application for generating daily employee sales rankings from FinSoft `.xlsx` shift exports.
+
+- **Packages:** `finsoft_rating` (Flutter Windows app) and `rating_core` (pure Dart core)
+- **Interface & Outputs:** 100% Azerbaijani (`app_az.arb`, Azerbaijani `.xlsx` sheet names and headers)
+- **Blueprint:** [documents/BLUEPRINT.md](documents/BLUEPRINT.md)
+- **Workspace Rules:** [AGENTS.md](AGENTS.md)
+
+## Core Principles
+
+1. **Fail closed:** Any validation, format, parsing, or reconciliation failure blocks export with an exact location (`sheet`, `row`, `column`) and clear Azerbaijani explanation.
+2. **No silent guessing:** Unrecognized layouts, unresolved names, fuzzy matches, duplicate-looking rows, hidden data, or multiple dates require explicit user review and an audit-logged decision.
+3. **Exact integer money:** All monetary amounts are stored and summed as integer minor units (cents). Zero `double` arithmetic in `rating_core`.
+4. **Full reconciliation:** Row accounting, money accounting, total-row cross-checks, dual independent computation, ranking invariants, and `.xlsx` write-then-read-back verification must all agree before finalizing.
+5. **Human confirmation:** Nothing is exported until the user reviews the control summary and confirms.
+6. **Reproducible & immutable:** Source and output SHA-256 hashes are recorded; finalized runs are immutable; `audit_log` is append-only and hash-chained.
+7. **Strictly offline & private:** Zero network calls, telemetry, crash reporters, or update checks.
+
+## Architecture
+
+Strict one-way dependencies across three layers plus adapters:
+
+- **Presentation (`lib/features/{rating,employees,history}`, `lib/app`):** Flutter Windows UI only (Riverpod, max 3 main pages).
+- **Application:** Use cases (`ImportDay`, `ConfirmAndExport`, `ManageRoster`) orchestrating core and ports.
+- **Core (`packages/rating_core`):** Pure Dart package (`money`, `names`, `ranking`, `validation`, `reconcile`) with zero Flutter, filesystem, database, clock, or network imports.
+- **Adapters (`lib/data`):** `SalesSource`, `RosterRepository`, `RunRepository`, `ResultExporter`, `Clock`, `FileStore`.
+
+## Milestones
+
+- `M0` — Scaffold (`rating_core`, strict lints, `windows-latest` CI, `DECISIONS.md`, no-network check)
+- `M1` — Core logic + >=95% line / 100% critical branch coverage + 1,000-dataset `tool/reference_check.py` parity
+- `M2` — SQLite (`drift`) schema, triggers, migrations, audit chain, backups
+- `M3` — Excel parser profiles, safety gates, and round-trip exporter
+- `M4` — Rating page, 7-step safe export, crash recovery
+- `M5` — Employees roster page
+- `M6` — History page (integrity verification & corrected versions)
+- `M7` — Hardening (encryption/permissions, PIN/auto-lock, backup/restore UI, full Azerbaijani l10n)
+- `M8` — Windows installer, clean-machine verification, Azerbaijani user runbook
+
+## Repository Rules
+
+- **Mock data only:** Never commit real FinSoft exports, real employee names, or real sales figures. `.xlsx` files are only permitted inside `test/fixtures/`.
+- **Dependencies:** Pin exact versions from `pub.dev` and commit `pubspec.lock`.

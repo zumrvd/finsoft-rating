@@ -1,0 +1,47 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.dart_tool
+
+# Windows / Visual Studio / CMake generated
+windows/flutter/ephemeral/
+*.vcxproj.user
+*.sln.docstates
+.vs/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Python (reference_check.py)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases, logs, and temp files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.log
+*.tmp
+
+# Excel temp files & accidental real exports (only mock fixtures in test/fixtures/ are allowed)
+~$*.xlsx
+*.xlsx
+!test/fixtures/**/*.xlsx
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
