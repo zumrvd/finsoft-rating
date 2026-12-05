@@ -1,10 +1,10 @@
 STEP S35 of 36: Full Azerbaijani language, accessibility, and integration audit (M7 Gate)
 
 CONTEXT
-You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S31–S34 completed Settings, PIN/auto-lock, data-at-rest protection, Backup/Restore UI, and rotating logs. This final step of Milestone M7 performs a thorough audit of Azerbaijani terminology, `app_az.arb` completeness (ensuring zero hardcoded UI strings or leftover English text anywhere), `ExportLabels` ARB wiring, desktop accessibility (`>=14pt`, keyboard navigation, icon+text severities), and writes end-to-end Flutter integration tests. Passing S35 closes the M7 Hardening gate. Do only this step.
+You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S31, S33 and S34 completed Settings, the data-folder protection check, Backup/Restore UI, and rotating logs (S32 PIN was cancelled by A-001). This final step of Milestone M7 performs a thorough audit of Azerbaijani terminology, `app_az.arb` completeness (ensuring zero hardcoded UI strings or leftover English text anywhere), `ExportLabels` ARB wiring, desktop accessibility (`>=14pt`, keyboard navigation, icon+text severities), and writes end-to-end Flutter integration tests. Passing S35 closes the M7 Hardening gate. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md (especially D-004 and D-035), and the blueprint sections on interface and testing and acceptance. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries) (especially D-004 and D-035), and the blueprint sections on interface and testing and acceptance. Use section names, not numbers.
 
 GOAL
 Zero English or hardcoded user-facing strings across `lib/` and `.xlsx` outputs, polished corporate Azerbaijani terminology across `app_az.arb`, verified accessibility & keyboard operability, and a passing `integration_test/` suite covering the full app workflow.
@@ -48,4 +48,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S35: Azerbaijani terminology, accessibility, and integration audit"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S35_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S35_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S15
+Current step: S14A
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -21,6 +21,8 @@ Current step: S15
 - [x] S12 Database schema, engine settings, migrations scaffold, plus an early drift + SQLCipher Windows feasibility spike (record the result in D-009 now, not at S33)
 - [x] S13 Immutability triggers and audit hash chain
 - [x] S14 Employee and alias repositories
+- [ ] S14A Core correctness fixes from the PM audit (status keys, unknown status, mapping reason, ambiguous names, selected-date, row index, negative totals, file total scope) + M1 re-gate
+- [ ] S14B DB hardening (trigger bypass, run_issues immutability, trigger content check, audit tail anchor, roster collisions), SQLCipher removal (A-002), CI gate
 - [ ] S15 Run, rows, issues and profile repositories
 - [ ] S16 Backup service and startup integrity check
 
@@ -46,8 +48,8 @@ Current step: S15
 
 ## M7 Hardening
 - [ ] S31 Settings dialog and column-mapping UI
-- [ ] S32 PIN and auto-lock
-- [ ] S33 Encryption implementation (or the documented fallback decided in D-009)
+- ~~S32 PIN and auto-lock~~ — cancelled (A-001)
+- [ ] S33 Data folder layout and protection check (A-002: per-user %LOCALAPPDATA%, no encryption)
 - [ ] S34 Backup and restore screens, logging
 - [ ] S35 Azerbaijani language and terminology audit (consistency, diacritics, tone). Not a translation pass: nothing should be left to translate
 

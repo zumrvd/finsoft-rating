@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S23 built the `blocked` and `needsConfirmation` workflows. This step builds the `ready` state on the Rating page: the ranked preview table, the Control Summary card proving every reconciliation check balanced, and the existing-finalized-date gate (`"Düzəliş edilmiş versiya yarat (v2)"` with mandatory reason) before the chief can press Confirm. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on non-negotiables (a human confirms), money safety and validation (existing finalized date -> v2), and interface (Rating states). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on non-negotiables (a human confirms), money safety and validation (existing finalized date -> v2), and interface (Rating states). Use section names, not numbers.
 
 GOAL
 Complete `ready` state UI (`PreviewRankingTable` + `ControlSummaryCard` + `ExistingRunVersionDialog` for `v2` corrections) where the Confirm Export button is enabled ONLY when `ranking.canExport == true` and (if a finalized run already exists for `runDate`) a valid `v2` correction reason has been recorded.
@@ -63,4 +63,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S24: Rating page preview and control summary"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S24_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S24_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

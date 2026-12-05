@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M2 (Data) passed all gates in S16. This first step of Milestone M3 (Excel) builds a deterministic generator script (`tool/generate_fixtures.dart`) that creates all mock and hostile test spreadsheet files strictly inside `test/fixtures/`. S18–S20 will test file gates, parsing, and exports against this corpus. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md (especially D-012), and the blueprint sections on reading the FinSoft export, security, and testing and acceptance (mock dataset & hostile files). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries) (especially D-012), and the blueprint sections on reading the FinSoft export, security, and testing and acceptance (mock dataset & hostile files). Use section names, not numbers.
 
 GOAL
 Deterministic `tool/generate_fixtures.dart` plus generated mock and hostile fixture files strictly inside `test/fixtures/` (`guard_data_files.dart` passes cleanly).
@@ -35,9 +35,13 @@ FILES TO CREATE OR CHANGE
 - `test/fixtures/hostile_zip_bomb.xlsx` (highly compressed XML/padding entry exceeding safe uncompressed size / compression ratio threshold for gate tests)
 - `test/fixtures/hostile_external_link.xlsx` (`xl/externalLinks/externalLink1.xml` present)
 - `test/fixtures/employees_import_mock.xlsx` (valid + edge rows for S28 employee import)
+- `test/fixtures/finsoft_mock_status_variants.xlsx` (statuses `APPROVED`, ` Approved `, blank status, and an unknown status `pending` — for A-007 unknown-status blocking)
+- `test/fixtures/finsoft_mock_datetime_and_serial.xlsx` (dates as Excel serial numbers, one serial with a time fraction, one text date `02.12.2026`)
+- `test/fixtures/finsoft_mock_duplicate_headers.xlsx` (two columns both matching the amount alias — must be refused as ambiguous, never guessed)
 - `test/tool/generate_fixtures_test.dart` (verifies all expected fixture files exist, are non-empty, and `guard_data_files.dart` accepts them)
 
 SPECIFICATION
+- `hostile_zip_bomb.xlsx` must stay small on disk (< 1 MB) while declaring a huge uncompressed size / ratio; never commit a multi-MB file.
 - `tool/generate_fixtures.dart` generates every fixture deterministically (fixed timestamps inside zip entries if possible so re-running is repeatable) into `test/fixtures/`.
 - `finsoft_mock_basic.xlsx` MUST match BLUEPRINT Section 11 row-for-row (`Date, Employee, Status, Amount`, 9 rows, `2026-12-02` & `2026-12-01`).
 - Document each fixture's purpose in a short `test/fixtures/README.md` (English developer note).
@@ -59,4 +63,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows fixtures ONLY inside `test/fixtures/`.
 - `git status` clean after commit `"S17: Excel mock and hostile fixtures"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S17_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S17_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S18 built the copy-first `ExcelFileGate` and isolate safety checks. This step defines `ParserProfile` (matching BLUEPRINT Section 6) and implements `ExcelSalesSource` (`SalesSource` port) in `lib/data/excel/` to read validated `.xlsx` files into `rating_core.DayInput`, preserving exact sheet/row/column coordinates, detecting structural flags, rejecting uncached formulas, and surfacing `"Format tanınmadı"` metadata without guessing. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on reading the FinSoft export, money safety and validation, and what we know, assume and don't know. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on reading the FinSoft export, money safety and validation, and what we know, assume and don't know. Use section names, not numbers.
 
 GOAL
 `SalesSource` port, `ParserProfile` config model (JSON-serializable for DB `parser_profiles`), and isolate-backed `ExcelSalesSource` that reads `.xlsx` files strictly by profile and produces `DayInput` (or `UnrecognizedLayoutFailure` with found vs expected headers).
@@ -34,18 +34,19 @@ SPECIFICATION
 JSON-serializable config matching BLUEPRINT Section 6:
 - `sheetName` (optional; default first visible sheet or named sheet), `headerSearchMaxRows` (default `30`), `maxDataRows` (default `50000`)
 - `columnAliases`: required `employeeName`, `amount`, `date`; optional `status`, `employeeId`, `saleId`
-- `approvedStatuses` (`Set<String>`, default `{'approved', 'təsdiqlənib'}` or configurable default)
+- `approvedStatuses` and `excludedStatuses` (`Set<String>`, matched through core `buildStatusKey`, A-007). `defaultMockProfile()` uses `{'approved'}` / `{'cancelled'}`. Do NOT invent Azerbaijani status words; real words are configured from the manager's real export. These two sets are the single source fed into `RatingSettings` (they are not stored in the settings table).
 - `numberFormat`: `decimalSeparator`, `thousandsSeparators`, `currencySymbols` (validated into `MoneyFormat`)
-- `dateFormats`: configured date patterns + Excel serial toggle
+- `dateFormats`: exactly the configured patterns (never auto-detect `dd/MM` vs `MM/dd`) + Excel serial toggle + `allowTimeOfDay` (default `false`: a date cell with a time part is an `unparseableDate` row issue; when `true` the time is dropped and the date kept)
 - `totalRowLabels`: tokens identifying summary/total rows (e.g. `total`, `cəmi`, `yekun`, `ümumi`)
 - `ParserProfile.defaultMockProfile()` factory matching `finsoft_mock_basic.xlsx`.
 
 2) `ExcelSalesSource` (`excel_sales_source.dart`)
 Implements `SalesSource.readDay({required String sourcePath, required ParserProfile profile, LocalDate? selectedDate, required String tempRootDir})`:
 1. Call `ExcelFileGate.stageAndValidate(...)` (copy-first + SHA-256 + gate checks).
-2. Parse inside `Isolate.run(...)` with timeout:
+2. Parse inside the killable isolate helper from S18 (`runInKillableIsolate`) with timeout:
    - Detect structural flags: hidden sheets, hidden rows, hidden columns, active `autoFilter`, `mergeCells` intersecting the data region.
-   - Scan top `headerSearchMaxRows` (30) rows to match header columns via `normalizeDisplayName` / case-folded alias lookup. If required headers aren't uniquely matched -> return `Err(UnrecognizedLayoutFailure(...))`.
+   - Scan top `headerSearchMaxRows` (30) rows to match header columns via `buildStatusKey`-style folding of headers and aliases. If required headers aren't matched, or ANY mapped column matches more than one header cell (duplicate/ambiguous header) -> return `Err(UnrecognizedLayoutFailure(...))`.
+   - Every emitted row carries a unique `(sheet, rowIndex)` (real Excel row number); S14A core rejects duplicates.
    - Record whether optional `status` column is missing (`missingStatusColumn = true`).
    - Enforce `maxDataRows` (50,000) limit.
    - Classify each row after header: `blank` (all mapped cells empty), `totalOrSubtotal` (employee/first text matches `totalRowLabels` or row sits after data with total label + parsed amount), or `data`.
@@ -61,6 +62,9 @@ Test against S17 fixtures:
 - `finsoft_mock_uncached_formula.xlsx` -> sets `hasUncachedFormula = true`, causing `buildRanking` to block.
 - `finsoft_mock_unrecognized_headers.xlsx` -> returns `UnrecognizedLayoutFailure` listing exact found headers vs expected columns.
 - `finsoft_mock_no_status_col.xlsx` -> sets `missingStatusColumn = true`.
+- `finsoft_mock_status_variants.xlsx` -> `APPROVED` / ` Approved ` are approved; blank and `pending` produce blocking `unknownStatus` in `buildRanking`.
+- `finsoft_mock_datetime_and_serial.xlsx` -> serial dates convert exactly; the time-fraction cell is an `unparseableDate` issue with default profile; `02.12.2026` parses only when `dd.MM.yyyy` is configured.
+- `finsoft_mock_duplicate_headers.xlsx` -> `UnrecognizedLayoutFailure` (ambiguous column), never a guess.
 - `finsoft_mock_formula_injection.xlsx` -> reads payload safely as inert text string (never evaluated) and surfaces as unresolved/flagged.
 
 DOCUMENTATION
@@ -77,4 +81,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S19: Parser profile and Excel reader"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S19_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S19_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

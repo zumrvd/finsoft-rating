@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S27 built the Employees CRUD page. This step completes Milestone M5 by adding Excel roster import (`ImportEmployeesFromExcel` + preview dialog) so the chief can bulk-import employees from an `.xlsx` file safely through the S18 file gates with preview, conflict/formula checks, and single-transaction commit. Passing S28 closes the M5 Employees Page gate. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on what we know, assume and don't know (roster import), security (untrusted `.xlsx`, formula injection), and database (single-transaction mutations). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on what we know, assume and don't know (roster import), security (untrusted `.xlsx`, formula injection), and database (single-transaction mutations). Use section names, not numbers.
 
 GOAL
 Safe `.xlsx` employee import pipeline (`ImportEmployeesFromExcel` + `EmployeeImportDialog` wired to `EmployeesPage`) that inspects candidate rows through `ExcelFileGate`, categorizes them (`Yeni`, `Mövcud / Keçiləcək`, `Xətalı / Bloklanmış`), lets the user review and confirm, and inserts valid new employees in one transaction with an audit log entry.
@@ -50,4 +50,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S28: Employees Excel import"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S28_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S28_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

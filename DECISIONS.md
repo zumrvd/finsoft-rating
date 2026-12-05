@@ -92,6 +92,43 @@ Format per entry: ID, date, decision, reason, status.
 - **D-028** (2026-12-05) Root `pubspec.yaml` pins `crypto: 3.0.8` (SHA-256 hashing) and `uuid: 4.6.0` (v4 UUID event/entity identifiers). `audit_log` uses genesis `prev_hash = '0' * 64` and `entry_hash = SHA-256(prev_hash + '|' + canonical_json)` where `canonical_json` is the deterministic-key JSON object `{"id", "occurred_at", "actor_id", "actor_role", "action_code", "entity_type", "entity_id", "metadata_json"}`. SQLite `BEFORE INSERT/UPDATE/DELETE` triggers (`trg_audit_log_no_update`, `trg_audit_log_no_delete`, `trg_runs_final_no_update`, `trg_runs_final_no_delete`, `trg_run_rows_final_no_insert`, `trg_run_rows_final_no_update`, `trg_run_rows_final_no_delete`) enforce immutability of finalized `runs`/`run_rows` and append-only `audit_log` at the database engine level and are verified on every open.
   - *Reason:* Ensures tamper-evident audit trails and database-enforced immutability independent of application-layer code paths.
   - *Status:* Confirmed.
-- **D-029** (2026-12-06) Roster and alias mutations (`DriftRosterRepository` implementing `RosterRepository`) reject empty/oversized names and leading formula-injection prefixes (`=`, `+`, `-`, `@` checked both after left-trimming and after `normalizeDisplayName` control-character stripping), block duplicate active `nameKey`s and colliding `aliasKey`s, enforce soft-only deactivation (`is_active = 0`), and log non-PII action codes (`employee_created`, `employee_updated`, `employee_deactivated`, `employee_reactivated`, `alias_added`, `alias_removed`) atomically in the same SQLite transaction with `Actor(id, role)`.
+- **D-029** (2026-12-05, date corrected from a mistyped 2026-12-06) Roster and alias mutations (`DriftRosterRepository` implementing `RosterRepository`) reject empty/oversized names and leading formula-injection prefixes (`=`, `+`, `-`, `@` checked both after left-trimming and after `normalizeDisplayName` control-character stripping), block duplicate active `nameKey`s and colliding `aliasKey`s, enforce soft-only deactivation (`is_active = 0`), and log non-PII action codes (`employee_created`, `employee_updated`, `employee_deactivated`, `employee_reactivated`, `alias_added`, `alias_removed`) atomically in the same SQLite transaction with `Actor(id, role)`.
   - *Reason:* Prevents spreadsheet formula injection, preserves historical run integrity via soft deactivation, prevents ambiguous active roster keys, and guarantees atomic non-PII audit logging.
   - *Status:* Confirmed.
+
+## Owner amendments (2026-12-05, after the S02–S14 PM audit)
+
+Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` numbers reserved by the pre-written step prompts. Where an amendment conflicts with a `D-` entry, the blueprint or AGENTS.md, the amendment wins.
+
+- **A-001** (2026-12-05) PIN and auto-lock removed. S32 is cancelled; no `flutter_secure_storage`, no `autoLockMinutes` setting, no lock overlay.
+  - *Reason:* Single manager on a single PC; a PIN adds a lockout failure mode without adding reliability.
+  - *Status:* Confirmed (owner).
+- **A-002** (2026-12-05) Database encryption (SQLCipher) removed; supersedes D-009. Data protection = all app data under the user's own `%LOCALAPPDATA%` profile folder (per-user Windows permissions by default) plus a BitLocker recommendation in the runbook. No `icacls` changes, no BitLocker probing.
+  - *Reason:* A lost or reset Windows profile would make an encrypted database and every encrypted backup unrecoverable; restorable history is worth more than at-rest encryption on a single managed PC.
+  - *Status:* Confirmed (owner). Implementation planned in S14B.
+- **A-003** (2026-12-05) Exported `.xlsx`: all text (names, labels, dates) is written as text cells; money and counts are written as numeric cells (amount `<v>` written from `Money.toCanonicalString()`, never via `double` arithmetic) with `#,##0.00`; zero formulas anywhere. Amends AGENTS.md §4 "text cells only".
+  - *Reason:* The manager must be able to edit and sum the file in Excel; numeric cells cannot carry formula injection, and all text cells remain inert.
+  - *Status:* Assumed (PM default; owner may override). Implemented in S20.
+- **A-004** (2026-12-05) Output file name is `Reytinq_YYYY-MM-DD.xlsx` for v1 and `Reytinq_YYYY-MM-DD_vN.xlsx` for corrected versions (N = run version). If that name already exists on disk, append `_2`, `_3`… after it; never overwrite.
+  - *Reason:* No English in user-facing outputs; the file version must equal the run version so History and files never disagree.
+  - *Status:* Assumed (PM default; owner may override).
+- **A-005** (2026-12-05) No `url_launcher` and no email draft. Share = open file, open folder (Explorer selects the file), copy path, and a tip to drag the file into WhatsApp or an email.
+  - *Reason:* `mailto:` cannot attach the file, so the draft adds little; removing `url_launcher` removes the only network-capable dependency.
+  - *Status:* Assumed (PM default; owner may override).
+- **A-006** (2026-12-05) The source/result archive is never auto-deleted. The `archiveRetentionMonths` setting is removed; a missing archived file is always reported by Verify.
+  - *Reason:* Removes a deletion code path and makes "missing" always mean a problem.
+  - *Status:* Confirmed (PM, follows the owner's "keep it simple").
+- **A-007** (2026-12-05) Status words: matched through `buildStatusKey` (same folding as `nameKey`, so `TƏSDİQLƏNİB` = `təsdiqlənib`); the parser profile is the single source of `approvedStatuses` and `excludedStatuses`; any status in neither list, including blank, is BLOCKING (`unknownStatus`) until the user adds it to one list (new profile version). No default Azerbaijani status words are invented: the mock profile uses `approved` / `cancelled`; real words come from the manager's real export.
+  - *Reason:* Audit found that uppercase `İ` broke matching and that unknown statuses were silently excluded as info, which could export a reconciled but wrong ranking.
+  - *Status:* Confirmed (PM). Implementation planned in S14A.
+- **A-008** (2026-12-05) Money display at UI/export edges: Azerbaijani style `1 250,50` with a currency symbol from settings (default `₼`). The `.xlsx` uses numeric cells with `#,##0.00`, so Excel shows the manager's own locale.
+  - *Reason:* The blueprint mentions dollars but the business context suggests manat; making it a setting avoids hardcoding an unknown.
+  - *Status:* Assumed — owner to confirm the currency.
+- **A-009** (2026-12-05) File total row scope is configurable (`fileTotalScope`: approved+user-excluded [default] or all detail rows) until a real FinSoft export shows what its total row sums.
+  - *Status:* Open — confirm with a real (anonymized) export. Implementation planned in S14A.
+- **A-010** (2026-12-05) An employee whose net total is negative blocks export (`negativeEmployeeTotal`) until rows are excluded with a reason, so zero-sale employees always share the last rank.
+  - *Status:* Assumed (safest default). Implementation planned in S14A.
+- **A-011** (2026-12-05) Step prompts and reports live in tracked `handoff/`. Each step writes `handoff/Sxx_report.md` before committing and includes it in the step commit, so the tree is clean afterwards.
+  - *Status:* Confirmed.
+- **A-012** (2026-12-05) Known limitation: the second computation path and the Python oracle share the comparator/rank logic and were ported from the Dart code, so they catch transcription errors more than specification errors. Mitigations: S14A writes new oracle rules from prompt text; the real acceptance test is the manager's ≥10-day parallel run.
+  - *Status:* Accepted.

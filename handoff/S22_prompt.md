@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S21 built the app shell, `app_az.arb`, and Riverpod providers. This step builds the `ImportDay` application use case and the first two Rating page states (`idle` and `checking`): drag-and-drop / file picker intake, gate & layout checking, multiple-date selection, missing-status-column gate, and interactive `"Sütunları uyğunlaşdır"` (Map columns) when an unrecognized layout is encountered. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on reading the FinSoft export (steps 6–7), interface (Rating states), and what we know, assume and don't know. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on reading the FinSoft export (steps 6–7), interface (Rating states), and what we know, assume and don't know. Use section names, not numbers.
 
 GOAL
 Working `ImportDay` use case + `RatingNotifier` state machine (`idle`, `checking`, plus transitioning cleanly into `blocked` / `needsConfirmation` / `ready` data models) and UI for dropping/picking `.xlsx`, handling multiple dates, confirming missing status column, and mapping unknown columns into a new immutable `parser_profile` version.
@@ -38,7 +38,8 @@ SPECIFICATION
   2. Call `SalesSource.readDay(...)` (copy-first + gates + parse).
   3. On `UnrecognizedLayoutFailure`, return structured `ImportUnrecognizedLayout` state (found headers + row previews) — never guess.
   4. Discover distinct dates in `DayInput`. If `selectedDate == null` and >1 distinct dates exist, return `ImportNeedsDateSelection(distinctDates, dayInput)` so user picks the target date explicitly.
-  5. Run `rating_core.buildRanking(dayInput, roster, settings)` and create/update a `draft` run in `RunRepository` so progress survives crashes.
+  5. Build `RatingSettings` from settings + active profile (`approvedStatuses`/`excludedStatuses` come from the profile, A-007), run `rating_core.buildRanking(dayInput, roster, settings)` and create/update a `draft` run in `RunRepository` (storing `sourceSha256`, `parserProfileId`) so progress survives crashes.
+  6. If the chosen date already has a `final` run, return that fact with the result so the UI warns immediately (the v2 dialog itself is S24).
 
 2) UI (`idle` & `checking` + intake dialogs)
 - `idle`: Clean centered dropzone (`desktop_drop`) + accessible primary button (`Fayl seç` via `file_picker` filtered to `.xlsx`) + clear hint on expected format & latest finalized run status.
@@ -69,4 +70,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S22: Rating page file intake and checks state"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S22_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S22_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

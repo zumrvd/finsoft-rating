@@ -1,52 +1,53 @@
-STEP S33 of 36: Database encryption or documented Windows ACL + BitLocker fallback (M7)
+STEP S33 of 36: Data folder layout and protection check (M7)
 
 CONTEXT
-You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S12 completed the Windows `drift` + SQLCipher spike and recorded the outcome in `D-009`. S32 added `flutter_secure_storage` (Windows DPAPI). This step implements the production decision locked in `D-009`: EITHER full DPAPI-managed SQLCipher database + backup key integration (if `D-009` chose SQLCipher), OR strict Windows per-user NTFS ACL hardening (`icacls`) on app data/archive/backup directories + BitLocker volume status detection & security warning UI (if `D-009` chose the fallback). Do only this step.
+You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). The owner removed database encryption (A-002, supersedes D-009) and PIN (A-001; S32 cancelled). Protection now relies on keeping ALL app data inside the current Windows user's own profile (`%LOCALAPPDATA%\FinSoftRating`, which Windows already restricts to that user) plus a BitLocker recommendation in the runbook. This step makes that layout explicit, checks it at startup, and shows it in Settings. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md (especially `D-009` and `D-027`), and the blueprint sections on security (SQLCipher / Windows file permissions + BitLocker fallback) and database. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries; especially A-002 and A-006), and the blueprint sections on security and database. Use section names, not numbers.
 
 GOAL
-Production implementation of the `D-009` data-at-rest protection strategy with automated verification tests, startup protection check, and clear Azerbaijani status indicator inside `SettingsDialog` (`Təhlükəsizlik`).
+One `DataLocations` source of truth for every private folder, a startup check that fails closed with a clear Azerbaijani message when a folder is unusable, and a read-only "Məlumatların yeri" section in Settings.
 
 HARD RULES FOR THIS STEP
-- **Follow `D-009` strictly:** Do NOT silently switch paths from what `D-009` decided unless a blocking defect is discovered (and if so, update `D-009` explicitly with evidence).
-- **If `D-009` = SQLCipher:**
-  - Generate a 256-bit cryptographically random DB key on first run and store it in `flutter_secure_storage` (DPAPI-protected).
-  - Open `AppDatabase` and backup verification handles with the key; verify encrypted DB cannot be read by plain SQLite without the key; handle missing-key recovery error cleanly in Azerbaijani.
-- **If `D-009` = Windows ACL + BitLocker fallback:**
-  - Implement `WindowsStorageProtectionService` that restricts NTFS permissions on the private DB/archive/backup/temp directories to the current Windows user (`icacls <dir> /inheritance:r /grant:r "<USER>:(OI)(CI)F"`) using literal argument lists (never shell string interpolation / cmd injection!).
-  - Implement read-only BitLocker status check (`manage-bde -status` or PowerShell CIM `Win32_EncryptableVolume` read-only query; handle non-admin permission gracefully as `"Yoxlanıla bilmədi"` without crashing!) and show clear Azerbaijani guidance in Settings Security tab (`BitLocker aktivdir` / `BitLocker aktiv deyil — tövsiyə olunur` / `Yoxlanıla bilmədi`).
-- **100% Azerbaijani via `app_az.arb`.** No network calls. Do not touch `packages/rating_core`.
+- No `icacls`, no ACL changes, no BitLocker/`manage-bde`/PowerShell probing, no admin rights, no encryption. Read-only checks only.
+- No new dependencies. Do not touch `packages/rating_core`.
+- **100% Azerbaijani via `app_az.arb`.**
 
 PRE-FLIGHT (change nothing yet)
-1. Run `git status` and `git log --oneline -5`. `PROGRESS.md` must show S32 ticked and `"Current step: S33"`. Tree clean, branch `main`.
-2. Re-read `DECISIONS.md` `D-009` carefully to confirm which branch applies.
-3. Run all repo-root and `packages/rating_core` baseline checks.
+1. Run `git status` and `git log --oneline -5`. `PROGRESS.md` must show S31 ticked, S32 cancelled, and `"Current step: S33"`. Tree clean, branch `main`.
+2. Run all repo-root and `packages/rating_core` baseline checks.
 
 FILES TO CREATE OR CHANGE
-- `lib/data/security/storage_protection_service.dart` (key management for SQLCipher OR Windows ACL + BitLocker status checker, cleanly abstracted for unit testing)
-- `lib/app/startup.dart` & `lib/app/providers.dart` (wire protection check / key provisioning at startup)
-- `lib/features/settings/widgets/security_pin_tab.dart` (display encryption/protection & BitLocker status in Azerbaijani)
+- `lib/data/files/data_locations.dart` (resolves `root = %LOCALAPPDATA%\FinSoftRating` via `path_provider`, and `db/`, `backups/`, `archive/`, `staging/`, `logs/` beneath it; the user-chosen export folder and optional secondary backup folder come from settings)
+- `lib/data/files/data_location_checker.dart` (creates missing private folders; verifies each is writable with a create-write-read-delete probe file; verifies private folders are inside the user profile; returns typed failures)
+- `lib/app/startup.dart` & `lib/app/providers.dart` (use `DataLocations` everywhere instead of ad-hoc paths; run the checker before opening the DB)
+- `lib/features/settings/widgets/data_location_section.dart` & `settings_dialog.dart` (read-only list of folder paths with "Qovluğu aç" buttons, plus a fixed Azerbaijani note recommending BitLocker, managed by IT)
 - `lib/l10n/app_az.arb`
-- `test/data/storage_protection_test.dart`
+- `test/data/data_location_checker_test.dart`, `test/features/settings/data_location_section_widget_test.dart`
 
-TESTS (`storage_protection_test.dart`)
-- Tests key generation/persistence & non-keyed rejection (SQLCipher path) OR tests `icacls` directory ACL enforcement on a temp directory + BitLocker status parser for enabled/disabled/unknown outputs (fallback path).
-- Verifies startup and Settings Security tab render accurate Azerbaijani status badges using ARB getters.
+SPECIFICATION
+- Startup order: resolve `DataLocations` -> run checker -> open DB -> integrity checks. Any checker failure shows a full-screen Azerbaijani error naming the folder and the problem (not writable / not found / outside profile) and does not open the DB.
+- The export folder (settings) is checked when exporting (S25 path), not at startup; an unwritable export folder blocks export with a clear message and leaves the run as `draft`.
+- `git grep` must show no hard-coded data paths outside `data_locations.dart`.
+
+TESTS
+- Checker on a temp root: creates folders; reports a read-only folder as not writable (simulate via an injected filesystem probe if Windows ACLs can't be set in tests); reports a path outside the given profile root.
+- Startup refuses to open the DB when the checker fails.
+- Settings section renders all paths and the BitLocker note using ARB getters.
 
 DOCUMENTATION
 - `DECISIONS.md`, add:
-  - `D-048`: Production data-at-rest protection implemented per `D-009` (state exact implementation details: DPAPI-backed SQLCipher key lifecycle OR NTFS user-only ACLs + BitLocker advisory check). Confirmed.
+  - `D-048`: Data-at-rest protection per A-002: all private data under `%LOCALAPPDATA%\FinSoftRating` via `DataLocations`, read-only startup folder check that fails closed, BitLocker recommended (not probed), no encryption, no ACL changes. Confirmed.
 - `PROGRESS.md`: tick S33 only after all acceptance checks pass; set `"Current step: S34"`.
 
 DO NOT
-Use shell interpolation (`cmd /c` with concatenated user paths). Bypass `D-009` silently. Implement Backup/Restore UI or 14-day diagnostic logger yet (S34). Touch `packages/rating_core` or `documents/`. Start S34.
+Change ACLs, probe BitLocker, add encryption or PIN, run shell commands. Implement Backup/Restore UI or the logger yet (S34). Touch `packages/rating_core` or `documents/`. Start S34.
 
 ACCEPTANCE
 - `flutter analyze`, `flutter test`, `dart run tool/guard_no_network.dart`, `dart run tool/guard_data_files.dart` pass.
 - `packages/rating_core` analyzer & tests pass.
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
-- `git status` clean after commit `"S33: Data-at-rest protection"` on `main`.
+- `git status` clean after commit `"S33: Data folder layout and protection check"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S33_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S33_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M4 (Rating Page) passed all gates in S26. This first step of Milestone M5 builds the `ManageRoster` application use case and the `EmployeesPage` (`lib/features/employees/`): searchable active/inactive roster list, add/edit employee dialogs enforcing formula-injection & duplicate `nameKey` rules, alias management, and soft deactivation/reactivation. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on architecture (`ManageRoster`), ranking rules (names), database (deactivate only), security (formula injection), and interface. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on architecture (`ManageRoster`), ranking rules (names), database (deactivate only), security (formula injection), and interface. Use section names, not numbers.
 
 GOAL
 Complete `ManageRoster` use case + `EmployeesPage` widget + Riverpod controller supporting full employee & alias CRUD with formula-prefix blocking, duplicate `nameKey` rejection, soft-only deactivation, and audit logging.
@@ -56,4 +56,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S27: Employees page CRUD and aliases"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S27_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S27_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

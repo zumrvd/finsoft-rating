@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S12–S15 built the `drift` database, triggers, audit chain, and all repositories. This final step of Milestone M2 adds `BackupService` (using SQLite Backup / `VACUUM INTO` + integrity verification + retention pruning), startup `PRAGMA integrity_check`, verified restore-to-temp testing, and a schema migration test harness. Passing S16 closes the M2 Data gate. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on database, errors, recovery and backups, and testing and acceptance (migration tests). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on database, errors, recovery and backups, and testing and acceptance (migration tests). Use section names, not numbers.
 
 GOAL
 Production `BackupService` + `DbIntegrityService` in `lib/data/backup/`, verified backup-and-restore tests, startup `PRAGMA integrity_check` detection of corrupted DBs, and automated migration test harness ready for future schema versions.
@@ -46,12 +46,15 @@ SPECIFICATION
   1. Verify `backupPath` passes `PRAGMA integrity_check` BEFORE touching `liveDbPath`.
   2. Close live DB handle cleanly.
   3. Save a pre-restore safety copy of `liveDbPath` (`*.pre_restore.db` or in temp/safety folder).
-  4. Copy backup atomically over `liveDbPath` (cleaning stale `-wal`/`-shm` sidecars) and re-open/verify `PRAGMA integrity_check`.
+  4. Copy backup atomically over `liveDbPath` (cleaning stale `-wal`/`-shm` sidecars) and re-open/verify `PRAGMA integrity_check`, trigger verification (by content, S14B) and `AuditLogService.verifyChain()` (including the tail anchor). If any check fails, put the pre-restore safety copy back and return failure.
+- A failed backup never blocks or undoes a finalized run: it returns a typed failure, writes `backup_failed` to `audit_log`, and the caller (S25) shows a warning and retries on next startup.
+- Backups are plain SQLite files (no encryption, A-002).
 
 3) Tests
 - `backup_service_test.dart`:
   - Write real sample rows (`Employee`, finalized `Run`, `audit_log`), trigger `createBackup`, close/mutate or delete temp live DB, run `restoreBackup`, verify all rows + `audit_log` hash chain + triggers are 100% restored.
   - Retention test: create >30 mock-named daily backups across multiple months and verify pruning keeps 30 dailies + monthly snapshots.
+  - Restore-rollback test: a backup that passes `integrity_check` but has a broken audit chain is refused and the live DB is unchanged.
   - Corruption test: overwrite bytes in a temp DB file and verify `DbIntegrityChecker` fails closed with `corruptDatabase`, and `restoreBackup` refuses a corrupted backup file without overwriting live DB.
 - `migration_test.dart`:
   - Scaffold versioned schema fixture test verifying opening v1 schema, checking `PRAGMA user_version`, `STRICT` tables, and idempotent `beforeOpen` re-runs (ready for future v2+ migrations).
@@ -71,4 +74,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S16: Backup service and startup integrity check"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S16_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S16_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

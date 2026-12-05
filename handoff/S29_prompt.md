@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M5 (Employees Page) passed all gates in S28. This first step of Milestone M6 builds the `HistoryPage` (`lib/features/history/`): listing all past runs (finalized and quarantined), filtering by date/status, inspecting any run's full immutable snapshot (`run_rows`, resolved `run_issues`, source/output SHA-256, `v2` correction reason & superseded link), and opening archived files. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on database (`runs`, `run_rows`, `run_issues`, archive), interface (History page), and security. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on database (`runs`, `run_rows`, `run_issues`, archive), interface (History page), and security. Use section names, not numbers.
 
 GOAL
 Read-only `HistoryPage` + `HistoryController` displaying chronological run history (`v1`, `v2`, `final`, `quarantined`) and a detailed inspection pane showing frozen ranked rows, confirmed issues with reasons, SHA-256 hashes, and safe file-open actions.
@@ -12,7 +12,7 @@ Read-only `HistoryPage` + `HistoryController` displaying chronological run histo
 HARD RULES FOR THIS STEP
 - **100% Azerbaijani via `app_az.arb`:** All list headers, status badges (`Yekun`, `Karantin`, `Düzəliş v2`), detail sections, SHA-256 labels, and empty states come from `app_az.arb`. Tests use `AppLocalizations` getters.
 - **Strictly read-only history:** `HistoryPage` NEVER edits or deletes historical `runs` or `run_rows`.
-- **No `url_launcher` here:** `open_filex` (or folder reveal) may open local archived `.xlsx` files via an injected file-opener port, but NEVER import `url_launcher` outside `lib/features/rating/`.
+- **No `url_launcher` anywhere (A-005):** `open_filex` / Explorer folder reveal open local archived `.xlsx` files via the injected `ShareActions`-style file-opener port.
 - No new dependencies. Do not touch `packages/rating_core`.
 
 PRE-FLIGHT (change nothing yet)
@@ -47,7 +47,7 @@ DOCUMENTATION
 - `PROGRESS.md`: tick S29 only after all acceptance checks pass; set `"Current step: S30"`.
 
 DO NOT
-Implement integrity verification or `v2` launch action yet (S30). Import `url_launcher` in `history/`. Touch `packages/rating_core` or `documents/`. Start S30.
+Implement integrity verification or `v2` launch action yet (S30). Import `url_launcher`. Touch `packages/rating_core` or `documents/`. Start S30.
 
 ACCEPTANCE
 - `flutter analyze`, `flutter test`, `dart run tool/guard_no_network.dart`, `dart run tool/guard_data_files.dart` pass.
@@ -55,4 +55,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S29: History list and run detail view"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S29_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S29_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

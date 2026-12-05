@@ -1,10 +1,10 @@
 STEP S34 of 36: Backup and restore screens and rotating 14-day privacy-safe logger (M7)
 
 CONTEXT
-You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S16 built `BackupService` and `DbIntegrityChecker`, and S33 implemented data-at-rest protection. This step builds the Backup & Restore UI (in Settings and as a startup recovery dialog when `PRAGMA integrity_check` fails) and the rotating 14-day diagnostic logger (`AppFileLogger`) that logs strictly codes, counts, and IDs—never employee names or money amounts. Do only this step.
+You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S16 built `BackupService` and `DbIntegrityChecker`, and S33 added the data folder layout and startup folder check (A-002). This step builds the Backup & Restore UI (in Settings and as a startup recovery dialog when `PRAGMA integrity_check` fails) and the rotating 14-day diagnostic logger (`AppFileLogger`) that logs strictly codes, counts, and IDs—never employee names or money amounts. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on security (rotating 14-day logs with codes, counts, IDs only) and errors, recovery and backups (Restore UI tested before go-live, startup integrity check prompt). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on security (rotating 14-day logs with codes, counts, IDs only) and errors, recovery and backups (Restore UI tested before go-live, startup integrity check prompt). Use section names, not numbers.
 
 GOAL
 Working Backup & Restore UI (`BackupRestoreTab` in `SettingsDialog` + `CorruptedDbRestoreDialog` at startup) and `AppFileLogger` (rotating daily files, 14-day retention, PII-free structured entries) with thorough tests.
@@ -26,7 +26,7 @@ FILES TO CREATE OR CHANGE
 - `lib/data/logging/app_file_logger.dart`
 - `lib/features/settings/widgets/backup_restore_tab.dart` & `settings_dialog.dart`
 - `lib/app/widgets/corrupted_db_restore_dialog.dart` & `lib/app/startup.dart`
-- `lib/app/providers.dart` (wire `AppFileLogger` into error boundary & key lifecycle actions)
+- `lib/app/providers.dart` (wire `AppFileLogger` into the error boundary and key app actions: startup, import, export, backup, restore)
 - `lib/l10n/app_az.arb`
 - `test/data/app_file_logger_test.dart`
 - `test/features/settings/backup_restore_widget_test.dart`
@@ -58,4 +58,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S34: Backup and restore UI and 14-day logger"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S34_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S34_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

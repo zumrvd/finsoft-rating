@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S22 built `ImportDay` and the `idle`/`checking` Rating states. This step implements the `blocked` and `needsConfirmation` states: the grouped Issues panel (`blocking`, `needsConfirmation`, `info` with icon + text), the unresolved employee resolver (map to existing employee with fuzzy `"Bunu nəzərdə tuturdunuz?"` suggestions + optional save-as-alias, add new employee, or exclude with reason), and warning confirmation checkboxes with mandatory reason fields. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on non-negotiables (no silent guessing), ranking rules (names/aliases), and money safety and validation (severities). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on non-negotiables (no silent guessing), ranking rules (names/aliases), and money safety and validation (severities). Use section names, not numbers.
 
 GOAL
 Full `blocked` and `needsConfirmation` interactive workflow on the Rating page: every blocking issue explains exact `sheet / row / column` and blocks export; every confirmation issue requires explicit checkbox + non-empty reason; every employee resolution / alias / exclusion re-runs `rating_core.buildRanking` and records an audit entry.
@@ -40,12 +40,15 @@ SPECIFICATION
      b. **Yeni əməkdaş əlavə et** (opens inline validated name input enforcing formula-prefix & duplicate `nameKey` rules).
      c. **Sətri səbəblə çıxar** (Exclude row with mandatory reason).
    - Action for `needsConfirmation` items: checkbox + text input for reason (cannot submit empty/whitespace reason).
+   - Action for `ambiguousEmployeeMatch` (S14A F4): same dialog as unresolved, but the map option lists only the candidate employees.
+   - Action for `unknownStatus` (A-007, blocking): two explicit buttons `"Təsdiqlənmiş statuslara əlavə et"` / `"Xaric edilən statuslara əlavə et"`, each with a confirmation showing the exact status text and row count; saves a NEW parser profile version via `ProfileRepository`, writes `profile_version_created` audit entry, and re-runs `ImportDay`. No checkbox override.
+   - Manual mapping (option a) REQUIRES a non-empty reason (S14A F3).
 2) Re-computation:
    - Whenever any resolution changes, `RatingController` re-runs `buildRanking` immediately. Only when `ranking.canExport == true` does state transition to `ready`.
 
 TESTS
 - `fuzzy_name_suggester_test.dart`: suggests `Aysel Məmmədova` for `"Aysel M."` / `"Aysel Memmedova"`, suggests `İlkin Rzayev` for `"Ilkin Rzayev"`, never mutates or auto-applies anything.
-- `resolve_issues_test.dart`: mapping `"Aysel M."` -> `Aysel Məmmədova` with `saveAlias: true` persists alias in DB, writes `audit_log`, and transitions mock blueprint run (`8,870.50`) from `blocked` to `ready`. Also tests excluding row with reason and rejecting empty confirmation reasons.
+- `resolve_issues_test.dart`: mapping `"Aysel M."` -> `Aysel Məmmədova` with a reason and `saveAlias: true` persists alias in DB, writes `audit_log`, and transitions mock blueprint run (`8,870.50`) from `blocked` to `ready`. Also tests: mapping with empty reason is rejected; excluding row with reason; rejecting empty confirmation reasons; `unknownStatus` resolved by adding `pending` to the excluded list creates profile v2 and the run re-validates.
 - `issues_panel_widget_test.dart`: renders blocking vs confirmation vs info icons+text, verifies Confirm/Ready stays locked until blocking & confirmation issues are resolved.
 
 DOCUMENTATION
@@ -62,4 +65,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S23: Rating page issues panel and resolutions"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S23_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S23_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

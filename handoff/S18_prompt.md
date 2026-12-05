@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). S17 created the mock and hostile Excel fixtures inside `test/fixtures/`. This step builds the untrusted file intake pipeline (`FileStore` and `ExcelFileGate`) in `lib/data/files/`: copy-first to a private temp directory, SHA-256 calculation, strict `.xlsx` gate checks (rejecting `.xlsm`, `.xls`, `.csv`, encrypted/OLE files, corrupt zips, macros, external links, oversized files, zip bombs), and an isolate execution wrapper with timeout. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md, and the blueprint sections on reading the FinSoft export (steps 1–3) and security (untrusted `.xlsx` isolate parsing + limits). Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on reading the FinSoft export (steps 1–3) and security (untrusted `.xlsx` isolate parsing + limits). Use section names, not numbers.
 
 GOAL
 Production `FileStore` & `ExcelFileGate` rejecting all hostile fixtures deterministically in an isolated worker with timeout, returning `StagedSpreadsheet(tempCopyPath, sha256, byteSize, entryCount)` on success.
@@ -12,7 +12,7 @@ Production `FileStore` & `ExcelFileGate` rejecting all hostile fixtures determin
 HARD RULES FOR THIS STEP
 - Copy-first: NEVER read or parse directly from the user's original source path; copy to a private app temp folder first, compute SHA-256 on the copied bytes, and run all inspection on the copy.
 - Fail closed on: extension != `.xlsx`, zero-byte file, file size > `maxFileBytes` (default 10 MB), OLE/CFBF signature (`D0 CF 11 E0` = `.xls` or password-protected encrypted OOXML), non-ZIP magic bytes, corrupt ZIP, total uncompressed ZIP size > `maxUncompressedBytes` (default 50 MB) or compression ratio > `maxCompressionRatio` (default 100:1) or ZIP entry count > `maxZipEntries` (default 2,000), presence of `vbaProject.bin` / macro content types, or `externalLinks/` entries.
-- Run ZIP/gate inspection inside `Isolate.run(...)` with `.timeout(...)` (default 15 seconds, configurable for tests).
+- Run ZIP/gate inspection in a worker isolate with a timeout (default 15 seconds, configurable for tests). IMPORTANT: `Isolate.run(...).timeout(...)` does NOT stop the worker — it keeps running. Use `Isolate.spawn` with a `ReceivePort` and call `isolate.kill(priority: Isolate.immediate)` on timeout (put this in a reusable `runInKillableIsolate` helper in `lib/data/isolates/` that S19 reuses), and test that a timed-out worker is actually killed.
 - Clean up failed/rejected staged temp files so temp storage does not leak.
 - No new dependencies unless strictly needed (`archive` + `crypto` are already available from S13/S17; if `archive` was dev-only in S17, move it to `dependencies:` pinned exact and document). Do not touch `packages/rating_core`.
 
@@ -43,7 +43,8 @@ SPECIFICATION
      - Check file size (`1..config.maxFileBytes`).
      - Inspect header magic bytes (`PK\x03\x04` required; `D0 CF 11 E0` -> `passwordProtectedOrLegacy`).
      - Decode ZIP headers safely without blindly expanding huge entries into RAM (stream/check `header.size` and `compressedSize` first, abort before inflating if `totalUncompressed > maxUncompressedBytes` or ratio exceeds `maxCompressionRatio`, and verify actual inflated byte counts while reading required OOXML entries `[Content_Types].xml`, `xl/workbook.xml`).
-     - Reject `vbaProject.bin` (`macroNotAllowed`), `xl/externalLinks/` (`externalLinksNotAllowed`), missing `xl/workbook.xml` (`corruptOrInvalidXlsx`).
+     - Reject `vbaProject.bin` (`macroNotAllowed`), `xl/externalLinks/` (`externalLinksNotAllowed`), missing `xl/workbook.xml` (`corruptOrInvalidXlsx`), ZIP entry names with `..`, absolute paths or backslashes (`corruptOrInvalidXlsx`).
+- Temp staging folder lives under the app's private data folder (`%LOCALAPPDATA%`, A-002), and stale staged files older than 24 h are removed at startup.
 
 TESTS (`excel_file_gate_test.dart`)
 Test against S17 fixtures in `test/fixtures/`:
@@ -71,4 +72,4 @@ ACCEPTANCE
 - `git diff --stat HEAD~1` shows no edits to `packages/rating_core` or `documents/`.
 - `git status` clean after commit `"S18: Excel file gates and SHA-256 staging"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S18_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S18_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

@@ -4,7 +4,7 @@ CONTEXT
 You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M7 passed all gates in S35. This final step (M8 Release) builds the Windows release executable, creates the Windows installer script (Inno Setup `.iss` or MSIX config + build instructions/output), verifies the release build starts with an empty database (zero mock employees in release!), writes the one-page Azerbaijani user runbook, updates `README.md` with portfolio/company-permission notice (`D-006`), and generates verified mock-data screenshots. Do only this step.
 
 READ FIRST
-AGENTS.md, PROGRESS.md, DECISIONS.md (especially D-004, D-006, D-007), and the blueprint sections on database (release build starts empty), rollout and future FinSoft link, and testing and acceptance. Use section names, not numbers.
+AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries) (especially D-004, D-006, D-007), and the blueprint sections on database (release build starts empty), rollout and future FinSoft link, and testing and acceptance. Use section names, not numbers.
 
 GOAL
 Release-ready Windows desktop bundle + installer script, clean-machine verification checklist & empty-DB release smoke check, one-page Azerbaijani user runbook (`documents/RUNBOOK_AZ.md`), updated `README.md`, and mock-data screenshots in `documents/screenshots/` (no real company data!).
@@ -12,7 +12,7 @@ Release-ready Windows desktop bundle + installer script, clean-machine verificat
 HARD RULES FOR THIS STEP
 - **Mock data ONLY (`D-006`):** Every screenshot, runbook example, and README note MUST use fictional mock employees (`Nigar Əliyeva`, etc.) and mock numbers (`8,870.50`) — NEVER real FinSoft exports, real employee names, or real sales figures. Also keep `D-006` prominent: do NOT name the real company publicly without written permission.
 - **Release DB starts empty:** Verify `flutter build windows --release` launches with zero seeded mock employees (`kDebugMode == false`), valid `PRAGMA integrity_check`, and clean Azerbaijani empty states.
-- **100% Azerbaijani user runbook:** `documents/RUNBOOK_AZ.md` MUST be written in clean, fluent corporate Azerbaijani covering daily workflow, resolving warnings/aliases, `v2` corrections, backup/restore, PIN lock, and emergency fallback.
+- **100% Azerbaijani user runbook:** `documents/RUNBOOK_AZ.md` MUST be written in clean, fluent corporate Azerbaijani covering daily workflow, resolving warnings/aliases, `v2` corrections, backup/restore, where data is stored (and the BitLocker recommendation, A-002), and emergency fallback.
 - **No installer binaries committed to git:** Do NOT commit `.exe` / `.msi` / `build/` outputs; commit the reproducible installer script (`packaging/finsoft_rating.iss`) and verify `.gitignore` ignores installer output folders (`packaging/output/` or `dist/`).
 - No new runtime dependencies. Do not touch `packages/rating_core`.
 
@@ -31,8 +31,8 @@ FILES TO CREATE OR CHANGE
 
 SPECIFICATION
 1. Run `flutter build windows --release` and verify the compiled executable exists and launches cleanly (test in an isolated temporary `USERPROFILE`/`LOCALAPPDATA` environment if safe/supported, confirming empty roster on release start and clean shutdown without crash).
-2. Create `packaging/finsoft_rating.iss` referencing the exact `build/windows/x64/runner/Release` artifacts (`finsoft_rating.exe`, `flutter_windows.dll`, `data/`, `sqlite3.dll` / `sqlcipher.dll` if present); if `iscc.exe` is installed, compile the installer into `packaging/output/` (git-ignored) and test install/uninstall; if `iscc.exe` is not installed, state clearly that `.iss` compilation requires Inno Setup on the build machine.
-3. Write `documents/RUNBOOK_AZ.md` (100% Azerbaijani, practical 1-page guide: 1. Gündəlik reytinq prosesi; 2. Xəbərdarlıqlar və naməlum əməkdaşlar; 3. Düzəliş edilmiş v2 versiya; 4. Ehtiyat nüsxə və bərpa; 5. Təhlükəsizlik və PIN; 6. Problem yaranarsa nə etməli).
+2. Create `packaging/finsoft_rating.iss` referencing the exact `build/windows/x64/runner/Release` artifacts (`finsoft_rating.exe`, `flutter_windows.dll`, `data/`, `sqlite3.dll`; there must be NO `sqlcipher*.dll`, A-002); if `iscc.exe` is installed, compile the installer into `packaging/output/` (git-ignored) and test install/uninstall; if `iscc.exe` is not installed, state clearly that `.iss` compilation requires Inno Setup on the build machine.
+3. Write `documents/RUNBOOK_AZ.md` (100% Azerbaijani, practical 1-page guide: 1. Gündəlik reytinq prosesi; 2. Xəbərdarlıqlar və naməlum əməkdaşlar; 3. Düzəliş edilmiş v2 versiya; 4. Ehtiyat nüsxə və bərpa; 5. Məlumatların yeri və təhlükəsizliyi (BitLocker tövsiyəsi); 6. Problem yaranarsa nə etməli).
 4. Write `documents/CLEAN_MACHINE_CHECKLIST.md` covering clean Windows 10/11 VM test (VC++ Redistributable, empty DB, mock import -> export -> Excel open -> backup -> restore -> uninstall).
 5. Capture/save mock-only screenshots under `documents/screenshots/` (e.g. `rating_ready_mock.png`, `employees_mock.png`, `history_mock.png`).
 
@@ -52,4 +52,4 @@ ACCEPTANCE (paste each command's result in the report)
 - Confirm zero real employee names/numbers/files exist anywhere in screenshots, runbook, or repo.
 - `git status` clean after commit `"S36: Windows release installer, runbook, and docs"` on `main`.
 
-Now write your 5-line plan, do the step, and write the full report (matching AGENTS.md's report format) to `handoff/S36_report.md` (and also reply with a brief confirmation in chat).
+Now write your 5-line plan, do the step, write the full report (AGENTS.md format) to `handoff/S36_report.md` BEFORE committing and include it in the step commit (A-011), then reply with a brief confirmation in chat and STOP.

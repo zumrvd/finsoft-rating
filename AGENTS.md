@@ -32,7 +32,7 @@ These rules are **always active** for every agent, chat, and `/teamwork` session
 
 Strict one-way dependencies across three layers plus adapters:
 
-- **Presentation (`lib/features/{rating,employees,history}`, `lib/app`):** Flutter Windows UI only. Zero business logic. Each feature exposes one embeddable top-level widget driven by Riverpod providers (no hardcoded routes/singletons). Max 3 main pages; Settings, Parser Profile, and PIN live in dialogs behind a gear icon.
+- **Presentation (`lib/features/{rating,employees,history}`, `lib/app`):** Flutter Windows UI only. Zero business logic. Each feature exposes one embeddable top-level widget driven by Riverpod providers (no hardcoded routes/singletons). Max 3 main pages; Settings and Parser Profile live in dialogs behind a gear icon.
 - **Application:** Use cases (`ImportDay`, `ConfirmAndExport`, `ManageRoster`) orchestrating core + ports, accepting `Actor(id, role)`.
 - **Core (`packages/rating_core`):** Pure Dart package with **zero Flutter, file-system, database, clock, or network imports**. Exposes pure `buildRanking(day, roster, settings)`.
 - **Adapters (`lib/data`):** Implementations of `SalesSource`, `RosterRepository`, `RunRepository`, `ResultExporter`, `Clock`, `FileStore`.
@@ -43,8 +43,8 @@ Strict one-way dependencies across three layers plus adapters:
 - **Azerbaijani Alphabet Sort:** `A B C Ç D E Ə F G Ğ H X I İ J K Q L M N O Ö P R S Ş T U Ü V Y Z`, unknown characters after by code point. Zero-sale active employees appear at the bottom sharing the last rank, sorted in Azerbaijani alphabetical order.
 - **Competition Ranking:** `1, 2, 2, 4`; tie-breakers: total desc -> Azerbaijani alphabet key -> employee ID. Exported names always use roster spelling.
 - **Untrusted `.xlsx` Parsing:** `.xlsx` only (reject `.xlsm`, `.xls`, `.csv`, password-protected, corrupt, zip-bombs). Copy-first to private temp + SHA-256. Parse cached values only inside an isolate with a timeout.
-- **Formula Injection Guard:** Roster blocks leading `=`, `+`, `-`, `@`. Exports write text cells only (values only, no formulas), verified by round-trip test.
-- **Database (`drift` SQLite):** Foreign keys on, WAL, `synchronous=FULL`, `STRICT` tables, `CHECK` constraints, `PRAGMA integrity_check` at startup, SQLite Backup API + verified restore, read-only 12-month archive. Verify Drift + SQLCipher on Windows; if unreliable, fall back to Windows file permissions + BitLocker and document in `DECISIONS.md`.
+- **Formula Injection Guard:** Roster blocks leading `=`, `+`, `-`, `@`. Exports contain values only and zero formulas: all text as text cells, money/counts as numeric cells (A-003), verified by round-trip test.
+- **Database (`drift` SQLite):** Foreign keys on, WAL, `synchronous=FULL`, `STRICT` tables, `CHECK` constraints, `PRAGMA integrity_check` at startup, SQLite Backup API + verified restore, read-only archive (never auto-deleted, A-006). No database encryption (A-002): data lives in the user's `%LOCALAPPDATA%` profile folder; BitLocker is recommended in the runbook.
 
 ## 5. Error Handling & Milestone Gates
 
@@ -58,7 +58,7 @@ Strict one-way dependencies across three layers plus adapters:
   - `M4` Rating page (8 states, safe 7-step export, crash recovery, failure injection tests)
   - `M5` Employees page
   - `M6` History page (verify integrity, corrected versions)
-  - `M7` Hardening (SQLCipher decision, PIN/auto-lock, backup/restore UI, logs, full Azerbaijani localization)
+  - `M7` Hardening (settings, data folder check, backup/restore UI, logs, full Azerbaijani localization; PIN and encryption removed by A-001/A-002)
   - `M8` Package (Windows installer, clean-machine test, README, Azerbaijani runbook, mock screenshots)
 
 ## 6. Agent Working Rules
