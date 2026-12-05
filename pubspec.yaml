@@ -8,6 +8,7 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  crypto: 3.0.8
   drift: 2.35.4
   flutter:
     sdk: flutter
@@ -15,6 +16,7 @@ dependencies:
   rating_core:
     path: packages/rating_core
   sqlite3: 3.5.2
+  uuid: 4.6.0
 
 dev_dependencies:
   flutter_test:

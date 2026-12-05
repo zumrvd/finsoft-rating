@@ -5,38 +5,25 @@ import 'package:drift/native.dart';
 
 import 'db_failure.dart';
 import 'db_pragmas.dart';
+import 'schema_tables.dart';
+import 'triggers.dart';
 
 part 'app_database.g.dart';
 
-/// Single-row metadata table tracking the active database schema version.
-@DataClassName('AppMetaRow')
-class AppMeta extends Table {
-  @override
-  String get tableName => 'app_meta';
-
-  @override
-  bool get isStrict => true;
-
-  /// Enforced single-row primary key (`id = 1`).
-  IntColumn get id => integer().check(const CustomExpression<bool>('id = 1'))();
-
-  /// Active database schema version (`>= 1`).
-  IntColumn get schemaVersion => integer()
-      .named('schema_version')
-      .check(const CustomExpression<bool>('schema_version >= 1'))();
-
-  /// Application version string that created or last migrated the schema.
-  TextColumn get appVersion => text().named('app_version')();
-
-  /// UTC ISO-8601 timestamp when metadata was initialized.
-  TextColumn get createdAt => text().named('created_at')();
-
-  @override
-  Set<Column<Object>> get primaryKey => {id};
-}
-
 /// Root Drift SQLite database for FinSoft Rating.
-@DriftDatabase(tables: [AppMeta])
+@DriftDatabase(
+  tables: [
+    AppMeta,
+    Employees,
+    EmployeeAliases,
+    ParserProfiles,
+    Runs,
+    RunRows,
+    RunIssues,
+    AuditLog,
+    Settings,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   /// Creates an [AppDatabase] backed by the given [executor].
   AppDatabase(
@@ -100,6 +87,7 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await DbTriggers.install(this);
       await into(appMeta).insert(
         AppMetaCompanion.insert(
           id: const Value(1),
@@ -121,6 +109,7 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await DbPragmas.applyAndVerify(this, isInMemory: isInMemory);
+      await DbTriggers.verifyInstalled(this);
     },
   );
 }
