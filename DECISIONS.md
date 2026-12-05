@@ -122,8 +122,8 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
   - *Reason:* Audit found that uppercase `İ` broke matching and that unknown statuses were silently excluded as info, which could export a reconciled but wrong ranking.
   - *Status:* Confirmed (PM). Implementation planned in S14A.
 - **A-008** (2026-12-05) Money display at UI/export edges: Azerbaijani style `1 250,50` with a currency symbol from settings (default `₼`). The `.xlsx` uses numeric cells with `#,##0.00`, so Excel shows the manager's own locale.
-  - *Reason:* The blueprint mentions dollars but the business context suggests manat; making it a setting avoids hardcoding an unknown.
-  - *Status:* Assumed — owner to confirm the currency.
+  - *Reason:* Owner confirmed the currency is Azerbaijani manat (AZN, `₼`); the blueprint's "dollars" wording is superseded. Kept as a setting so the symbol is not hardcoded.
+  - *Status:* Confirmed (owner, 2026-12-05).
 - **A-009** (2026-12-05) File total row scope is configurable (`fileTotalScope`: approved+user-excluded [default] or all detail rows) until a real FinSoft export shows what its total row sums.
   - *Status:* Open — confirm with a real (anonymized) export. Implementation planned in S14A.
 - **A-010** (2026-12-05) An employee whose net total is negative blocks export (`negativeEmployeeTotal`) until rows are excluded with a reason, so zero-sale employees always share the last rank.
