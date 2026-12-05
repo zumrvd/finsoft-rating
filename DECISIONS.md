@@ -83,3 +83,6 @@ Format per entry: ID, date, decision, reason, status.
 - **D-025** (2026-12-02) Dev dependency `glados: 1.1.7` (exact pinned version) added to `packages/rating_core` for deterministic property-based testing (`ExploreConfig` with fixed `Random` seeds). Also normalized `buildNameKey` output with `toNfc` after `I/İ/ı/i` folding so dotless `ı` + combining mark inputs (e.g., `ı\u0306` -> `ĭ`) remain idempotent.
   - *Reason:* Enables reproducible property-based verification of `Money`, `nameKey`, `AzerbaijaniCollation`, and `buildRanking` invariants without affecting runtime dependencies.
   - *Status:* Confirmed.
+- **D-026** (2026-12-05) Differential test oracle `tool/reference_check.py` verifies 1,000 deterministic datasets (`Random(42)`, including both exportable and blocked/issue scenarios) against `rating_core` as the mandatory M1 exit gate. `tool/reference_check.py` supports `pandas` `groupby` with exact Python `int` sums when installed and falls back to pure Python stdlib `int` + `unicodedata` (used on this machine where `pandas` is not installed).
+  - *Reason:* Provides an independent second implementation free of `float` drift to cross-check validation, `nameKey`, Azerbaijani collation, grouping, competition ranking, and reconciliation across 1,000 datasets before starting M2.
+  - *Status:* Confirmed.

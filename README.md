@@ -83,6 +83,10 @@ pushd packages/rating_core; dart test; popd
 dart run tool/guard_no_network.dart
 dart run tool/guard_data_files.dart
 
+# 1,000-dataset Dart-vs-Python differential check & perturbation self-test
+dart run tool/run_differential_check.dart
+dart run tool/run_differential_check.dart --self-test
+
 # One-time local git pre-commit hook setup
 git config core.hooksPath tool/hooks
 

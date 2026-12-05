@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S11
+Current step: S12
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -15,7 +15,7 @@ Current step: S11
 - [x] S08 Second computation path and reconciliation
 - [x] S09 Known-answer tests from the mock fixture
 - [x] S10 Property-based tests
-- [ ] S11 Python reference and differential test
+- [x] S11 Python reference and differential test
 
 ## M2 Data
 - [ ] S12 Database schema, engine settings, migrations scaffold, plus an early drift + SQLCipher Windows feasibility spike (record the result in D-009 now, not at S33)
