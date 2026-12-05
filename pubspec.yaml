@@ -8,15 +8,25 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  drift: 2.35.4
   flutter:
     sdk: flutter
+  path: 1.9.1
   rating_core:
     path: packages/rating_core
+  sqlite3: 3.5.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
+  drift_dev: 2.35.3
+  build_runner: 2.15.1
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
 
 flutter:
   uses-material-design: true

@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S12
+Current step: S13
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -18,7 +18,7 @@ Current step: S12
 - [x] S11 Python reference and differential test
 
 ## M2 Data
-- [ ] S12 Database schema, engine settings, migrations scaffold, plus an early drift + SQLCipher Windows feasibility spike (record the result in D-009 now, not at S33)
+- [x] S12 Database schema, engine settings, migrations scaffold, plus an early drift + SQLCipher Windows feasibility spike (record the result in D-009 now, not at S33)
 - [ ] S13 Immutability triggers and audit hash chain
 - [ ] S14 Employee and alias repositories
 - [ ] S15 Run, rows, issues and profile repositories

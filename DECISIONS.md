@@ -32,9 +32,9 @@ Format per entry: ID, date, decision, reason, status.
 - **D-008** (2026-12-02) Canonical locations: repo = the existing workspace root (no nested repo); blueprint = `documents/BLUEPRINT.md` (the `.docx` beside it is a historical export, never edit it); rules = `AGENTS.md` (single file); progress = `PROGRESS.md`; decisions = `DECISIONS.md`. Where the blueprint conflicts with a D-entry, the D-entry wins.
   - *Reason:* Prevent duplicate documentation or drifted sources of truth.
   - *Status:* Confirmed.
-- **D-009** (2026-12-02) Database encryption feasibility (`drift` + SQLCipher on Windows) is spiked in S12. If not workable, fall back to Windows file permissions plus BitLocker.
-  - *Reason:* Verify native SQLCipher stability on Windows early before building data persistence around it.
-  - *Status:* Open.
+- **D-009** (2026-12-02, updated 2026-12-05) Database encryption uses SQLCipher via `sqlite3: 3.5.2` Dart Native Assets (`hooks.user_defines.sqlite3.source: sqlcipher` in `pubspec.yaml`, bundling SHA-256-verified `sqlcipher.x64.windows.dll`). Note: `sqlcipher_flutter_libs 0.7.0+eol` is an obsolete no-op stub for `sqlite3` 2.x and is not used.
+  - *Reason:* S12 Windows spike confirmed `flutter test`, `flutter build windows --debug` (`build\windows\x64\runner\Debug\sqlcipher.dll`), `STRICT` tables (`sqlite_version() >= 3.37.0`), `PRAGMA cipher_version`, and `PRAGMA key` encryption/decryption all work cleanly and reliably on Windows without CMake/ABI issues.
+  - *Status:* Confirmed.
 - **D-010** (2026-12-02) The guards (`tool/guard_no_network.dart`, `tool/guard_data_files.dart`) are tripwires (static scans), not proof; they check direct dependencies only (transitive packages such as `http` appear legitimately through test tooling). Code review still applies.
   - *Reason:* Provide fast deterministic CI and pre-commit tripwires without breaking standard Dart/Flutter dev/test tooling.
   - *Status:* Confirmed.
@@ -85,4 +85,7 @@ Format per entry: ID, date, decision, reason, status.
   - *Status:* Confirmed.
 - **D-026** (2026-12-05) Differential test oracle `tool/reference_check.py` verifies 1,000 deterministic datasets (`Random(42)`, including both exportable and blocked/issue scenarios) against `rating_core` as the mandatory M1 exit gate. `tool/reference_check.py` supports `pandas` `groupby` with exact Python `int` sums when installed and falls back to pure Python stdlib `int` + `unicodedata` (used on this machine where `pandas` is not installed).
   - *Reason:* Provides an independent second implementation free of `float` drift to cross-check validation, `nameKey`, Azerbaijani collation, grouping, competition ranking, and reconciliation across 1,000 datasets before starting M2.
+  - *Status:* Confirmed.
+- **D-027** (2026-12-05) Root `pubspec.yaml` pins exact database/codegen dependencies: `drift: 2.35.4` (type-safe SQLite ORM & migrations), `sqlite3: 3.5.2` (native SQLite/SQLCipher bindings via Dart Native Assets, replacing `sqlite3_flutter_libs`/`sqlcipher_flutter_libs`), `path: 1.9.1` (cross-platform path joining for temp/DB files), `drift_dev: 2.35.3` (Drift code generator), and `build_runner: 2.15.1` (Dart build runner). SQLite PRAGMA baseline: `foreign_keys = ON` (`1`), `synchronous = FULL` (`2`), `journal_mode = WAL` on file-backed DBs (`memory` on in-memory DBs), and `STRICT` tables (`sqlite_version() >= 3.37.0`). Generated `*.g.dart` passes all strict `analysis_options.yaml` rules without exclusions.
+  - *Reason:* Guarantees reproducible builds, strict type/constraint enforcement, crash-safe durability (`WAL` + `FULL`), and zero lint-rule relaxation.
   - *Status:* Confirmed.
