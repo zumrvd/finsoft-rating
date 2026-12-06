@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S22
+Current step: S23
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -35,7 +35,7 @@ Current step: S22
 
 ## M4 Rating page
 - [x] S21 App shell, theme, ARB localization (app_az.arb, Azerbaijani only), providers, mock source. All strings are Azerbaijani from here on; move the S01 placeholder and ExportLabels values into ARB
-- [ ] S22 Add file and checks state
+- [x] S22 Add file and checks state
 - [ ] S23 Issues panel and resolutions
 - [ ] S24 Preview and control summary
 - [ ] S25 Confirm, safe export, startup recovery

@@ -153,5 +153,174 @@
   "exportFileNamePrefix": "Reytinq",
   "@exportFileNamePrefix": {
     "description": "A-004 result file name prefix: <prefix>_YYYY-MM-DD[_vN].xlsx. Must stay a safe file name part."
-  }
+  },
+  "failureMappingRequiredMissing": "Mütləq sütunların hamısı üçün başlıq seçin: əməkdaş adı, məbləğ və tarix.",
+  "failureMappingDuplicateHeader": "Eyni başlıq iki sütun üçün seçilə bilməz.",
+  "failureImportDateNotInFile": "Seçilən tarix faylda yoxdur.",
+  "failureImportInvalidSettings": "Ayarlar və fayl profili bir-birinə uyğun gəlmir.",
+  "ratingDropHint": "FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın",
+  "ratingOr": "və ya",
+  "ratingPickFile": "Fayl seç",
+  "ratingFormatHint": "Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.",
+  "ratingDropInvalid": "Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.",
+  "ratingLastFinal": "Son yekun reytinq: {date}, versiya {version}.",
+  "@ratingLastFinal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingNoFinalYet": "Hələ yekunlaşdırılmış reytinq yoxdur.",
+  "ratingChecking": "Fayl yoxlanılır…",
+  "ratingCheckingDetail": "{fileName} oxunur. Bu bir neçə saniyə çəkə bilər.",
+  "@ratingCheckingDetail": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingFileLabel": "Fayl: {fileName}",
+  "@ratingFileLabel": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingFailedTitle": "Fayl qəbul edilmədi",
+  "ratingChooseAnother": "Başqa fayl seç",
+  "ratingDateTitle": "Tarixi seçin",
+  "ratingDatePrompt": "Faylda bir neçə tarix var. Reytinq hansı gün üçün hesablansın?",
+  "ratingLayoutTitle": "Format tanınmadı",
+  "ratingLayoutBody": "Fayldakı başlıqlar fayl profilinə uyğun gəlmir. Proqram sütunları təxmin etmir: uyğun başlıqları özünüz seçin.",
+  "ratingLayoutSheet": "Vərəq: {sheet}",
+  "@ratingLayoutSheet": {
+    "placeholders": {
+      "sheet": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingLayoutFoundHeaders": "Faylda tapılan başlıqlar",
+  "ratingLayoutExpected": "Gözlənilən sütunlar",
+  "ratingLayoutRow": "Sətir {row}",
+  "@ratingLayoutRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingLayoutMissing": "Tapılmadı: {columns}",
+  "@ratingLayoutMissing": {
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingLayoutAmbiguous": "Birdən çox başlığa uyğun gəlir: {columns}",
+  "@ratingLayoutAmbiguous": {
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingMapColumns": "Sütunları uyğunlaşdır",
+  "columnEmployeeName": "Əməkdaş adı",
+  "columnAmount": "Məbləğ",
+  "columnDate": "Tarix",
+  "columnStatus": "Status",
+  "columnEmployeeId": "Əməkdaş ID",
+  "columnSaleId": "Satış ID",
+  "columnRequiredSuffix": "{column} (mütləq)",
+  "@columnRequiredSuffix": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "columnOptionalSuffix": "{column} (istəyə bağlı)",
+  "@columnOptionalSuffix": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "columnNone": "Yoxdur",
+  "columnHeaderOption": "{header} ({column} sütunu, sətir {row})",
+  "@columnHeaderOption": {
+    "placeholders": {
+      "header": {
+        "type": "String"
+      },
+      "column": {
+        "type": "String"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "mappingHint": "Hər sütun üçün fayldakı uyğun başlığı seçin. Seçiminiz fayl profilinin yeni versiyası kimi saxlanılacaq və fayl yenidən yoxlanılacaq.",
+  "mappingSave": "Yadda saxla və yenidən yoxla",
+  "missingStatusTitle": "Status sütunu tapılmadı",
+  "missingStatusBody": "Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.",
+  "reasonLabel": "Səbəb (mütləq)",
+  "reasonRequired": "Səbəb yazılmalıdır.",
+  "stageBlocked": "Bloklanıb: problemlər həll edilməlidir",
+  "stageNeedsConfirmation": "Təsdiq tələb olunur",
+  "stageReady": "İxraca hazırdır",
+  "ratingIssueCounts": "Bloklayan: {blocking}, təsdiq tələb edən: {confirm}, məlumat: {info}",
+  "@ratingIssueCounts": {
+    "placeholders": {
+      "blocking": {
+        "type": "int"
+      },
+      "confirm": {
+        "type": "int"
+      },
+      "info": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingDraftSaved": "Qaralama yadda saxlanıldı: {date}.",
+  "@ratingDraftSaved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingRunDate": "Reytinq tarixi: {date}",
+  "@ratingRunDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingNoRunDate": "Reytinq tarixi müəyyən edilmədi.",
+  "ratingExistingFinal": "{date} üçün artıq yekun reytinq var (versiya {version}). Yeni hesablama düzəliş edilmiş versiya kimi saxlanılacaq.",
+  "@ratingExistingFinal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingNewFile": "Yeni fayl",
+  "failureImportNothingToConfirm": "Təsdiq ediləcək problem qalmayıb."
 }

@@ -3,6 +3,7 @@ import '../application/ports/backup_service.dart';
 import '../application/ports/file_store.dart';
 import '../application/ports/result_exporter.dart';
 import '../application/ports/sales_source.dart';
+import '../application/use_cases/import_day.dart';
 import '../data/excel/excel_gate_failure.dart';
 import '../l10n/app_localizations.dart';
 import 'startup.dart';
@@ -27,6 +28,7 @@ String failureMessage(AppLocalizations l10n, AppFailure failure) =>
       SalesSourceFailure(:final code) => _sales(l10n, code),
       UnrecognizedLayoutFailure(:final problem) => _layout(l10n, problem),
       StartupFailure(:final code) => startupFailureMessage(l10n, code),
+      ImportFailure(:final code) => _import(l10n, code),
       _ => l10n.failureUnknown,
     };
 
@@ -156,3 +158,14 @@ String _layout(AppLocalizations l10n, LayoutProblem problem) =>
         l10n.failureLayoutRequiredColumns,
       LayoutProblem.ambiguousColumn => l10n.failureLayoutAmbiguousColumn,
     };
+
+String _import(AppLocalizations l10n, ImportFailureCode code) => switch (code) {
+  ImportFailureCode.mappingRequiredMissing =>
+    l10n.failureMappingRequiredMissing,
+  ImportFailureCode.mappingDuplicateHeader =>
+    l10n.failureMappingDuplicateHeader,
+  ImportFailureCode.dateNotInFile => l10n.failureImportDateNotInFile,
+  ImportFailureCode.invalidRatingSettings => l10n.failureImportInvalidSettings,
+  ImportFailureCode.reasonRequired => l10n.reasonRequired,
+  ImportFailureCode.nothingToConfirm => l10n.failureImportNothingToConfirm,
+};

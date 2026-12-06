@@ -92,7 +92,7 @@ void main() {
     await tester.tap(find.text(l10n.navRating));
     await tester.pumpAndSettle();
     expect(find.byType(RatingPage), findsOneWidget);
-    expect(find.text(l10n.ratingPagePlaceholder), findsOneWidget);
+    expect(find.text(l10n.ratingDropHint), findsOneWidget);
   });
 
   testWidgets('a release-style start shows an empty roster', (tester) async {
@@ -145,7 +145,7 @@ void main() {
       expect(value!.fontSize, greaterThanOrEqualTo(14), reason: key);
     }
     final base = DefaultTextStyle.of(
-      tester.element(find.text(l10n.ratingPagePlaceholder)),
+      tester.element(find.text(l10n.ratingDropHint)),
     ).style;
     expect(base.fontSize, greaterThanOrEqualTo(14));
   });

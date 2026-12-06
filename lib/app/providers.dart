@@ -1,5 +1,7 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:rating_core/rating_core.dart';
 
 import '../application/ports/actor.dart';
@@ -13,6 +15,7 @@ import '../application/ports/roster_repository.dart';
 import '../application/ports/run_repository.dart';
 import '../application/ports/sales_source.dart';
 import '../application/ports/settings_repository.dart';
+import '../application/use_cases/import_day.dart';
 import '../data/audit/audit_log_service.dart';
 import '../data/backup/sqlite_backup_service.dart';
 import '../data/clock/system_clock.dart';
@@ -225,6 +228,53 @@ final rosterCountProvider = FutureProvider<Result<int, AppFailure>>((
   final result = await ref.watch(rosterRepositoryProvider).listEmployees();
   return switch (result) {
     Ok(:final value) => Ok(value.length),
+    Err(:final error) => Err(error),
+  };
+});
+
+/// Private folder for staged copies of imported files.
+final tempRootDirProvider = Provider<String>(
+  (ref) => p.join(ref.watch(startedAppProvider).dataDir, 'temp'),
+);
+
+/// The import use case.
+final importDayProvider = Provider<ImportDay>(
+  (ref) => ImportDay(
+    profiles: ref.watch(profileRepositoryProvider),
+    roster: ref.watch(rosterRepositoryProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    runs: ref.watch(runRepositoryProvider),
+    salesSource: ref.watch(salesSourceProvider),
+    fileStore: ref.watch(fileStoreProvider),
+    tempRootDir: ref.watch(tempRootDirProvider),
+    actor: ref.watch(actorProvider),
+  ),
+);
+
+/// Opens the system file dialog for one `.xlsx` file; returns its path or
+/// `null` when cancelled. Overridden in tests.
+final pickXlsxFileProvider = Provider<Future<String?> Function()>((ref) {
+  final title = ref.watch(appLocalizationsProvider).ratingPickFile;
+  return () async {
+    final files = await FilePicker.pickFiles(
+      dialogTitle: title,
+      type: FileType.custom,
+      allowedExtensions: const ['xlsx'],
+    );
+    return files.isEmpty ? null : files.first.path;
+  };
+});
+
+/// The newest final run of any date, for the idle hint.
+final latestFinalRunProvider = FutureProvider<Result<StoredRun?, AppFailure>>((
+  ref,
+) async {
+  final result = await ref.watch(runRepositoryProvider).listRuns();
+  return switch (result) {
+    // listRuns is newest date first, then highest version first.
+    Ok(:final value) => Ok(
+      value.where((r) => r.status == RunStatus.finalized).firstOrNull,
+    ),
     Err(:final error) => Err(error),
   };
 });

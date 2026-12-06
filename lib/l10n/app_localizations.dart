@@ -807,6 +807,324 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Reytinq'**
   String get exportFileNamePrefix;
+
+  /// No description provided for @failureMappingRequiredMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Mütləq sütunların hamısı üçün başlıq seçin: əməkdaş adı, məbləğ və tarix.'**
+  String get failureMappingRequiredMissing;
+
+  /// No description provided for @failureMappingDuplicateHeader.
+  ///
+  /// In az, this message translates to:
+  /// **'Eyni başlıq iki sütun üçün seçilə bilməz.'**
+  String get failureMappingDuplicateHeader;
+
+  /// No description provided for @failureImportDateNotInFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Seçilən tarix faylda yoxdur.'**
+  String get failureImportDateNotInFile;
+
+  /// No description provided for @failureImportInvalidSettings.
+  ///
+  /// In az, this message translates to:
+  /// **'Ayarlar və fayl profili bir-birinə uyğun gəlmir.'**
+  String get failureImportInvalidSettings;
+
+  /// No description provided for @ratingDropHint.
+  ///
+  /// In az, this message translates to:
+  /// **'FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın'**
+  String get ratingDropHint;
+
+  /// No description provided for @ratingOr.
+  ///
+  /// In az, this message translates to:
+  /// **'və ya'**
+  String get ratingOr;
+
+  /// No description provided for @ratingPickFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl seç'**
+  String get ratingPickFile;
+
+  /// No description provided for @ratingFormatHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.'**
+  String get ratingFormatHint;
+
+  /// No description provided for @ratingDropInvalid.
+  ///
+  /// In az, this message translates to:
+  /// **'Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.'**
+  String get ratingDropInvalid;
+
+  /// No description provided for @ratingLastFinal.
+  ///
+  /// In az, this message translates to:
+  /// **'Son yekun reytinq: {date}, versiya {version}.'**
+  String ratingLastFinal(String date, int version);
+
+  /// No description provided for @ratingNoFinalYet.
+  ///
+  /// In az, this message translates to:
+  /// **'Hələ yekunlaşdırılmış reytinq yoxdur.'**
+  String get ratingNoFinalYet;
+
+  /// No description provided for @ratingChecking.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl yoxlanılır…'**
+  String get ratingChecking;
+
+  /// No description provided for @ratingCheckingDetail.
+  ///
+  /// In az, this message translates to:
+  /// **'{fileName} oxunur. Bu bir neçə saniyə çəkə bilər.'**
+  String ratingCheckingDetail(String fileName);
+
+  /// No description provided for @ratingFileLabel.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl: {fileName}'**
+  String ratingFileLabel(String fileName);
+
+  /// No description provided for @ratingFailedTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl qəbul edilmədi'**
+  String get ratingFailedTitle;
+
+  /// No description provided for @ratingChooseAnother.
+  ///
+  /// In az, this message translates to:
+  /// **'Başqa fayl seç'**
+  String get ratingChooseAnother;
+
+  /// No description provided for @ratingDateTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarixi seçin'**
+  String get ratingDateTitle;
+
+  /// No description provided for @ratingDatePrompt.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda bir neçə tarix var. Reytinq hansı gün üçün hesablansın?'**
+  String get ratingDatePrompt;
+
+  /// No description provided for @ratingLayoutTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Format tanınmadı'**
+  String get ratingLayoutTitle;
+
+  /// No description provided for @ratingLayoutBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayldakı başlıqlar fayl profilinə uyğun gəlmir. Proqram sütunları təxmin etmir: uyğun başlıqları özünüz seçin.'**
+  String get ratingLayoutBody;
+
+  /// No description provided for @ratingLayoutSheet.
+  ///
+  /// In az, this message translates to:
+  /// **'Vərəq: {sheet}'**
+  String ratingLayoutSheet(String sheet);
+
+  /// No description provided for @ratingLayoutFoundHeaders.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda tapılan başlıqlar'**
+  String get ratingLayoutFoundHeaders;
+
+  /// No description provided for @ratingLayoutExpected.
+  ///
+  /// In az, this message translates to:
+  /// **'Gözlənilən sütunlar'**
+  String get ratingLayoutExpected;
+
+  /// No description provided for @ratingLayoutRow.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir {row}'**
+  String ratingLayoutRow(int row);
+
+  /// No description provided for @ratingLayoutMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Tapılmadı: {columns}'**
+  String ratingLayoutMissing(String columns);
+
+  /// No description provided for @ratingLayoutAmbiguous.
+  ///
+  /// In az, this message translates to:
+  /// **'Birdən çox başlığa uyğun gəlir: {columns}'**
+  String ratingLayoutAmbiguous(String columns);
+
+  /// No description provided for @ratingMapColumns.
+  ///
+  /// In az, this message translates to:
+  /// **'Sütunları uyğunlaşdır'**
+  String get ratingMapColumns;
+
+  /// No description provided for @columnEmployeeName.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaş adı'**
+  String get columnEmployeeName;
+
+  /// No description provided for @columnAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ'**
+  String get columnAmount;
+
+  /// No description provided for @columnDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix'**
+  String get columnDate;
+
+  /// No description provided for @columnStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Status'**
+  String get columnStatus;
+
+  /// No description provided for @columnEmployeeId.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaş ID'**
+  String get columnEmployeeId;
+
+  /// No description provided for @columnSaleId.
+  ///
+  /// In az, this message translates to:
+  /// **'Satış ID'**
+  String get columnSaleId;
+
+  /// No description provided for @columnRequiredSuffix.
+  ///
+  /// In az, this message translates to:
+  /// **'{column} (mütləq)'**
+  String columnRequiredSuffix(String column);
+
+  /// No description provided for @columnOptionalSuffix.
+  ///
+  /// In az, this message translates to:
+  /// **'{column} (istəyə bağlı)'**
+  String columnOptionalSuffix(String column);
+
+  /// No description provided for @columnNone.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxdur'**
+  String get columnNone;
+
+  /// No description provided for @columnHeaderOption.
+  ///
+  /// In az, this message translates to:
+  /// **'{header} ({column} sütunu, sətir {row})'**
+  String columnHeaderOption(String header, String column, int row);
+
+  /// No description provided for @mappingHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Hər sütun üçün fayldakı uyğun başlığı seçin. Seçiminiz fayl profilinin yeni versiyası kimi saxlanılacaq və fayl yenidən yoxlanılacaq.'**
+  String get mappingHint;
+
+  /// No description provided for @mappingSave.
+  ///
+  /// In az, this message translates to:
+  /// **'Yadda saxla və yenidən yoxla'**
+  String get mappingSave;
+
+  /// No description provided for @missingStatusTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Status sütunu tapılmadı'**
+  String get missingStatusTitle;
+
+  /// No description provided for @missingStatusBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.'**
+  String get missingStatusBody;
+
+  /// No description provided for @reasonLabel.
+  ///
+  /// In az, this message translates to:
+  /// **'Səbəb (mütləq)'**
+  String get reasonLabel;
+
+  /// No description provided for @reasonRequired.
+  ///
+  /// In az, this message translates to:
+  /// **'Səbəb yazılmalıdır.'**
+  String get reasonRequired;
+
+  /// No description provided for @stageBlocked.
+  ///
+  /// In az, this message translates to:
+  /// **'Bloklanıb: problemlər həll edilməlidir'**
+  String get stageBlocked;
+
+  /// No description provided for @stageNeedsConfirmation.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq tələb olunur'**
+  String get stageNeedsConfirmation;
+
+  /// No description provided for @stageReady.
+  ///
+  /// In az, this message translates to:
+  /// **'İxraca hazırdır'**
+  String get stageReady;
+
+  /// No description provided for @ratingIssueCounts.
+  ///
+  /// In az, this message translates to:
+  /// **'Bloklayan: {blocking}, təsdiq tələb edən: {confirm}, məlumat: {info}'**
+  String ratingIssueCounts(int blocking, int confirm, int info);
+
+  /// No description provided for @ratingDraftSaved.
+  ///
+  /// In az, this message translates to:
+  /// **'Qaralama yadda saxlanıldı: {date}.'**
+  String ratingDraftSaved(String date);
+
+  /// No description provided for @ratingRunDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq tarixi: {date}'**
+  String ratingRunDate(String date);
+
+  /// No description provided for @ratingNoRunDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq tarixi müəyyən edilmədi.'**
+  String get ratingNoRunDate;
+
+  /// No description provided for @ratingExistingFinal.
+  ///
+  /// In az, this message translates to:
+  /// **'{date} üçün artıq yekun reytinq var (versiya {version}). Yeni hesablama düzəliş edilmiş versiya kimi saxlanılacaq.'**
+  String ratingExistingFinal(String date, int version);
+
+  /// No description provided for @ratingNewFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Yeni fayl'**
+  String get ratingNewFile;
+
+  /// No description provided for @failureImportNothingToConfirm.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq ediləcək problem qalmayıb.'**
+  String get failureImportNothingToConfirm;
 }
 
 class _AppLocalizationsDelegate

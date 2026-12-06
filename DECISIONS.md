@@ -220,6 +220,21 @@ Format per entry: ID, date, decision, reason, status.
   - *Not yet decided:* `documents/DESIGN.md` (A-015) does not exist yet, so the visual design follows the blueprint Interface section. UI steps will be revised when the guide arrives.
   - *Status:* Confirmed.
 
+- **D-037** (2026-12-06) Rating page intake (S22): pinned `desktop_drop: 0.8.4` and `file_picker: 13.4.1`. `ImportDay` saves the draft run at once and needs an explicit user choice for several dates or an unrecognized column layout.
+  - *Pins:*
+    - `desktop_drop: 0.8.4`: the drop zone. 0.9.x needs Dart 3.13.5; the project is on Dart 3.12.2.
+    - `file_picker: 13.4.1`: the `Fayl seç` dialog, filtered to `.xlsx`. 13.5.0 was published the same day as this step, so the previous release is pinned.
+
+    The lockfile gained only platform and helper packages (cross_file, dbus, ffi, win32 6.4.0, the file_picker platform parts, universal_platform, flutter_web_plugins). No existing pin moved. The telemetry guard passes.
+  - *`ImportDay` (application layer):* it loads the active parser profile, the roster snapshot and the settings, calls `SalesSource.readDay` (copy-first, gates, parse in an isolate), then `buildRanking`. The widgets hold no business logic.
+  - *Draft at once (crash safety):* when the ranking has a run date, a `draft` run with the source SHA-256 and profile ID is saved immediately (`createOrReplaceDraftRun`, version 1).
+  - *Date that already has a final run:* `RunRepository` needs a correction reason and the superseded run for any version above 1. So for such a date ImportDay saves no draft and returns the latest final run, and the page warns at once (`ratingExistingFinal`). The v2 dialog with the reason comes in S24.
+  - *Several dates:* when the data rows hold more than one date, nothing is built until the user picks one of the exact `YYYY-MM-DD` dates found. The choice reuses the same staged copy, so the source hash does not change. A date not in the file is refused (`dateNotInFile`).
+  - *Unrecognized layout:* the page shows the found headers per row next to the expected columns and their aliases, and guesses nothing. `Sütunları uyğunlaşdır` opens a dialog with one dropdown per column. Nothing is preselected; the three required columns must be chosen, and one header may not serve two columns. Saving writes a NEW immutable profile version: only the six `columnAliases` lists are replaced (an unmapped optional column gets an empty list), and everything else is kept. Then the file is imported again.
+  - *Missing status column:* the confirmation needs a non-blank reason. It is stored as an `IssueResolution` on the draft run (audit-logged by the run repository).
+  - *Intake:* exactly one file per drop. Several files, a folder or nothing keeps the page idle with a note. A second file while one is being checked is ignored. A replaced or abandoned file's staged copy is deleted.
+  - *Status:* Confirmed.
+
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
 Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` numbers reserved by the pre-written step prompts. Where an amendment conflicts with a `D-` entry, the blueprint or AGENTS.md, the amendment wins.

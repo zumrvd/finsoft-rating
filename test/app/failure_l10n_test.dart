@@ -5,6 +5,7 @@ import 'package:finsoft_rating/application/ports/backup_service.dart';
 import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/result_exporter.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
+import 'package:finsoft_rating/application/use_cases/import_day.dart';
 import 'package:finsoft_rating/data/excel/excel_gate_failure.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -67,6 +68,9 @@ void main() {
     }
     for (final c in StartupFailureCode.values) {
       expectSpecific(StartupFailure(code: c));
+    }
+    for (final c in ImportFailureCode.values) {
+      expectSpecific(ImportFailure(code: c));
     }
   });
 

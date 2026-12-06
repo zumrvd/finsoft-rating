@@ -419,4 +419,202 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get exportFileNamePrefix => 'Reytinq';
+
+  @override
+  String get failureMappingRequiredMissing =>
+      'Mütləq sütunların hamısı üçün başlıq seçin: əməkdaş adı, məbləğ və tarix.';
+
+  @override
+  String get failureMappingDuplicateHeader =>
+      'Eyni başlıq iki sütun üçün seçilə bilməz.';
+
+  @override
+  String get failureImportDateNotInFile => 'Seçilən tarix faylda yoxdur.';
+
+  @override
+  String get failureImportInvalidSettings =>
+      'Ayarlar və fayl profili bir-birinə uyğun gəlmir.';
+
+  @override
+  String get ratingDropHint =>
+      'FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın';
+
+  @override
+  String get ratingOr => 'və ya';
+
+  @override
+  String get ratingPickFile => 'Fayl seç';
+
+  @override
+  String get ratingFormatHint =>
+      'Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.';
+
+  @override
+  String get ratingDropInvalid =>
+      'Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.';
+
+  @override
+  String ratingLastFinal(String date, int version) {
+    return 'Son yekun reytinq: $date, versiya $version.';
+  }
+
+  @override
+  String get ratingNoFinalYet => 'Hələ yekunlaşdırılmış reytinq yoxdur.';
+
+  @override
+  String get ratingChecking => 'Fayl yoxlanılır…';
+
+  @override
+  String ratingCheckingDetail(String fileName) {
+    return '$fileName oxunur. Bu bir neçə saniyə çəkə bilər.';
+  }
+
+  @override
+  String ratingFileLabel(String fileName) {
+    return 'Fayl: $fileName';
+  }
+
+  @override
+  String get ratingFailedTitle => 'Fayl qəbul edilmədi';
+
+  @override
+  String get ratingChooseAnother => 'Başqa fayl seç';
+
+  @override
+  String get ratingDateTitle => 'Tarixi seçin';
+
+  @override
+  String get ratingDatePrompt =>
+      'Faylda bir neçə tarix var. Reytinq hansı gün üçün hesablansın?';
+
+  @override
+  String get ratingLayoutTitle => 'Format tanınmadı';
+
+  @override
+  String get ratingLayoutBody =>
+      'Fayldakı başlıqlar fayl profilinə uyğun gəlmir. Proqram sütunları təxmin etmir: uyğun başlıqları özünüz seçin.';
+
+  @override
+  String ratingLayoutSheet(String sheet) {
+    return 'Vərəq: $sheet';
+  }
+
+  @override
+  String get ratingLayoutFoundHeaders => 'Faylda tapılan başlıqlar';
+
+  @override
+  String get ratingLayoutExpected => 'Gözlənilən sütunlar';
+
+  @override
+  String ratingLayoutRow(int row) {
+    return 'Sətir $row';
+  }
+
+  @override
+  String ratingLayoutMissing(String columns) {
+    return 'Tapılmadı: $columns';
+  }
+
+  @override
+  String ratingLayoutAmbiguous(String columns) {
+    return 'Birdən çox başlığa uyğun gəlir: $columns';
+  }
+
+  @override
+  String get ratingMapColumns => 'Sütunları uyğunlaşdır';
+
+  @override
+  String get columnEmployeeName => 'Əməkdaş adı';
+
+  @override
+  String get columnAmount => 'Məbləğ';
+
+  @override
+  String get columnDate => 'Tarix';
+
+  @override
+  String get columnStatus => 'Status';
+
+  @override
+  String get columnEmployeeId => 'Əməkdaş ID';
+
+  @override
+  String get columnSaleId => 'Satış ID';
+
+  @override
+  String columnRequiredSuffix(String column) {
+    return '$column (mütləq)';
+  }
+
+  @override
+  String columnOptionalSuffix(String column) {
+    return '$column (istəyə bağlı)';
+  }
+
+  @override
+  String get columnNone => 'Yoxdur';
+
+  @override
+  String columnHeaderOption(String header, String column, int row) {
+    return '$header ($column sütunu, sətir $row)';
+  }
+
+  @override
+  String get mappingHint =>
+      'Hər sütun üçün fayldakı uyğun başlığı seçin. Seçiminiz fayl profilinin yeni versiyası kimi saxlanılacaq və fayl yenidən yoxlanılacaq.';
+
+  @override
+  String get mappingSave => 'Yadda saxla və yenidən yoxla';
+
+  @override
+  String get missingStatusTitle => 'Status sütunu tapılmadı';
+
+  @override
+  String get missingStatusBody =>
+      'Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.';
+
+  @override
+  String get reasonLabel => 'Səbəb (mütləq)';
+
+  @override
+  String get reasonRequired => 'Səbəb yazılmalıdır.';
+
+  @override
+  String get stageBlocked => 'Bloklanıb: problemlər həll edilməlidir';
+
+  @override
+  String get stageNeedsConfirmation => 'Təsdiq tələb olunur';
+
+  @override
+  String get stageReady => 'İxraca hazırdır';
+
+  @override
+  String ratingIssueCounts(int blocking, int confirm, int info) {
+    return 'Bloklayan: $blocking, təsdiq tələb edən: $confirm, məlumat: $info';
+  }
+
+  @override
+  String ratingDraftSaved(String date) {
+    return 'Qaralama yadda saxlanıldı: $date.';
+  }
+
+  @override
+  String ratingRunDate(String date) {
+    return 'Reytinq tarixi: $date';
+  }
+
+  @override
+  String get ratingNoRunDate => 'Reytinq tarixi müəyyən edilmədi.';
+
+  @override
+  String ratingExistingFinal(String date, int version) {
+    return '$date üçün artıq yekun reytinq var (versiya $version). Yeni hesablama düzəliş edilmiş versiya kimi saxlanılacaq.';
+  }
+
+  @override
+  String get ratingNewFile => 'Yeni fayl';
+
+  @override
+  String get failureImportNothingToConfirm =>
+      'Təsdiq ediləcək problem qalmayıb.';
 }
