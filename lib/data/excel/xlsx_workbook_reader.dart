@@ -38,7 +38,7 @@ enum XlsxCellType {
 /// One non-empty cell.
 final class XlsxCell {
   /// Creates an [XlsxCell].
-  const XlsxCell(this.column, this.type, this.value);
+  const XlsxCell(this.column, this.type, this.value, {this.style = 0});
 
   /// 1-based column index.
   final int column;
@@ -49,6 +49,9 @@ final class XlsxCell {
   /// Cached text (`<v>` for numbers, booleans and errors; empty for an
   /// uncached formula).
   final String value;
+
+  /// Style index (`s` attribute, 0 when absent).
+  final int style;
 }
 
 /// One sheet entry of `workbook.xml`.
@@ -279,6 +282,7 @@ XlsxSheetData readSheet(Uint8List bytes, List<String> sharedStrings) {
   // Current cell.
   var inCell = false;
   var cellColumn = 0;
+  var cellStyle = 0;
   String? cellType;
   var hasFormula = false;
   var hasValue = false;
@@ -302,7 +306,9 @@ XlsxSheetData readSheet(Uint8List bytes, List<String> sharedStrings) {
       sharedStrings: sharedStrings,
     );
     if (cell != null) {
-      rowCells![cellColumn] = cell;
+      rowCells![cellColumn] = cellStyle == 0
+          ? cell
+          : XlsxCell(cell.column, cell.type, cell.value, style: cellStyle);
       if (cellColumn > maxColumn) maxColumn = cellColumn;
     }
   }
@@ -357,6 +363,8 @@ XlsxSheetData readSheet(Uint8List bytes, List<String> sharedStrings) {
           }
           lastColumn = cellColumn;
           cellType = _attr(e, 't');
+          final style = _attr(e, 's');
+          cellStyle = style == null ? 0 : _int(style, 'cell_style');
           hasFormula = false;
           hasValue = false;
           value.clear();
@@ -412,6 +420,17 @@ XlsxSheetData readSheet(Uint8List bytes, List<String> sharedStrings) {
     merges: merges,
     maxColumn: maxColumn,
   );
+}
+
+/// Whether [bytes] (one XML part) contains any formula element `<f>`, cached
+/// or not, in any namespace (extension formulas such as `xm:f` included).
+bool xmlPartContainsFormula(Uint8List bytes) {
+  for (final e in _events(bytes)) {
+    if (e is XmlStartElementEvent && e.localName == 'f') {
+      return true;
+    }
+  }
+  return false;
 }
 
 XlsxCell? _toCell(
