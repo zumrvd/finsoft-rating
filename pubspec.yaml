@@ -17,6 +17,7 @@ dependencies:
     path: packages/rating_core
   sqlite3: 3.5.2
   uuid: 4.6.0
+  xml: 7.0.1
 
 dev_dependencies:
   flutter_test:

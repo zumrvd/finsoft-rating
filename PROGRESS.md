@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S19
+Current step: S20
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -30,7 +30,7 @@ Current step: S19
 - [x] S16A M2 audit fixes (recursive_triggers, finalize decision check, backup/restore hardening, inactive externalId, telemetry guard A-013)
 - [x] S17 Fixture generator (mock and hostile files)
 - [x] S18 File gates, copy-first, SHA-256
-- [ ] S19 Parser profile and reader
+- [x] S19 Parser profile and reader
 - [ ] S20 Exporter with round-trip check and atomic write; sheet and column names in Azerbaijani, passed in through an injected ExportLabels object
 
 ## M4 Rating page

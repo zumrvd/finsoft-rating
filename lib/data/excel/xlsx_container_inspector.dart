@@ -69,35 +69,89 @@ typedef XlsxInspector =
 ///   that size is produced;
 /// - no macro content type, external reference or external-link relation.
 XlsxInspection inspectXlsxContainer(String path, ExcelGateConfig config) {
+  final parts = readVerifiedXlsxParts(path, config, (_) => false);
+  final code = parts.code;
+  return code == null
+      ? XlsxInspection.ok(parts.entryCount)
+      : XlsxInspection.failed(code, parts.detailCode);
+}
+
+/// Verified parts of a container: the bytes of every kept entry, or the
+/// failure of [inspectXlsxContainer].
+final class XlsxParts {
+  const XlsxParts._ok(this.entryCount, this.parts)
+    : code = null,
+      detailCode = null;
+
+  const XlsxParts._failed(ExcelGateFailureCode this.code, this.detailCode)
+    : entryCount = 0,
+      parts = const <String, Uint8List>{};
+
+  /// Failure category, or `null` when the container passed.
+  final ExcelGateFailureCode? code;
+
+  /// Machine-readable sub-code (never file content).
+  final String? detailCode;
+
+  /// Number of zip entries (0 on failure).
+  final int entryCount;
+
+  /// Inflated, size- and CRC-checked bytes by lowercase entry name.
+  final Map<String, Uint8List> parts;
+}
+
+/// Runs every [inspectXlsxContainer] check and also returns the verified
+/// bytes of each entry whose lowercase name satisfies [keep]. The sales
+/// reader calls this on the staged copy again, so the bytes it parses are
+/// exactly the bytes that passed the checks.
+XlsxParts readVerifiedXlsxParts(
+  String path,
+  ExcelGateConfig config,
+  bool Function(String lowerName) keep,
+) {
   final Uint8List bytes;
   try {
     final file = File(path);
     final length = file.lengthSync();
     if (length == 0) {
-      return _failed(ExcelGateFailureCode.fileEmpty, 'zero_bytes');
+      return const XlsxParts._failed(
+        ExcelGateFailureCode.fileEmpty,
+        'zero_bytes',
+      );
     }
     if (length > config.maxFileBytes) {
-      return _failed(ExcelGateFailureCode.fileTooLarge, 'max_file_bytes');
+      return const XlsxParts._failed(
+        ExcelGateFailureCode.fileTooLarge,
+        'max_file_bytes',
+      );
     }
     bytes = file.readAsBytesSync();
   } on FileSystemException {
-    return _failed(ExcelGateFailureCode.inspectionFailed, 'read');
+    return const XlsxParts._failed(
+      ExcelGateFailureCode.inspectionFailed,
+      'read',
+    );
   }
   if (bytes.isEmpty) {
-    return _failed(ExcelGateFailureCode.fileEmpty, 'zero_bytes');
+    return const XlsxParts._failed(
+      ExcelGateFailureCode.fileEmpty,
+      'zero_bytes',
+    );
   }
   if (bytes.length > config.maxFileBytes) {
-    return _failed(ExcelGateFailureCode.fileTooLarge, 'max_file_bytes');
+    return const XlsxParts._failed(
+      ExcelGateFailureCode.fileTooLarge,
+      'max_file_bytes',
+    );
   }
   try {
-    return _ZipInspector(bytes, config).run();
+    final inspector = _ZipInspector(bytes, config, keep);
+    final kept = inspector.run();
+    return XlsxParts._ok(inspector.entryCount, kept);
   } on _Refused catch (r) {
-    return _failed(r.code, r.detail);
+    return XlsxParts._failed(r.code, r.detail);
   }
 }
-
-XlsxInspection _failed(ExcelGateFailureCode code, String detail) =>
-    XlsxInspection.failed(code, detail);
 
 /// Internal control flow: the first failed check ends the inspection.
 final class _Refused implements Exception {
@@ -135,10 +189,12 @@ final class _Entry {
 }
 
 final class _ZipInspector {
-  _ZipInspector(this._b, this._config);
+  _ZipInspector(this._b, this._config, this._keep);
 
   final Uint8List _b;
   final ExcelGateConfig _config;
+  final bool Function(String lowerName) _keep;
+  int entryCount = 0;
 
   static const _contentTypes = '[content_types].xml';
   static const _workbook = 'xl/workbook.xml';
@@ -151,7 +207,7 @@ final class _ZipInspector {
 
   int _u32(int at) => _u16(at) | (_u16(at + 2) << 16);
 
-  XlsxInspection run() {
+  Map<String, Uint8List> run() {
     if (_b.length >= 4 &&
         _b[0] == 0xD0 &&
         _b[1] == 0xCF &&
@@ -165,6 +221,7 @@ final class _ZipInspector {
     if (_b.length < 4 || _u32(0) != 0x04034b50) _corrupt('not_zip');
 
     final entries = _centralDirectory();
+    entryCount = entries.length;
     final byName = {for (final e in entries) e.name.toLowerCase(): e};
     if (!byName.containsKey(_contentTypes) || !byName.containsKey(_workbook)) {
       _corrupt('missing_part');
@@ -176,7 +233,8 @@ final class _ZipInspector {
       final keep =
           lower == _contentTypes ||
           lower == _workbook ||
-          lower == _workbookRels;
+          lower == _workbookRels ||
+          _keep(lower);
       final data = _inflateVerified(e, keep: keep);
       if (keep) kept[lower] = data!;
     }
@@ -204,7 +262,7 @@ final class _ZipInspector {
         'external_link_relationship',
       );
     }
-    return XlsxInspection.ok(entries.length);
+    return kept;
   }
 
   List<_Entry> _centralDirectory() {
