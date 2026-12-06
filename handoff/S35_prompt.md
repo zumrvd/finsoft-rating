@@ -26,7 +26,7 @@ FILES TO CREATE OR CHANGE
 - `lib/l10n/app_az.arb` (polish wording, fix any typos/diacritics, fill any missing keys)
 - Any `lib/app/` or `lib/features/` widget where hardcoded strings, font size `<14`, missing `Semantics`, or keyboard focus gaps are found
 - `tool/guard_l10n.dart` (optional/lightweight static check or unit test under `test/l10n/arb_completeness_test.dart` verifying `app_az.arb` parses cleanly, has no placeholder `TODO`/`TBD` or English boilerplate, and `ExportLabels` uses ARB)
-- `integration_test/app_workflow_test.dart` (full app integration test: startup -> Rating import `finsoft_mock_basic.xlsx` -> resolve `"Aysel M."` -> export -> verify History -> verify integrity -> Employees add/search -> Settings open/save)
+- `integration_test/app_workflow_test.dart` (full app integration test: startup -> Rating import `finsoft_mock_basic.xlsx` -> resolve `"Aysel M."` -> export -> verify History -> verify integrity -> Employees search/edit (no add, A-014) -> Settings open/save)
 
 SPECIFICATION
 1. Run an exhaustive scan of `lib/` for `Text(`, `SnackBar`, `AlertDialog`, `Tooltip`, `InputDecoration`, `DataColumn`, `NavigationRailDestination`, `ExportLabels` — fix any non-ARB string.

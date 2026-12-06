@@ -26,7 +26,7 @@ These rules are **always active** for every agent, chat, and `/teamwork` session
    - `.xlsx` write-then-read-back verification matching in-memory results row-by-row and in grand total
 5. **Human confirms:** Nothing is exported until the user reviews the control summary and presses Confirm (button disables while working to prevent double export).
 6. **Reproducible & Immutable:** Store source and output SHA-256 hashes. Finished `final` runs and `run_rows` are immutable (enforced by SQLite triggers). `audit_log` is append-only and hash-chained (`SHA-256(prev_hash + canonical_entry)`). Existing files are never overwritten (`_v2`, etc.).
-7. **Strictly offline & private:** Zero network calls, telemetry, crash reporters, or update pings. CI MUST fail if `http`, `HttpClient`, or similar network imports appear. Logs hold codes, counts, and IDs only—never names or amounts.
+7. **Private (internet allowed, A-013):** No telemetry, analytics, crash reporters or update pings; no employee names or amounts sent anywhere without a dedicated decision entry. CI fails on telemetry/crash-reporting packages. Logs hold codes, counts, and IDs only—never names or amounts.
 
 ## 3. Architecture & Boundaries
 
@@ -76,7 +76,7 @@ Strict one-way dependencies across three layers plus adapters:
 - **Before a step:** Read `AGENTS.md`, `PROGRESS.md`, `DECISIONS.md`, and the blueprint sections named in the step prompt. Do only the current step; never start the next one. State a plan first (max 5 lines: files to create or change).
 - **While working:**
   - Do not invent business rules. If something is unclear, take the safest default from the blueprint, make it configurable, and log it in `DECISIONS.md`. If the blueprint conflicts with itself or is impossible, stop and ask.
-  - Money is never `double`. Never swallow an exception. No network code of any kind.
+  - Money is never `double`. Never swallow an exception. No telemetry; any network feature needs its own decision entry (A-013).
   - Mock data only: no real names, numbers, or files anywhere, including tests, fixtures, and screenshots.
   - Never weaken, skip, or delete a test to make it pass. Fix the code, or ask.
   - Add a dependency only if the step allows it. Pin the exact version (no `^`) and log the reason in `DECISIONS.md`.

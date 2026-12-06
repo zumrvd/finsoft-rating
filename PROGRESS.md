@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S17 (M2 Gate ready for review)
+Current step: S16A (M2 Gate passed PM audit; S16A fixes first)
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -27,6 +27,7 @@ Current step: S17 (M2 Gate ready for review)
 - [x] S16 Backup service and startup integrity check
 
 ## M3 Excel
+- [ ] S16A M2 audit fixes (recursive_triggers, finalize decision check, backup/restore hardening, inactive externalId, telemetry guard A-013)
 - [ ] S17 Fixture generator (mock and hostile files)
 - [ ] S18 File gates, copy-first, SHA-256
 - [ ] S19 Parser profile and reader
@@ -41,7 +42,7 @@ Current step: S17 (M2 Gate ready for review)
 - [ ] S26 Done state and Share menu
 
 ## M5-M6
-- [ ] S27 Employees list, add, edit, deactivate
+- [ ] S27 Employees list, edit, aliases, deactivate (no add, A-014)
 - [ ] S28 Employees Excel import
 - [ ] S29 History list and detail
 - [ ] S30 History verify and corrected version

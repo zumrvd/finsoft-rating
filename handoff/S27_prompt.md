@@ -1,7 +1,7 @@
-STEP S27 of 36: Employees list, add, edit, alias management, and soft deactivation (M5)
+STEP S27 of 36: Employees list, edit, alias management, and soft deactivation (M5)
 
 CONTEXT
-You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M4 (Rating Page) passed all gates in S26. This first step of Milestone M5 builds the `ManageRoster` application use case and the `EmployeesPage` (`lib/features/employees/`): searchable active/inactive roster list, add/edit employee dialogs enforcing formula-injection & duplicate `nameKey` rules, alias management, and soft deactivation/reactivation. Do only this step.
+You are the build agent for "FinSoft Rating", a local Windows desktop app (Flutter). Milestone M4 (Rating Page) passed all gates in S26. This first step of Milestone M5 builds the `ManageRoster` application use case and the `EmployeesPage` (`lib/features/employees/`): searchable active/inactive roster list, edit employee dialog (no add, A-014) enforcing formula-injection & duplicate `nameKey` rules, alias management, and soft deactivation/reactivation. Do only this step.
 
 READ FIRST
 AGENTS.md, PROGRESS.md, DECISIONS.md (including the Owner amendments A-001…A-012, which override older entries), and the blueprint sections on architecture (`ManageRoster`), ranking rules (names), database (deactivate only), security (formula injection), and interface. Use section names, not numbers.
@@ -32,15 +32,15 @@ FILES TO CREATE OR CHANGE
 SPECIFICATION
 1) `ManageRoster` (`manage_roster.dart`):
    - `listRoster({String query, bool includeInactive})` (sorted using `AzerbaijaniCollation.compare`!).
-   - `addEmployee`, `updateEmployee`, `toggleActive`, `addAlias`, `removeAlias` — all passing `Actor`, validating via `RosterRepository`, and returning `Result<..., AppFailure>`.
+   - `updateEmployee`, `toggleActive`, `addAlias`, `removeAlias` (NO `addEmployee` on this page, A-014) — all passing `Actor`, validating via `RosterRepository`, and returning `Result<..., AppFailure>`.
 2) `EmployeesPage` (`employees_page.dart`):
-   - Search bar (`Ad və ya ID üzrə axtar`), segmented filter (`Aktiv` / `Hamısı` / `Deaktiv`), `"Əməkdaş əlavə et"` primary button, `"Excel-dən idxal"` placeholder hook (wired in S28).
+   - Search bar (`Ad və ya ID üzrə axtar`), segmented filter (`Aktiv` / `Hamısı` / `Deaktiv`), `"Excel-dən idxal"` primary button as placeholder hook (wired in S28). No "add employee" button (A-014); empty roster state explains that employees are added via Excel import or while resolving names on the Rating page.
    - Roster table (`>=14pt`): `Ad Soyad`, `Xarici ID`, `Alternativ adlar (say)`, `Status` (`Aktiv` / `Deaktiv`), and row actions (`Düzəliş et`, `Alternativ adlar`, `Deaktiv et` / `Aktivləşdir`).
    - Inline/dialog validation displays exact Azerbaijani errors from `AppFailure` when user enters `=SUM(A1)` or a duplicate `nameKey` such as `"ILKIN"` when `"İlkin"` exists.
 
 TESTS
-- `manage_roster_test.dart`: Azerbaijani collation sorting, add/edit/deactivate/reactivate, duplicate `nameKey` blocked, formula prefix blocked, alias add/remove, audit chain intact.
-- `employees_page_widget_test.dart`: renders roster, filters active/inactive, searches with Azerbaijani characters, adds employee, rejects `=evil` input in dialog, deactivates with confirmation dialog using ARB getters.
+- `manage_roster_test.dart`: Azerbaijani collation sorting, edit/deactivate/reactivate (employees seeded via repository in tests), duplicate `nameKey` blocked, formula prefix blocked, alias add/remove, audit chain intact.
+- `employees_page_widget_test.dart`: renders roster, filters active/inactive, searches with Azerbaijani characters, verifies NO add-employee button exists, rejects `=evil` input in the edit dialog, deactivates with confirmation dialog using ARB getters.
 
 DOCUMENTATION
 - `DECISIONS.md`, add:

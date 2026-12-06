@@ -170,3 +170,9 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
   - *Status:* Confirmed.
 - **A-012** (2026-12-05) Known limitation: the second computation path and the Python oracle share the comparator/rank logic and were ported from the Dart code, so they catch transcription errors more than specification errors. Mitigations: S14A writes new oracle rules from prompt text; the real acceptance test is the manager's ≥10-day parallel run.
   - *Status:* Accepted.
+- **A-013** (2026-12-06) Offline-only policy removed: the app may use the internet. Privacy rules stay: no telemetry, analytics or crash reporters, and no employee names or amounts sent anywhere or written to logs. `tool/guard_no_network.dart` becomes a telemetry guard (blocks analytics/crash-reporting packages only). Every future network feature needs its own decision entry stating what is sent and where. Supersedes AGENTS.md §2.7 "strictly offline" and D-010's network scope.
+  - *Status:* Confirmed (owner). Implementation planned in S16A.
+- **A-014** (2026-12-06) The Employees page has no "add employee" action. Employees enter the roster only by (a) the "add as new employee" option while resolving an unknown name on the Rating page (S23) and (b) the Excel employee import (S28). The page keeps edit, aliases, deactivate/reactivate.
+  - *Status:* Confirmed (owner, option b).
+- **A-015** (2026-12-06) Owner design guide (being prepared) will be stored at `documents/DESIGN.md` and becomes binding for S21 onward once added; it includes a side-by-side comparison mode showing two real tables. UI step prompts will be revised when it arrives.
+  - *Status:* Pending (owner to supply).
