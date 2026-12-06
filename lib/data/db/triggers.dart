@@ -18,6 +18,8 @@ final class DbTriggers {
     'trg_run_issues_final_no_insert',
     'trg_run_issues_final_no_update',
     'trg_run_issues_final_no_delete',
+    'trg_parser_profiles_no_content_update',
+    'trg_parser_profiles_no_delete',
   ];
 
   /// SQL condition: the run [runIdRef] is final or quarantined (locked).
@@ -55,6 +57,14 @@ final class DbTriggers {
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_external_id '
         'ON employees(external_id) '
         'WHERE is_active = 1 AND external_id IS NOT NULL;',
+    // At most one draft run per date (S15).
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_runs_one_draft_per_date '
+        "ON runs(run_date) WHERE status = 'draft';",
+    // Parser profile versions are unique and at most one is active (S15).
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_parser_profiles_version_no '
+        'ON parser_profiles(version_no);',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_parser_profiles_one_active '
+        'ON parser_profiles(is_active) WHERE is_active = 1;',
     // Audit log is strictly append-only.
     'CREATE TRIGGER trg_audit_log_no_update '
         'BEFORE UPDATE ON audit_log '
@@ -66,16 +76,29 @@ final class DbTriggers {
         'BEGIN '
         "  SELECT RAISE(ABORT, 'audit_log is append-only'); "
         'END;',
-    // Finalized runs are strictly immutable.
+    // A stored profile version never changes; only its is_active flag may
+    // move when a newer version is saved.
+    'CREATE TRIGGER trg_parser_profiles_no_content_update '
+        'BEFORE UPDATE OF id, version_no, name, config_json, created_at '
+        'ON parser_profiles '
+        'BEGIN '
+        "  SELECT RAISE(ABORT, 'parser profile version is immutable'); "
+        'END;',
+    'CREATE TRIGGER trg_parser_profiles_no_delete '
+        'BEFORE DELETE ON parser_profiles '
+        'BEGIN '
+        "  SELECT RAISE(ABORT, 'parser profile version is immutable'); "
+        'END;',
+    // Finalized and quarantined runs are strictly immutable.
     'CREATE TRIGGER trg_runs_final_no_update '
         'BEFORE UPDATE ON runs '
-        "WHEN OLD.status = 'final' "
+        "WHEN OLD.status IN ('final', 'quarantined') "
         'BEGIN '
         "  SELECT RAISE(ABORT, 'finalized run is immutable'); "
         'END;',
     'CREATE TRIGGER trg_runs_final_no_delete '
         'BEFORE DELETE ON runs '
-        "WHEN OLD.status = 'final' "
+        "WHEN OLD.status IN ('final', 'quarantined') "
         'BEGIN '
         "  SELECT RAISE(ABORT, 'finalized run is immutable'); "
         'END;',
@@ -92,6 +115,15 @@ final class DbTriggers {
   /// Name of the partial unique index on active employee external IDs.
   static const String activeExternalIdIndex =
       'idx_employees_active_external_id';
+
+  /// Every index verified on open, by name.
+  static const List<String> requiredIndexNames = [
+    activeNameKeyIndex,
+    activeExternalIdIndex,
+    'idx_runs_one_draft_per_date',
+    'idx_parser_profiles_version_no',
+    'idx_parser_profiles_one_active',
+  ];
 
   /// Normalizes SQL for content comparison: collapses whitespace, trims, drops
   /// a trailing `;` and `IF NOT EXISTS` (SQLite strips both when it stores
@@ -121,14 +153,14 @@ final class DbTriggers {
     return result;
   }
 
-  /// Creates the partial unique indexes and all immutability triggers.
+  /// Creates the required indexes and all immutability triggers.
   static Future<void> install(GeneratedDatabase db) async {
     for (final ddl in _ddlStatements) {
       await db.customStatement(ddl);
     }
   }
 
-  /// Verifies every required trigger and both partial unique indexes exist in
+  /// Verifies every required trigger and every required index exist in
   /// `sqlite_master` with exactly the expected SQL (whitespace-insensitive),
   /// so a renamed-but-gutted trigger fails closed.
   static Future<void> verifyInstalled(GeneratedDatabase db) async {
@@ -150,7 +182,7 @@ final class DbTriggers {
       _checkObject(installed, 'trigger', name, expectedTriggers[name]!);
     }
     final expectedIndexes = _expectedByName('index');
-    for (final name in [activeNameKeyIndex, activeExternalIdIndex]) {
+    for (final name in requiredIndexNames) {
       _checkObject(installed, 'index', name, expectedIndexes[name]!);
     }
   }

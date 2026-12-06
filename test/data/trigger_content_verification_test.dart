@@ -76,6 +76,26 @@ void main() {
     );
   });
 
+  // S15 objects: each one must be checked on open.
+  for (final (kind, name) in [
+    ('INDEX', 'idx_runs_one_draft_per_date'),
+    ('INDEX', 'idx_parser_profiles_version_no'),
+    ('INDEX', 'idx_parser_profiles_one_active'),
+    ('TRIGGER', 'trg_parser_profiles_no_content_update'),
+    ('TRIGGER', 'trg_parser_profiles_no_delete'),
+  ]) {
+    test('dropping $name fails verification', () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      await db.customSelect('SELECT 1;').get();
+      await db.customStatement('DROP $kind $name;');
+      await expectLater(
+        DbTriggers.verifyInstalled(db),
+        failsWith('missing_${kind.toLowerCase()}_$name'),
+      );
+    });
+  }
+
   test('whitespace differences alone do not fail verification', () async {
     expect(
       DbTriggers.normalizeSql('CREATE  TRIGGER\n  t\tBEGIN  END ;'),

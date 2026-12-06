@@ -107,6 +107,19 @@ Format per entry: ID, date, decision, reason, status.
   - *Reason:* Prevents spreadsheet formula injection, preserves historical run integrity via soft deactivation, prevents ambiguous active roster keys, and guarantees atomic non-PII audit logging.
   - *Implementation note (S14B, B5):* `createEmployee`, `updateEmployee` and `setEmployeeActive(true)` reject a name key equal to any alias key of another employee, active or not (`nameCollidesWithAlias`); an employee may keep a name equal to its own alias. `addAlias` rejects any active employee name key (including the owner's) and any existing alias key (`duplicateAlias`). `externalId` is trimmed (blank becomes null), screened for `=`, `+`, `-`, `@` (`formulaInjectionPrefix`), and unique among active employees (`duplicateExternalId`), backed by the partial unique index `idx_employees_active_external_id` (verified on open). Uniqueness for an inactive employee is checked at reactivation.
   - *Status:* Confirmed.
+- **D-030** (2026-12-06) `parser_profiles` are append-only versioned rows; `finalizeRun` inserts `run_rows`/`run_issues` in the same transaction immediately before flipping `runs.status` to `'final'` (after which SQLite triggers enforce permanent immutability); `v2` runs require non-empty `correctionReason` and `supersedesRunId`.
+  - *Reason:* Historical runs must always point at the exact profile version and evidence they used, and a correction must never touch the original.
+  - *Implementation note (S15):*
+    - Ports `RunRepository`, `ProfileRepository`, `SettingsRepository` (`lib/application/ports/`) with typed failures `RunFailure`, `ProfileFailure`, `SettingsFailure`; Drift implementations in `lib/data/repositories/`. Every multi-row write (run + rows + issues + audit) is one transaction.
+    - `finalizeRun` also takes `sourceSha256` and `versionNo` (the core `RankingResult` carries only the date) and `resolutions` (the core keeps operator reasons outside the ranking); it refuses a ranking whose row totals do not add up to `rankingTotalSum`, and a resolution naming an unknown issue.
+    - `createOrReplaceDraftRun` requires `versionNo == getNextVersionForDate`; `v2+` must supersede exactly the latest final run of the same date (`versionNo - 1`); `v1` may not carry a correction reason or superseded run. Saving again replaces the date's single draft; the partial unique index `idx_runs_one_draft_per_date` backs this.
+    - `run_issues.params_json` stores `{issueId, params, rowIndex, isResolved, resolution?}` so the core issue ID and the operator decision (mapped employee, exclusion) survive; `confirmed`, `resolution_reason`, `resolved_by`, `resolved_at` hold the confirmation.
+    - `runs` update/delete triggers now also lock `quarantined` runs (S14B already locked their rows and issues).
+    - Parser profiles: `trg_parser_profiles_no_content_update` (only `is_active` may change) and `trg_parser_profiles_no_delete`; unique `version_no`; at most one active version. All new indexes and triggers are verified by content on open.
+    - The built-in default profile (`default`, v1) holds only `configVersion: 1` and the mock statuses `approved` / `cancelled` (A-007); S19 extends the config format.
+    - Settings: values are JSON, validated on write and again on load (unknown stored key or bad value fails closed); `null` resets a key to its default (not allowed for `currencySymbol`, default `₼`); the `settings_updated` audit entry carries the key name only.
+    - Audit codes: `run_draft_saved`, `run_finalized`, `run_quarantined`, `parser_profile_version_saved`, `settings_updated` — IDs, hashes, counts, dates, version numbers and reason codes only.
+  - *Status:* Confirmed.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 

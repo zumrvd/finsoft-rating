@@ -32,14 +32,18 @@ void main() {
             createdAt: nowIso,
           ),
         );
-    for (final (id, version) in [('run-draft', 1), ('run-locked', 2)]) {
+    // Separate dates: at most one draft per date is allowed (S15).
+    for (final (id, date) in [
+      ('run-draft', '2026-12-04'),
+      ('run-locked', '2026-12-05'),
+    ]) {
       await db
           .into(db.runs)
           .insert(
             RunsCompanion.insert(
               id: id,
-              runDate: '2026-12-05',
-              versionNo: version,
+              runDate: date,
+              versionNo: 1,
               status: 'draft',
               sourceSha256: 'a' * 64,
               parserProfileId: 'prof-1',
