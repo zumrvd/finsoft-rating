@@ -185,6 +185,40 @@ Format per entry: ID, date, decision, reason, status.
     - `verifyExportedWorkbook` reads the temp file through the same gate checks and parsers as imports (D-033, D-034). It refuses any `<f>` element in any namespace. It requires the exact sheet names and order, all visible, and no hidden rows or columns. It compares every cell's type, value and style with the model, and refuses extra cells or rows. Independently of the model, it re-checks each ranked row (rank, name, count, amount re-parsed by core `MoneyParser` into minor units) and the grand total.
     - Golden file: `test/fixtures/golden_rating_2026_12_02.xlsx`, written by the exporter test under `UPDATE_GOLDENS=1` and compared part by part and cell by cell. It also opened correctly in LibreOffice (CSV conversion) and in openpyxl (sheet names, freeze pane `A3`, paper size 9, number formats `0` / `#,##0.00`).
   - *Status:* Confirmed.
+- **D-036** (2026-12-06) App shell (M4 start). Pinned `flutter_riverpod: 3.5.0`, `intl: 0.20.2`, `path_provider: 2.1.6`, `window_manager: 0.5.2`, plus the SDK `flutter_localizations`. `lib/l10n/app_az.arb` is the single source of Azerbaijani text. Material 3 theme with every text style at 14 points or more. Minimum window `1000 x 650`. Mock roster seeding only in debug builds.
+  - *Reason:* From S21 every user-facing string must come from one ARB file, and the app must start fail-closed: verified database first, otherwise only an error screen.
+  - *Packages* (exact pins, no `^`, all from pub.dev):
+    - `flutter_riverpod: 3.5.0` (newest; needs Dart 3.12): the provider graph (blueprint stack).
+    - `intl: 0.20.2`: required by `flutter_localizations` in Flutter 3.44.8, which pins exactly this version (0.20.3 cannot resolve).
+    - `path_provider: 2.1.6` (newest): finds the per-user local application data folder.
+    - `window_manager: 0.5.2`: minimum size and title. 0.6+ needs Dart 3.13 / Flutter 3.47.
+    - `mocktail` is not added: the tests use real in-memory and temp-folder adapters.
+
+    The lockfile only gained packages (riverpod, state_notifier, screen_retriever, the platform parts of path_provider). No existing pin moved. The telemetry guard passes.
+  - *Localization:*
+    - `l10n.yaml` generates `AppLocalizations` into `lib/l10n/` (committed, formatted, `nullable-getter: false`); the only locale is `az` (`appLocale`).
+    - Widgets read `AppLocalizations.of(context)`. Code without a context reads `lookupAppLocalizations(appLocale)` through `appLocalizationsProvider`: export labels, window title, and the error panel.
+    - `failure_l10n.dart` maps every failure code to a message, with exhaustive switches, so a new code does not compile without a message.
+    - The S20 `ExportLabels.azerbaijaniDefaults()` is removed. `ExportRequest.labels` is now required and is built by `exportLabelsFrom(AppLocalizations)`; the `export*` keys hold the D-035 values unchanged, so the golden file is byte-for-byte the same.
+    - The A-004 file name prefix `Reytinq` moved into the ARB too (`exportFileNamePrefix`, as `ExportLabels.fileNamePrefix`). The exporter refuses a prefix with `.`, `<>:"/\|?*`, surrounding spaces, or more than 64 characters.
+    - A guard test (`test/app/no_hardcoded_text_test.dart`) fails on any string literal with Azerbaijani letters in `lib/`. Only the ARB and generated files are exempt, plus two data files: the parser-profile match tokens and the mock roster. It also fails on literal `Text('…')`, `tooltip:` or `label:` style arguments in `lib/app` and `lib/features`.
+  - *Money on screen (A-008):* `MoneyFormatter` uses integer string work on `minorUnits` only, giving `1 250,50 ₼`. Digit groups and the space before the symbol are U+00A0 (no-break space), so an amount never wraps; the decimal is a comma; negatives read `-1 250,50 ₼`. The symbol comes from settings (default `₼`). `.xlsx` cells are unchanged (A-003).
+  - *Theme:* Material 3 from one seed colour at `contrastLevel: 1` (maximum). Body and label styles are raised to 14–16 points. Tests check that every `TextTheme` style is at least 14 points, contrast is at least 7:1 for on-surface text and at least 4.5:1 for primary, error and each severity badge. A `SeverityTokens` theme extension gives each `IssueSeverity` its own icon (block / help / info) and colour pair, and `severityLabel` gives its ARB text, so severity never rests on colour alone.
+  - *Startup (`AppStartup`), fail-closed:* the steps run in this order.
+    1. Create the data folder.
+    2. Open `finsoft_rating.db`. Drift's `beforeOpen` runs the integrity check, pragmas and trigger check.
+    3. Run `DbIntegrityChecker` again (integrity and trigger content).
+    4. Verify the full audit hash chain and its tail anchor.
+    5. Load settings.
+    6. Ensure the default parser profile, always, in release builds too.
+    7. Only when `seedMockRoster` is true (`kDebugMode`) and the employees table is empty, insert the 12 blueprint mock employees in one transaction, with audit entries, as actor `system`.
+
+    Any failure closes the database and returns a `StartupFailure` (`dataFolderUnavailable`, `databaseOpenFailed`, `databaseCorrupt`, `triggersInvalid`, `auditChainBroken`, `settingsInvalid`, `profileSetupFailed`, `mockSeedFailed`) carrying codes only. The app then shows only the Azerbaijani error screen with the code; there is no automatic retry (`retry: null`). The user actor is `local-manager` / `manager` (A-001: one user).
+  - *Data folder (A-002):* `%LOCALAPPDATA%\FinSoftRating`. path_provider's per-user local folder is `%LOCALAPPDATA%\[CompanyName\]ProductName`, so `windows/runner/Runner.rc` now sets ProductName `FinSoftRating` and drops the template's `com.example` CompanyName. `resolveDataDir` refuses any folder not named `FinSoftRating`, so a changed runner cannot move the data silently. S33 adds the folder layout and protection check.
+  - *Error boundary:* `installErrorHandlers` sets `FlutterError.onError`, `PlatformDispatcher.onError` (returns handled) and `ErrorWidget.builder` (a localized panel). Each error is reduced to its type name (`UnexpectedError.code`); the message text, which may hold names or amounts, is never shown or stored. The shell shows a dismissible banner with that code. S34 adds logging.
+  - *Shell:* `FinSoftRatingApp` under a `ProviderScope` (`UncontrolledProviderScope` in `main.dart`, so the error handlers can reach the container). The `NavigationRail` has `Reytinq`, `Əməkdaşlar` and `Tarixçə`, plus a gear (`Ayarlar`) that opens a placeholder dialog until S31. Each feature exposes one embeddable `ConsumerWidget` (`RatingPage`, `EmployeesPage`, `HistoryPage`) with no routes and no singletons; the selected page is a Riverpod notifier. `main.dart` sets a minimum size of `1000 x 650`, a starting size of `1280 x 800`, and the ARB title through `window_manager` on Windows.
+  - *Not yet decided:* `documents/DESIGN.md` (A-015) does not exist yet, so the visual design follows the blueprint Interface section. UI steps will be revised when the guide arrives.
+  - *Status:* Confirmed.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 

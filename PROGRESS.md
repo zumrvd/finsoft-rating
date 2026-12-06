@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S21
+Current step: S22
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -34,7 +34,7 @@ Current step: S21
 - [x] S20 Exporter with round-trip check and atomic write; sheet and column names in Azerbaijani, passed in through an injected ExportLabels object
 
 ## M4 Rating page
-- [ ] S21 App shell, theme, ARB localization (app_az.arb, Azerbaijani only), providers, mock source. All strings are Azerbaijani from here on; move the S01 placeholder and ExportLabels values into ARB
+- [x] S21 App shell, theme, ARB localization (app_az.arb, Azerbaijani only), providers, mock source. All strings are Azerbaijani from here on; move the S01 placeholder and ExportLabels values into ARB
 - [ ] S22 Add file and checks state
 - [ ] S23 Issues panel and resolutions
 - [ ] S24 Preview and control summary

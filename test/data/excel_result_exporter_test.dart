@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:finsoft_rating/app/export_labels_l10n.dart';
 import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/clock.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
@@ -14,6 +15,8 @@ import 'package:finsoft_rating/data/excel/export_workbook.dart';
 import 'package:finsoft_rating/data/excel/xlsx_container_inspector.dart';
 import 'package:finsoft_rating/data/excel/xlsx_workbook_reader.dart';
 import 'package:finsoft_rating/data/files/local_file_store.dart';
+import 'package:finsoft_rating/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:rating_core/rating_core.dart';
@@ -24,6 +27,14 @@ final class _FixedClock implements Clock {
   @override
   DateTime nowUtc() => DateTime.utc(2026, 12, 2, 9);
 }
+
+// Every workbook text comes from app_az.arb (D-036); the golden file still
+// locks the exact values (D-035).
+final AppLocalizations _l10n = lookupAppLocalizations(const Locale('az'));
+final ExportLabels _labels = exportLabelsFrom(_l10n);
+final String _ratingSheet = _l10n.exportRatingSheetName;
+final String _checkSheet = _l10n.exportCheckSheetName;
+String _fileName(String suffix) => '${_l10n.exportFileNamePrefix}_$suffix';
 
 const String _goldenPath = 'test/fixtures/golden_rating_2026_12_02.xlsx';
 const String _sourceSha =
@@ -121,14 +132,14 @@ ExportRequest _request(
   RankingResult ranking,
   Directory out, {
   int versionNo = 1,
-  ExportLabels labels = const ExportLabels.azerbaijaniDefaults(),
+  ExportLabels? labels,
   bool includeCheckSheet = true,
 }) => ExportRequest(
   ranking: ranking,
   versionNo: versionNo,
   sourceSha256: _sourceSha,
   outputDir: out.path,
-  labels: labels,
+  labels: labels ?? _labels,
   includeCheckSheet: includeCheckSheet,
   notes: _notes,
 );
@@ -200,27 +211,32 @@ void main() {
       );
       await _maybeUpdateGolden(result.path);
 
-      expect(result.fileName, 'Reytinq_2026-12-02.xlsx');
-      expect(result.path, p.join(out.path, 'Reytinq_2026-12-02.xlsx'));
+      expect(result.fileName, _fileName('2026-12-02.xlsx'));
+      expect(result.path, p.join(out.path, _fileName('2026-12-02.xlsx')));
       final bytes = File(result.path).readAsBytesSync();
       expect(result.sha256, sha256.convert(bytes).toString());
       expect(result.byteSize, bytes.length);
       expect(out.listSync().map((e) => p.basename(e.path)), [
-        'Reytinq_2026-12-02.xlsx',
+        _fileName('2026-12-02.xlsx'),
       ]);
       _expectNoFormulaAnywhere(result.path);
       expect(verifyExportedWorkbook(result.path, _model(ranking, out)), isNull);
 
       final book = _parse(result.path);
-      expect(book.keys, ['Reytinq', 'Yoxlama']);
-      final sheet = book['Reytinq']!;
+      expect(book.keys, [_ratingSheet, _checkSheet]);
+      final sheet = book[_ratingSheet]!;
       String text(int r, int c) => sheet[r]![c]!.value;
-      expect(text(1, 1), 'Günlük satış reytinqi');
-      expect(text(1, 3), 'Tarix');
+      expect(text(1, 1), _l10n.exportTitle);
+      expect(text(1, 3), _l10n.exportDateLabel);
       expect(text(1, 4), '2026-12-02');
       expect(
         [for (var c = 1; c <= 4; c++) text(2, c)],
-        ['Yer', 'Əməkdaş', 'Satış sayı', 'Məbləğ'],
+        [
+          _l10n.exportColRank,
+          _l10n.exportColEmployee,
+          _l10n.exportColSalesCount,
+          _l10n.exportColAmount,
+        ],
       );
       expect(
         [for (var c = 1; c <= 4; c++) text(3, c)],
@@ -230,7 +246,10 @@ void main() {
       expect(text(5, 1), '2');
       expect(text(6, 1), '4');
       expect(sheet.keys.length, 2 + 12 + 1);
-      expect([text(15, 1), text(15, 3), text(15, 4)], ['Cəmi', '7', '8870.50']);
+      expect(
+        [text(15, 1), text(15, 3), text(15, 4)],
+        [_l10n.exportTotalLabel, '7', '8870.50'],
+      );
       expect(sheet[15]![2], isNull);
 
       final ratingXml = utf8.decode(
@@ -240,19 +259,19 @@ void main() {
       expect(ratingXml, contains('paperSize="9"'));
       expect(ratingXml, contains('<cols>'));
 
-      final check = book['Yoxlama']!;
+      final check = book[_checkSheet]!;
       final checkValues = {
         for (final row in check.values)
           if (row[1] != null && row[2] != null) row[1]!.value: row[2]!.value,
       };
-      expect(checkValues['Tarix'], '2026-12-02');
-      expect(checkValues['Versiya'], '1');
-      expect(checkValues['Oxunan sətirlər'], '9');
-      expect(checkValues['Təsdiqlənmiş sətirlər'], '7');
-      expect(checkValues['Statusa görə çıxarılan sətirlər'], '1');
-      expect(checkValues['Tarixə görə çıxarılan sətirlər'], '1');
-      expect(checkValues['Ümumi məbləğ'], '8870.50');
-      expect(checkValues['Mənbə faylın SHA-256 kodu'], _sourceSha);
+      expect(checkValues[_l10n.exportCheckRunDate], '2026-12-02');
+      expect(checkValues[_l10n.exportCheckRunVersion], '1');
+      expect(checkValues[_l10n.exportCheckRowsRead], '9');
+      expect(checkValues[_l10n.exportCheckApproved], '7');
+      expect(checkValues[_l10n.exportCheckExcludedStatus], '1');
+      expect(checkValues[_l10n.exportCheckExcludedDate], '1');
+      expect(checkValues[_l10n.exportCheckGrandTotal], '8870.50');
+      expect(checkValues[_l10n.exportCheckSourceSha256], _sourceSha);
       expect(checkValues['cancelled'], '1');
       expect(checkValues['Ad uyğunlaşdırması'], 'Qısa ad təsdiqləndi');
 
@@ -294,7 +313,7 @@ void main() {
       final out = _tempDir();
       final exporter = ExcelResultExporter();
       final first = _ok(await exporter.export(_request(ranking, out)));
-      expect(first.fileName, 'Reytinq_2026-12-02.xlsx');
+      expect(first.fileName, _fileName('2026-12-02.xlsx'));
       final firstSha = sha256
           .convert(File(first.path).readAsBytesSync())
           .toString();
@@ -302,33 +321,47 @@ void main() {
       final v2 = _ok(
         await exporter.export(_request(ranking, out, versionNo: 2)),
       );
-      expect(v2.fileName, 'Reytinq_2026-12-02_v2.xlsx');
+      expect(v2.fileName, _fileName('2026-12-02_v2.xlsx'));
 
       final again = _ok(await exporter.export(_request(ranking, out)));
-      expect(again.fileName, 'Reytinq_2026-12-02_2.xlsx');
+      expect(again.fileName, _fileName('2026-12-02_2.xlsx'));
       final third = _ok(await exporter.export(_request(ranking, out)));
-      expect(third.fileName, 'Reytinq_2026-12-02_3.xlsx');
+      expect(third.fileName, _fileName('2026-12-02_3.xlsx'));
       expect(
         sha256.convert(File(first.path).readAsBytesSync()).toString(),
         firstSha,
       );
       expect(out.listSync().map((e) => p.basename(e.path)).toSet(), {
-        'Reytinq_2026-12-02.xlsx',
-        'Reytinq_2026-12-02_v2.xlsx',
-        'Reytinq_2026-12-02_2.xlsx',
-        'Reytinq_2026-12-02_3.xlsx',
+        _fileName('2026-12-02.xlsx'),
+        _fileName('2026-12-02_v2.xlsx'),
+        _fileName('2026-12-02_2.xlsx'),
+        _fileName('2026-12-02_3.xlsx'),
       });
 
       expect(
-        p.basename(resolveNonOverwritingPath(out.path, _runDate, 7)),
-        'Reytinq_2026-12-02_v7.xlsx',
+        p.basename(
+          resolveNonOverwritingPath(
+            out.path,
+            _l10n.exportFileNamePrefix,
+            _runDate,
+            7,
+          ),
+        ),
+        _fileName('2026-12-02_v7.xlsx'),
       );
       File(
-        p.join(out.path, 'Reytinq_2026-12-02_v7.xlsx'),
+        p.join(out.path, _fileName('2026-12-02_v7.xlsx')),
       ).writeAsStringSync('x');
       expect(
-        p.basename(resolveNonOverwritingPath(out.path, _runDate, 7)),
-        'Reytinq_2026-12-02_v7_2.xlsx',
+        p.basename(
+          resolveNonOverwritingPath(
+            out.path,
+            _l10n.exportFileNamePrefix,
+            _runDate,
+            7,
+          ),
+        ),
+        _fileName('2026-12-02_v7_2.xlsx'),
       );
     });
 
@@ -339,7 +372,7 @@ void main() {
       final result = _ok(
         await ExcelResultExporter().export(_request(ranking, out)),
       );
-      final sheet = _parse(result.path)['Reytinq']!;
+      final sheet = _parse(result.path)[_ratingSheet]!;
       for (var r = 3; r <= 14; r++) {
         final row = sheet[r]!;
         expect(row[1]!.type, XlsxCellType.number);
@@ -371,7 +404,7 @@ void main() {
         await ExcelResultExporter().export(_request(ranking, out)),
       );
       _expectNoFormulaAnywhere(result.path);
-      final sheet = _parse(result.path)['Reytinq']!;
+      final sheet = _parse(result.path)[_ratingSheet]!;
       final names = [for (var r = 3; r < 3 + 4; r++) sheet[r]![2]!];
       expect(names.every((c) => c.type == XlsxCellType.text), isTrue);
       expect(names.map((c) => c.value).toSet(), {
@@ -441,40 +474,47 @@ void main() {
       final ranking = await _blueprintRanking();
       final out = _tempDir();
       final exporter = ExcelResultExporter();
-      const d = ExportLabels.azerbaijaniDefaults();
-      ExportLabels withSheets(String rating, String check) => ExportLabels(
-        ratingSheetName: rating,
-        checkSheetName: check,
-        title: d.title,
-        dateLabel: d.dateLabel,
-        colRank: d.colRank,
-        colEmployee: d.colEmployee,
-        colSalesCount: d.colSalesCount,
-        colAmount: d.colAmount,
-        totalLabel: d.totalLabel,
-        checkMetricHeader: d.checkMetricHeader,
-        checkValueHeader: d.checkValueHeader,
-        checkRunDate: d.checkRunDate,
-        checkRunVersion: d.checkRunVersion,
-        checkRowsRead: d.checkRowsRead,
-        checkApproved: d.checkApproved,
-        checkExcludedStatus: d.checkExcludedStatus,
-        checkExcludedDate: d.checkExcludedDate,
-        checkExcludedUser: d.checkExcludedUser,
-        checkBlank: d.checkBlank,
-        checkRejected: d.checkRejected,
-        checkTotalRows: d.checkTotalRows,
-        checkGrandTotal: d.checkGrandTotal,
-        checkUserExcludedAmount: d.checkUserExcludedAmount,
-        checkSourceSha256: d.checkSourceSha256,
-        checkStatusBreakdown: d.checkStatusBreakdown,
-        checkNotes: d.checkNotes,
-      );
+      final d = _labels;
+      ExportLabels withSheets(String rating, String check, {String? prefix}) =>
+          ExportLabels(
+            ratingSheetName: rating,
+            checkSheetName: check,
+            title: d.title,
+            dateLabel: d.dateLabel,
+            colRank: d.colRank,
+            colEmployee: d.colEmployee,
+            colSalesCount: d.colSalesCount,
+            colAmount: d.colAmount,
+            totalLabel: d.totalLabel,
+            checkMetricHeader: d.checkMetricHeader,
+            checkValueHeader: d.checkValueHeader,
+            checkRunDate: d.checkRunDate,
+            checkRunVersion: d.checkRunVersion,
+            checkRowsRead: d.checkRowsRead,
+            checkApproved: d.checkApproved,
+            checkExcludedStatus: d.checkExcludedStatus,
+            checkExcludedDate: d.checkExcludedDate,
+            checkExcludedUser: d.checkExcludedUser,
+            checkBlank: d.checkBlank,
+            checkRejected: d.checkRejected,
+            checkTotalRows: d.checkTotalRows,
+            checkGrandTotal: d.checkGrandTotal,
+            checkUserExcludedAmount: d.checkUserExcludedAmount,
+            checkSourceSha256: d.checkSourceSha256,
+            checkStatusBreakdown: d.checkStatusBreakdown,
+            checkNotes: d.checkNotes,
+            fileNamePrefix: prefix ?? d.fileNamePrefix,
+          );
       for (final labels in [
-        withSheets('', 'Yoxlama'),
-        withSheets('Reytinq', 'reytinq'),
-        withSheets('Rey[tinq]', 'Yoxlama'),
-        withSheets('R' * 32, 'Yoxlama'),
+        withSheets('', _checkSheet),
+        withSheets(_ratingSheet, _ratingSheet.toLowerCase()),
+        withSheets('Rey[tinq]', _checkSheet),
+        withSheets('R' * 32, _checkSheet),
+        withSheets(_ratingSheet, _checkSheet, prefix: ''),
+        withSheets(_ratingSheet, _checkSheet, prefix: '..'),
+        withSheets(_ratingSheet, _checkSheet, prefix: r'a\b'),
+        withSheets(_ratingSheet, _checkSheet, prefix: 'a:b'),
+        withSheets(_ratingSheet, _checkSheet, prefix: ' Rey'),
       ]) {
         final e = _err(
           await exporter.export(_request(ranking, out, labels: labels)),
@@ -490,6 +530,7 @@ void main() {
         versionNo: 1,
         sourceSha256: 'ABC',
         outputDir: out.path,
+        labels: _labels,
       );
       expect(
         _err(await exporter.export(badSha)).code,
@@ -500,6 +541,7 @@ void main() {
         versionNo: 1,
         sourceSha256: _sourceSha,
         outputDir: p.join(out.path, 'yox'),
+        labels: _labels,
       );
       expect(
         _err(await exporter.export(missing)).code,
@@ -518,7 +560,7 @@ void main() {
             _request(ranking, out, includeCheckSheet: false),
           ),
         );
-        expect(_parse(result.path).keys, ['Reytinq']);
+        expect(_parse(result.path).keys, [_ratingSheet]);
       },
     );
   });
@@ -530,7 +572,7 @@ void main() {
       final path = p.join(out.path, 'f.xlsx');
       writeTestXlsx(path, [
         (
-          name: 'Reytinq',
+          name: _ratingSheet,
           state: null,
           xml: worksheet(
             '<sheetData><row r="1"><c r="A1"><f>1+1</f><v>2</v></c></row>'

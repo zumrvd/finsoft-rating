@@ -1,0 +1,842 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_az.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('az')];
+
+  /// Product name (D-007); window and task bar title.
+  ///
+  /// In az, this message translates to:
+  /// **'FinSoft Rating'**
+  String get appTitle;
+
+  /// No description provided for @navRating.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq'**
+  String get navRating;
+
+  /// No description provided for @navEmployees.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaşlar'**
+  String get navEmployees;
+
+  /// No description provided for @navHistory.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarixçə'**
+  String get navHistory;
+
+  /// Gear button tooltip and settings dialog title.
+  ///
+  /// In az, this message translates to:
+  /// **'Ayarlar'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsPlaceholder.
+  ///
+  /// In az, this message translates to:
+  /// **'Ayarlar bölməsi hazırlanır. Burada ixrac qovluğu, ehtiyat nüsxələr və fayl profili ayarları olacaq.'**
+  String get settingsPlaceholder;
+
+  /// No description provided for @ratingPageTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Günlük reytinq'**
+  String get ratingPageTitle;
+
+  /// No description provided for @ratingPagePlaceholder.
+  ///
+  /// In az, this message translates to:
+  /// **'Burada FinSoft satış faylını əlavə edəcək, yoxlamalara baxacaq və reytinqi ixrac edəcəksiniz.'**
+  String get ratingPagePlaceholder;
+
+  /// No description provided for @employeesPageTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaşlar'**
+  String get employeesPageTitle;
+
+  /// No description provided for @employeesCount.
+  ///
+  /// In az, this message translates to:
+  /// **'{count, plural, =0{Siyahıda hələ əməkdaş yoxdur.} other{Siyahıda {count} əməkdaş var.}}'**
+  String employeesCount(int count);
+
+  /// No description provided for @employeesLoading.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaş siyahısı yüklənir…'**
+  String get employeesLoading;
+
+  /// No description provided for @historyPageTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarixçə'**
+  String get historyPageTitle;
+
+  /// No description provided for @historyPagePlaceholder.
+  ///
+  /// In az, this message translates to:
+  /// **'Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.'**
+  String get historyPagePlaceholder;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In az, this message translates to:
+  /// **'Bağla'**
+  String get actionClose;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In az, this message translates to:
+  /// **'Ləğv et'**
+  String get actionCancel;
+
+  /// No description provided for @actionConfirm.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlə'**
+  String get actionConfirm;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In az, this message translates to:
+  /// **'Yenidən cəhd et'**
+  String get actionRetry;
+
+  /// No description provided for @severityBlocking.
+  ///
+  /// In az, this message translates to:
+  /// **'Bloklayır'**
+  String get severityBlocking;
+
+  /// No description provided for @severityNeedsConfirmation.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq tələb edir'**
+  String get severityNeedsConfirmation;
+
+  /// No description provided for @severityInfo.
+  ///
+  /// In az, this message translates to:
+  /// **'Məlumat'**
+  String get severityInfo;
+
+  /// No description provided for @startupLoading.
+  ///
+  /// In az, this message translates to:
+  /// **'Proqram hazırlanır…'**
+  String get startupLoading;
+
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Proqram açıla bilmədi'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Məlumatlarınız dəyişdirilməyib. Proqramı bağlayıb yenidən açın. Problem təkrarlanarsa, məlumatları ehtiyat nüsxədən bərpa etmək lazım ola bilər.'**
+  String get startupErrorHint;
+
+  /// Shows a machine code only, never data.
+  ///
+  /// In az, this message translates to:
+  /// **'Xəta kodu: {code}'**
+  String errorCode(String code);
+
+  /// No description provided for @unexpectedErrorTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Gözlənilməz xəta baş verdi'**
+  String get unexpectedErrorTitle;
+
+  /// No description provided for @unexpectedErrorBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməliyyat dayandırıldı. Davam etmək üçün proqramı bağlayıb yenidən açın.'**
+  String get unexpectedErrorBody;
+
+  /// No description provided for @unexpectedErrorPanel.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu hissə göstərilə bilmədi.'**
+  String get unexpectedErrorPanel;
+
+  /// No description provided for @startupFailureDataFolder.
+  ///
+  /// In az, this message translates to:
+  /// **'Məlumat qovluğu yaradıla və ya açıla bilmədi.'**
+  String get startupFailureDataFolder;
+
+  /// No description provided for @startupFailureDatabaseOpen.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası açıla bilmədi.'**
+  String get startupFailureDatabaseOpen;
+
+  /// No description provided for @startupFailureDatabaseCorrupt.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası zədələnib: bütövlük yoxlaması keçmədi.'**
+  String get startupFailureDatabaseCorrupt;
+
+  /// No description provided for @startupFailureTriggers.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazasının qoruma qaydaları natamamdır və ya dəyişdirilib.'**
+  String get startupFailureTriggers;
+
+  /// No description provided for @startupFailureAuditChain.
+  ///
+  /// In az, this message translates to:
+  /// **'Audit jurnalının zənciri pozulub.'**
+  String get startupFailureAuditChain;
+
+  /// No description provided for @startupFailureSettings.
+  ///
+  /// In az, this message translates to:
+  /// **'Ayarlar oxuna bilmədi.'**
+  String get startupFailureSettings;
+
+  /// No description provided for @startupFailureProfile.
+  ///
+  /// In az, this message translates to:
+  /// **'Standart fayl profili hazırlana bilmədi.'**
+  String get startupFailureProfile;
+
+  /// No description provided for @startupFailureSeed.
+  ///
+  /// In az, this message translates to:
+  /// **'Nümunə əməkdaş siyahısı əlavə edilə bilmədi.'**
+  String get startupFailureSeed;
+
+  /// No description provided for @failureUnknown.
+  ///
+  /// In az, this message translates to:
+  /// **'Gözlənilməz xəta baş verdi. Əməliyyat dayandırıldı.'**
+  String get failureUnknown;
+
+  /// No description provided for @failureDatabase.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası ilə işləmək mümkün olmadı. Dəyişiklik yadda saxlanılmadı.'**
+  String get failureDatabase;
+
+  /// No description provided for @failureInvalidInput.
+  ///
+  /// In az, this message translates to:
+  /// **'Daxil edilən məlumat düzgün deyil.'**
+  String get failureInvalidInput;
+
+  /// No description provided for @failureRosterEmptyName.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad boş ola bilməz.'**
+  String get failureRosterEmptyName;
+
+  /// No description provided for @failureRosterNameTooLong.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad çox uzundur.'**
+  String get failureRosterNameTooLong;
+
+  /// No description provided for @failureRosterFormulaPrefix.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad =, +, - və ya @ işarəsi ilə başlaya bilməz.'**
+  String get failureRosterFormulaPrefix;
+
+  /// No description provided for @failureRosterDuplicateActiveName.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu adda aktiv əməkdaş artıq var.'**
+  String get failureRosterDuplicateActiveName;
+
+  /// No description provided for @failureRosterDuplicateAlias.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu alternativ ad artıq istifadə olunur.'**
+  String get failureRosterDuplicateAlias;
+
+  /// No description provided for @failureRosterNameCollidesWithAlias.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu ad başqa əməkdaşın alternativ adı ilə üst-üstə düşür.'**
+  String get failureRosterNameCollidesWithAlias;
+
+  /// No description provided for @failureRosterDuplicateExternalId.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu əməkdaş kodu artıq başqa əməkdaşa verilib.'**
+  String get failureRosterDuplicateExternalId;
+
+  /// No description provided for @failureRosterEmployeeNotFound.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaş tapılmadı.'**
+  String get failureRosterEmployeeNotFound;
+
+  /// No description provided for @failureRosterAliasNotFound.
+  ///
+  /// In az, this message translates to:
+  /// **'Alternativ ad tapılmadı.'**
+  String get failureRosterAliasNotFound;
+
+  /// No description provided for @failureRunNotFound.
+  ///
+  /// In az, this message translates to:
+  /// **'Hesablama tapılmadı.'**
+  String get failureRunNotFound;
+
+  /// No description provided for @failureRunNotDraft.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu hesablama artıq yekunlaşdırılıb və dəyişdirilə bilməz.'**
+  String get failureRunNotDraft;
+
+  /// No description provided for @failureRunVersionConflict.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu tarix üçün həmin versiya artıq mövcuddur.'**
+  String get failureRunVersionConflict;
+
+  /// No description provided for @failureRunCorrectionReasonRequired.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş edilmiş versiya üçün səbəb yazılmalıdır.'**
+  String get failureRunCorrectionReasonRequired;
+
+  /// No description provided for @failureRunInvalidSupersedes.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş yalnız həmin tarixin son yekun versiyasına edilə bilər.'**
+  String get failureRunInvalidSupersedes;
+
+  /// No description provided for @failureRunRankingNotExportable.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq ixraca hazır deyil: yoxlamalar tamamlanmayıb.'**
+  String get failureRunRankingNotExportable;
+
+  /// No description provided for @failureRunRankingMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq məlumatları hesablama ilə uyğun gəlmir.'**
+  String get failureRunRankingMismatch;
+
+  /// No description provided for @failureRunDecisionMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq edilən hər problem üçün qərar və səbəb qeyd olunmalıdır.'**
+  String get failureRunDecisionMissing;
+
+  /// No description provided for @failureProfileNotFound.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl profili tapılmadı.'**
+  String get failureProfileNotFound;
+
+  /// No description provided for @failureProfileNoActive.
+  ///
+  /// In az, this message translates to:
+  /// **'Aktiv fayl profili yoxdur.'**
+  String get failureProfileNoActive;
+
+  /// No description provided for @failureProfileEmptyName.
+  ///
+  /// In az, this message translates to:
+  /// **'Profil adı boş ola bilməz.'**
+  String get failureProfileEmptyName;
+
+  /// No description provided for @failureProfileInvalidConfig.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl profilinin ayarları düzgün deyil.'**
+  String get failureProfileInvalidConfig;
+
+  /// No description provided for @failureSettingsUnknownKey.
+  ///
+  /// In az, this message translates to:
+  /// **'Naməlum ayar.'**
+  String get failureSettingsUnknownKey;
+
+  /// No description provided for @failureSettingsInvalidValue.
+  ///
+  /// In az, this message translates to:
+  /// **'Ayarın dəyəri düzgün deyil.'**
+  String get failureSettingsInvalidValue;
+
+  /// No description provided for @failureBackupFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Ehtiyat nüsxə yaradıla bilmədi.'**
+  String get failureBackupFailed;
+
+  /// No description provided for @failureBackupSecondaryCopy.
+  ///
+  /// In az, this message translates to:
+  /// **'Əsas ehtiyat nüsxə hazırdır, lakin ikinci qovluğa köçürülə bilmədi.'**
+  String get failureBackupSecondaryCopy;
+
+  /// No description provided for @failureBackupInvalid.
+  ///
+  /// In az, this message translates to:
+  /// **'Ehtiyat nüsxə faylı zədələnib və ya yoxlamadan keçmədi.'**
+  String get failureBackupInvalid;
+
+  /// No description provided for @failureBackupRestoreFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Bərpa alınmadı. Verilənlər bazası əvvəlki vəziyyətinə qaytarıldı.'**
+  String get failureBackupRestoreFailed;
+
+  /// file = safety copy file name.
+  ///
+  /// In az, this message translates to:
+  /// **'Bərpa alınmadı və əvvəlki vəziyyət avtomatik qaytarıla bilmədi. Təhlükəsizlik nüsxəsi saxlanılıb: {file}'**
+  String failureBackupRestoreSafetyCopyKept(String file);
+
+  /// No description provided for @failureExportNotExportable.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq ixrac edilə bilməz: yoxlamalar və ya cəmlər uyğun gəlmir.'**
+  String get failureExportNotExportable;
+
+  /// No description provided for @failureExportInvalidInput.
+  ///
+  /// In az, this message translates to:
+  /// **'İxrac parametrləri düzgün deyil.'**
+  String get failureExportInvalidInput;
+
+  /// No description provided for @failureExportInvalidLabels.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl üçün vərəq və ya sütun adları düzgün deyil.'**
+  String get failureExportInvalidLabels;
+
+  /// No description provided for @failureExportOutputDirMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Seçilmiş ixrac qovluğu mövcud deyil.'**
+  String get failureExportOutputDirMissing;
+
+  /// No description provided for @failureExportWriteFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Nəticə faylı yazıla bilmədi.'**
+  String get failureExportWriteFailed;
+
+  /// No description provided for @failureExportRoundTripMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Yazılmış fayl yoxlamadan keçmədi və silindi. Heç bir fayl saxlanılmadı.'**
+  String get failureExportRoundTripMismatch;
+
+  /// No description provided for @failureExportRenameFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlanılmış fayl son adı ilə saxlanıla bilmədi.'**
+  String get failureExportRenameFailed;
+
+  /// No description provided for @failureFileNotXlsx.
+  ///
+  /// In az, this message translates to:
+  /// **'Yalnız .xlsx faylları qəbul olunur.'**
+  String get failureFileNotXlsx;
+
+  /// No description provided for @failureFileEmpty.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl boşdur.'**
+  String get failureFileEmpty;
+
+  /// No description provided for @failureFileTooLarge.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl çox böyükdür.'**
+  String get failureFileTooLarge;
+
+  /// No description provided for @failureFilePasswordOrLegacy.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl parolla qorunub və ya köhnə Excel formatındadır.'**
+  String get failureFilePasswordOrLegacy;
+
+  /// No description provided for @failureFileCorrupt.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl zədələnib və ya düzgün .xlsx faylı deyil.'**
+  String get failureFileCorrupt;
+
+  /// No description provided for @failureFileOversized.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın daxili həcmi icazə veriləndən böyükdür.'**
+  String get failureFileOversized;
+
+  /// No description provided for @failureFileMacro.
+  ///
+  /// In az, this message translates to:
+  /// **'Makros olan fayllar qəbul olunmur.'**
+  String get failureFileMacro;
+
+  /// No description provided for @failureFileExternalLinks.
+  ///
+  /// In az, this message translates to:
+  /// **'Xarici keçidləri olan fayllar qəbul olunmur.'**
+  String get failureFileExternalLinks;
+
+  /// No description provided for @failureFileTimeout.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın yoxlanması çox uzun çəkdi və dayandırıldı.'**
+  String get failureFileTimeout;
+
+  /// No description provided for @failureFileInspectionFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl yoxlanıla bilmədi.'**
+  String get failureFileInspectionFailed;
+
+  /// No description provided for @failureFileStagingFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın təhlükəsiz surəti çıxarıla bilmədi.'**
+  String get failureFileStagingFailed;
+
+  /// No description provided for @failureFileMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl tapılmadı.'**
+  String get failureFileMissing;
+
+  /// No description provided for @failureFileHashMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın surəti əslinə uyğun gəlmir.'**
+  String get failureFileHashMismatch;
+
+  /// No description provided for @failureFileTooManyRows.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda icazə veriləndən çox sətir var.'**
+  String get failureFileTooManyRows;
+
+  /// No description provided for @failureFileReadFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl oxuna bilmədi.'**
+  String get failureFileReadFailed;
+
+  /// No description provided for @failureLayoutSheetNotFound.
+  ///
+  /// In az, this message translates to:
+  /// **'Format tanınmadı: profildə göstərilən vərəq faylda yoxdur.'**
+  String get failureLayoutSheetNotFound;
+
+  /// No description provided for @failureLayoutNoVisibleSheet.
+  ///
+  /// In az, this message translates to:
+  /// **'Format tanınmadı: faylda görünən vərəq yoxdur.'**
+  String get failureLayoutNoVisibleSheet;
+
+  /// No description provided for @failureLayoutRequiredColumns.
+  ///
+  /// In az, this message translates to:
+  /// **'Format tanınmadı: tələb olunan sütunlar tapılmadı.'**
+  String get failureLayoutRequiredColumns;
+
+  /// No description provided for @failureLayoutAmbiguousColumn.
+  ///
+  /// In az, this message translates to:
+  /// **'Format tanınmadı: sütunlardan biri birdən çox başlığa uyğun gəlir.'**
+  String get failureLayoutAmbiguousColumn;
+
+  /// Locked by D-035 and the golden export; changing any export* value changes the golden file.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq'**
+  String get exportRatingSheetName;
+
+  /// No description provided for @exportCheckSheetName.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlama'**
+  String get exportCheckSheetName;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Günlük satış reytinqi'**
+  String get exportTitle;
+
+  /// No description provided for @exportDateLabel.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix'**
+  String get exportDateLabel;
+
+  /// No description provided for @exportColRank.
+  ///
+  /// In az, this message translates to:
+  /// **'Yer'**
+  String get exportColRank;
+
+  /// No description provided for @exportColEmployee.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməkdaş'**
+  String get exportColEmployee;
+
+  /// No description provided for @exportColSalesCount.
+  ///
+  /// In az, this message translates to:
+  /// **'Satış sayı'**
+  String get exportColSalesCount;
+
+  /// No description provided for @exportColAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ'**
+  String get exportColAmount;
+
+  /// No description provided for @exportTotalLabel.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi'**
+  String get exportTotalLabel;
+
+  /// No description provided for @exportCheckMetricHeader.
+  ///
+  /// In az, this message translates to:
+  /// **'Göstərici'**
+  String get exportCheckMetricHeader;
+
+  /// No description provided for @exportCheckValueHeader.
+  ///
+  /// In az, this message translates to:
+  /// **'Dəyər'**
+  String get exportCheckValueHeader;
+
+  /// No description provided for @exportCheckRunDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix'**
+  String get exportCheckRunDate;
+
+  /// No description provided for @exportCheckRunVersion.
+  ///
+  /// In az, this message translates to:
+  /// **'Versiya'**
+  String get exportCheckRunVersion;
+
+  /// No description provided for @exportCheckRowsRead.
+  ///
+  /// In az, this message translates to:
+  /// **'Oxunan sətirlər'**
+  String get exportCheckRowsRead;
+
+  /// No description provided for @exportCheckApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənmiş sətirlər'**
+  String get exportCheckApproved;
+
+  /// No description provided for @exportCheckExcludedStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Statusa görə çıxarılan sətirlər'**
+  String get exportCheckExcludedStatus;
+
+  /// No description provided for @exportCheckExcludedDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarixə görə çıxarılan sətirlər'**
+  String get exportCheckExcludedDate;
+
+  /// No description provided for @exportCheckExcludedUser.
+  ///
+  /// In az, this message translates to:
+  /// **'İstifadəçinin çıxardığı sətirlər'**
+  String get exportCheckExcludedUser;
+
+  /// No description provided for @exportCheckBlank.
+  ///
+  /// In az, this message translates to:
+  /// **'Boş sətirlər'**
+  String get exportCheckBlank;
+
+  /// No description provided for @exportCheckRejected.
+  ///
+  /// In az, this message translates to:
+  /// **'Rədd edilən sətirlər'**
+  String get exportCheckRejected;
+
+  /// No description provided for @exportCheckTotalRows.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi sətirləri'**
+  String get exportCheckTotalRows;
+
+  /// No description provided for @exportCheckGrandTotal.
+  ///
+  /// In az, this message translates to:
+  /// **'Ümumi məbləğ'**
+  String get exportCheckGrandTotal;
+
+  /// No description provided for @exportCheckUserExcludedAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'İstifadəçinin çıxardığı məbləğ'**
+  String get exportCheckUserExcludedAmount;
+
+  /// No description provided for @exportCheckSourceSha256.
+  ///
+  /// In az, this message translates to:
+  /// **'Mənbə faylın SHA-256 kodu'**
+  String get exportCheckSourceSha256;
+
+  /// No description provided for @exportCheckStatusBreakdown.
+  ///
+  /// In az, this message translates to:
+  /// **'Statusa görə bölgü'**
+  String get exportCheckStatusBreakdown;
+
+  /// No description provided for @exportCheckNotes.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq qeydləri'**
+  String get exportCheckNotes;
+
+  /// A-004 result file name prefix: <prefix>_YYYY-MM-DD[_vN].xlsx. Must stay a safe file name part.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq'**
+  String get exportFileNamePrefix;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['az'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'az':
+      return AppLocalizationsAz();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

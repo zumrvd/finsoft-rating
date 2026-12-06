@@ -11,19 +11,18 @@ import '../../application/ports/result_exporter.dart';
 import 'excel_output_reader_verifier.dart';
 import 'export_workbook.dart';
 
-/// Result file name prefix (A-004, fixed Azerbaijani).
-const String exportFilePrefix = 'Reytinq';
-
 /// The A-004 name for [runDate] and [versionNo] in [outputDir]:
-/// `Reytinq_YYYY-MM-DD.xlsx` (v1) or `Reytinq_YYYY-MM-DD_vN.xlsx`, then
+/// `<prefix>_YYYY-MM-DD.xlsx` (v1) or `<prefix>_YYYY-MM-DD_vN.xlsx`, then
 /// `_2`, `_3`… appended while that name is taken. Never an existing path.
+/// [prefix] is `ExportLabels.fileNamePrefix` (`Reytinq` in `app_az.arb`).
 String resolveNonOverwritingPath(
   String outputDir,
+  String prefix,
   LocalDate runDate,
   int versionNo,
 ) {
   final base =
-      '${exportFilePrefix}_${runDate.toIsoString()}'
+      '${prefix}_${runDate.toIsoString()}'
       '${versionNo > 1 ? '_v$versionNo' : ''}';
   bool taken(String path) =>
       FileSystemEntity.typeSync(path, followLinks: false) !=
@@ -37,6 +36,9 @@ String resolveNonOverwritingPath(
 
 final RegExp _sha256Hex = RegExp(r'^[0-9a-f]{64}$');
 final RegExp _badSheetChars = RegExp(r'[\[\]:*?/\\]');
+// Characters Windows refuses in a file name, plus `.` (so the prefix can
+// never form a relative path part).
+final RegExp _badFileNameChars = RegExp(r'[<>:"/\\|?*.]');
 final RegExp _badXmlChars = RegExp(
   '[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]',
 );
@@ -220,6 +222,12 @@ String? _labelProblem(ExportLabels labels, bool includeCheckSheet) {
   }
   if (names.map((n) => n.toLowerCase()).toSet().length != names.length) {
     return 'sheet_name_repeated';
+  }
+  final prefix = labels.fileNamePrefix;
+  if (prefix.length > 64 ||
+      prefix != prefix.trim() ||
+      _badFileNameChars.hasMatch(prefix)) {
+    return 'file_name_prefix';
   }
   return null;
 }
@@ -541,6 +549,7 @@ final class ExcelResultExporter implements ResultExporter {
     final bytes = encodeExportWorkbook(model);
     final target = resolveNonOverwritingPath(
       request.outputDir,
+      request.labels.fileNamePrefix,
       runDate,
       request.versionNo,
     );
@@ -595,6 +604,7 @@ final class ExcelResultExporter implements ResultExporter {
     // names, so check-then-rename does not race.
     final finalPath = resolveNonOverwritingPath(
       request.outputDir,
+      request.labels.fileNamePrefix,
       runDate,
       request.versionNo,
     );

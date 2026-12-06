@@ -1,0 +1,422 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Azerbaijani (`az`).
+class AppLocalizationsAz extends AppLocalizations {
+  AppLocalizationsAz([String locale = 'az']) : super(locale);
+
+  @override
+  String get appTitle => 'FinSoft Rating';
+
+  @override
+  String get navRating => 'Reytinq';
+
+  @override
+  String get navEmployees => 'Əməkdaşlar';
+
+  @override
+  String get navHistory => 'Tarixçə';
+
+  @override
+  String get settingsTitle => 'Ayarlar';
+
+  @override
+  String get settingsPlaceholder =>
+      'Ayarlar bölməsi hazırlanır. Burada ixrac qovluğu, ehtiyat nüsxələr və fayl profili ayarları olacaq.';
+
+  @override
+  String get ratingPageTitle => 'Günlük reytinq';
+
+  @override
+  String get ratingPagePlaceholder =>
+      'Burada FinSoft satış faylını əlavə edəcək, yoxlamalara baxacaq və reytinqi ixrac edəcəksiniz.';
+
+  @override
+  String get employeesPageTitle => 'Əməkdaşlar';
+
+  @override
+  String employeesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Siyahıda $count əməkdaş var.',
+      zero: 'Siyahıda hələ əməkdaş yoxdur.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get employeesLoading => 'Əməkdaş siyahısı yüklənir…';
+
+  @override
+  String get historyPageTitle => 'Tarixçə';
+
+  @override
+  String get historyPagePlaceholder =>
+      'Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.';
+
+  @override
+  String get actionClose => 'Bağla';
+
+  @override
+  String get actionCancel => 'Ləğv et';
+
+  @override
+  String get actionConfirm => 'Təsdiqlə';
+
+  @override
+  String get actionRetry => 'Yenidən cəhd et';
+
+  @override
+  String get severityBlocking => 'Bloklayır';
+
+  @override
+  String get severityNeedsConfirmation => 'Təsdiq tələb edir';
+
+  @override
+  String get severityInfo => 'Məlumat';
+
+  @override
+  String get startupLoading => 'Proqram hazırlanır…';
+
+  @override
+  String get startupErrorTitle => 'Proqram açıla bilmədi';
+
+  @override
+  String get startupErrorHint =>
+      'Məlumatlarınız dəyişdirilməyib. Proqramı bağlayıb yenidən açın. Problem təkrarlanarsa, məlumatları ehtiyat nüsxədən bərpa etmək lazım ola bilər.';
+
+  @override
+  String errorCode(String code) {
+    return 'Xəta kodu: $code';
+  }
+
+  @override
+  String get unexpectedErrorTitle => 'Gözlənilməz xəta baş verdi';
+
+  @override
+  String get unexpectedErrorBody =>
+      'Əməliyyat dayandırıldı. Davam etmək üçün proqramı bağlayıb yenidən açın.';
+
+  @override
+  String get unexpectedErrorPanel => 'Bu hissə göstərilə bilmədi.';
+
+  @override
+  String get startupFailureDataFolder =>
+      'Məlumat qovluğu yaradıla və ya açıla bilmədi.';
+
+  @override
+  String get startupFailureDatabaseOpen => 'Verilənlər bazası açıla bilmədi.';
+
+  @override
+  String get startupFailureDatabaseCorrupt =>
+      'Verilənlər bazası zədələnib: bütövlük yoxlaması keçmədi.';
+
+  @override
+  String get startupFailureTriggers =>
+      'Verilənlər bazasının qoruma qaydaları natamamdır və ya dəyişdirilib.';
+
+  @override
+  String get startupFailureAuditChain => 'Audit jurnalının zənciri pozulub.';
+
+  @override
+  String get startupFailureSettings => 'Ayarlar oxuna bilmədi.';
+
+  @override
+  String get startupFailureProfile =>
+      'Standart fayl profili hazırlana bilmədi.';
+
+  @override
+  String get startupFailureSeed =>
+      'Nümunə əməkdaş siyahısı əlavə edilə bilmədi.';
+
+  @override
+  String get failureUnknown =>
+      'Gözlənilməz xəta baş verdi. Əməliyyat dayandırıldı.';
+
+  @override
+  String get failureDatabase =>
+      'Verilənlər bazası ilə işləmək mümkün olmadı. Dəyişiklik yadda saxlanılmadı.';
+
+  @override
+  String get failureInvalidInput => 'Daxil edilən məlumat düzgün deyil.';
+
+  @override
+  String get failureRosterEmptyName => 'Ad boş ola bilməz.';
+
+  @override
+  String get failureRosterNameTooLong => 'Ad çox uzundur.';
+
+  @override
+  String get failureRosterFormulaPrefix =>
+      'Ad =, +, - və ya @ işarəsi ilə başlaya bilməz.';
+
+  @override
+  String get failureRosterDuplicateActiveName =>
+      'Bu adda aktiv əməkdaş artıq var.';
+
+  @override
+  String get failureRosterDuplicateAlias =>
+      'Bu alternativ ad artıq istifadə olunur.';
+
+  @override
+  String get failureRosterNameCollidesWithAlias =>
+      'Bu ad başqa əməkdaşın alternativ adı ilə üst-üstə düşür.';
+
+  @override
+  String get failureRosterDuplicateExternalId =>
+      'Bu əməkdaş kodu artıq başqa əməkdaşa verilib.';
+
+  @override
+  String get failureRosterEmployeeNotFound => 'Əməkdaş tapılmadı.';
+
+  @override
+  String get failureRosterAliasNotFound => 'Alternativ ad tapılmadı.';
+
+  @override
+  String get failureRunNotFound => 'Hesablama tapılmadı.';
+
+  @override
+  String get failureRunNotDraft =>
+      'Bu hesablama artıq yekunlaşdırılıb və dəyişdirilə bilməz.';
+
+  @override
+  String get failureRunVersionConflict =>
+      'Bu tarix üçün həmin versiya artıq mövcuddur.';
+
+  @override
+  String get failureRunCorrectionReasonRequired =>
+      'Düzəliş edilmiş versiya üçün səbəb yazılmalıdır.';
+
+  @override
+  String get failureRunInvalidSupersedes =>
+      'Düzəliş yalnız həmin tarixin son yekun versiyasına edilə bilər.';
+
+  @override
+  String get failureRunRankingNotExportable =>
+      'Reytinq ixraca hazır deyil: yoxlamalar tamamlanmayıb.';
+
+  @override
+  String get failureRunRankingMismatch =>
+      'Reytinq məlumatları hesablama ilə uyğun gəlmir.';
+
+  @override
+  String get failureRunDecisionMissing =>
+      'Təsdiq edilən hər problem üçün qərar və səbəb qeyd olunmalıdır.';
+
+  @override
+  String get failureProfileNotFound => 'Fayl profili tapılmadı.';
+
+  @override
+  String get failureProfileNoActive => 'Aktiv fayl profili yoxdur.';
+
+  @override
+  String get failureProfileEmptyName => 'Profil adı boş ola bilməz.';
+
+  @override
+  String get failureProfileInvalidConfig =>
+      'Fayl profilinin ayarları düzgün deyil.';
+
+  @override
+  String get failureSettingsUnknownKey => 'Naməlum ayar.';
+
+  @override
+  String get failureSettingsInvalidValue => 'Ayarın dəyəri düzgün deyil.';
+
+  @override
+  String get failureBackupFailed => 'Ehtiyat nüsxə yaradıla bilmədi.';
+
+  @override
+  String get failureBackupSecondaryCopy =>
+      'Əsas ehtiyat nüsxə hazırdır, lakin ikinci qovluğa köçürülə bilmədi.';
+
+  @override
+  String get failureBackupInvalid =>
+      'Ehtiyat nüsxə faylı zədələnib və ya yoxlamadan keçmədi.';
+
+  @override
+  String get failureBackupRestoreFailed =>
+      'Bərpa alınmadı. Verilənlər bazası əvvəlki vəziyyətinə qaytarıldı.';
+
+  @override
+  String failureBackupRestoreSafetyCopyKept(String file) {
+    return 'Bərpa alınmadı və əvvəlki vəziyyət avtomatik qaytarıla bilmədi. Təhlükəsizlik nüsxəsi saxlanılıb: $file';
+  }
+
+  @override
+  String get failureExportNotExportable =>
+      'Reytinq ixrac edilə bilməz: yoxlamalar və ya cəmlər uyğun gəlmir.';
+
+  @override
+  String get failureExportInvalidInput => 'İxrac parametrləri düzgün deyil.';
+
+  @override
+  String get failureExportInvalidLabels =>
+      'Fayl üçün vərəq və ya sütun adları düzgün deyil.';
+
+  @override
+  String get failureExportOutputDirMissing =>
+      'Seçilmiş ixrac qovluğu mövcud deyil.';
+
+  @override
+  String get failureExportWriteFailed => 'Nəticə faylı yazıla bilmədi.';
+
+  @override
+  String get failureExportRoundTripMismatch =>
+      'Yazılmış fayl yoxlamadan keçmədi və silindi. Heç bir fayl saxlanılmadı.';
+
+  @override
+  String get failureExportRenameFailed =>
+      'Yoxlanılmış fayl son adı ilə saxlanıla bilmədi.';
+
+  @override
+  String get failureFileNotXlsx => 'Yalnız .xlsx faylları qəbul olunur.';
+
+  @override
+  String get failureFileEmpty => 'Fayl boşdur.';
+
+  @override
+  String get failureFileTooLarge => 'Fayl çox böyükdür.';
+
+  @override
+  String get failureFilePasswordOrLegacy =>
+      'Fayl parolla qorunub və ya köhnə Excel formatındadır.';
+
+  @override
+  String get failureFileCorrupt =>
+      'Fayl zədələnib və ya düzgün .xlsx faylı deyil.';
+
+  @override
+  String get failureFileOversized =>
+      'Faylın daxili həcmi icazə veriləndən böyükdür.';
+
+  @override
+  String get failureFileMacro => 'Makros olan fayllar qəbul olunmur.';
+
+  @override
+  String get failureFileExternalLinks =>
+      'Xarici keçidləri olan fayllar qəbul olunmur.';
+
+  @override
+  String get failureFileTimeout =>
+      'Faylın yoxlanması çox uzun çəkdi və dayandırıldı.';
+
+  @override
+  String get failureFileInspectionFailed => 'Fayl yoxlanıla bilmədi.';
+
+  @override
+  String get failureFileStagingFailed =>
+      'Faylın təhlükəsiz surəti çıxarıla bilmədi.';
+
+  @override
+  String get failureFileMissing => 'Fayl tapılmadı.';
+
+  @override
+  String get failureFileHashMismatch => 'Faylın surəti əslinə uyğun gəlmir.';
+
+  @override
+  String get failureFileTooManyRows => 'Faylda icazə veriləndən çox sətir var.';
+
+  @override
+  String get failureFileReadFailed => 'Fayl oxuna bilmədi.';
+
+  @override
+  String get failureLayoutSheetNotFound =>
+      'Format tanınmadı: profildə göstərilən vərəq faylda yoxdur.';
+
+  @override
+  String get failureLayoutNoVisibleSheet =>
+      'Format tanınmadı: faylda görünən vərəq yoxdur.';
+
+  @override
+  String get failureLayoutRequiredColumns =>
+      'Format tanınmadı: tələb olunan sütunlar tapılmadı.';
+
+  @override
+  String get failureLayoutAmbiguousColumn =>
+      'Format tanınmadı: sütunlardan biri birdən çox başlığa uyğun gəlir.';
+
+  @override
+  String get exportRatingSheetName => 'Reytinq';
+
+  @override
+  String get exportCheckSheetName => 'Yoxlama';
+
+  @override
+  String get exportTitle => 'Günlük satış reytinqi';
+
+  @override
+  String get exportDateLabel => 'Tarix';
+
+  @override
+  String get exportColRank => 'Yer';
+
+  @override
+  String get exportColEmployee => 'Əməkdaş';
+
+  @override
+  String get exportColSalesCount => 'Satış sayı';
+
+  @override
+  String get exportColAmount => 'Məbləğ';
+
+  @override
+  String get exportTotalLabel => 'Cəmi';
+
+  @override
+  String get exportCheckMetricHeader => 'Göstərici';
+
+  @override
+  String get exportCheckValueHeader => 'Dəyər';
+
+  @override
+  String get exportCheckRunDate => 'Tarix';
+
+  @override
+  String get exportCheckRunVersion => 'Versiya';
+
+  @override
+  String get exportCheckRowsRead => 'Oxunan sətirlər';
+
+  @override
+  String get exportCheckApproved => 'Təsdiqlənmiş sətirlər';
+
+  @override
+  String get exportCheckExcludedStatus => 'Statusa görə çıxarılan sətirlər';
+
+  @override
+  String get exportCheckExcludedDate => 'Tarixə görə çıxarılan sətirlər';
+
+  @override
+  String get exportCheckExcludedUser => 'İstifadəçinin çıxardığı sətirlər';
+
+  @override
+  String get exportCheckBlank => 'Boş sətirlər';
+
+  @override
+  String get exportCheckRejected => 'Rədd edilən sətirlər';
+
+  @override
+  String get exportCheckTotalRows => 'Cəmi sətirləri';
+
+  @override
+  String get exportCheckGrandTotal => 'Ümumi məbləğ';
+
+  @override
+  String get exportCheckUserExcludedAmount => 'İstifadəçinin çıxardığı məbləğ';
+
+  @override
+  String get exportCheckSourceSha256 => 'Mənbə faylın SHA-256 kodu';
+
+  @override
+  String get exportCheckStatusBreakdown => 'Statusa görə bölgü';
+
+  @override
+  String get exportCheckNotes => 'Təsdiq qeydləri';
+
+  @override
+  String get exportFileNamePrefix => 'Reytinq';
+}

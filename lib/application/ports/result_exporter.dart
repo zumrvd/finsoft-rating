@@ -2,9 +2,10 @@ import 'package:rating_core/rating_core.dart';
 
 import 'app_failure.dart';
 
-/// Every text the exported workbook shows (D-035). S20 uses
-/// [ExportLabels.azerbaijaniDefaults]; from S21 the values come from
-/// `app_az.arb`. The exporter writes no other text of its own.
+/// Every text the exported workbook shows, including its file name prefix
+/// (D-035, A-004). The values come only from `app_az.arb` (S21, D-036):
+/// the presentation layer builds this object, and the exporter writes no
+/// text of its own.
 final class ExportLabels {
   /// Creates [ExportLabels].
   const ExportLabels({
@@ -34,36 +35,8 @@ final class ExportLabels {
     required this.checkSourceSha256,
     required this.checkStatusBreakdown,
     required this.checkNotes,
+    required this.fileNamePrefix,
   });
-
-  /// Azerbaijani labels for M3 (replaced by ARB values in S21).
-  const ExportLabels.azerbaijaniDefaults()
-    : ratingSheetName = 'Reytinq',
-      checkSheetName = 'Yoxlama',
-      title = 'Günlük satış reytinqi',
-      dateLabel = 'Tarix',
-      colRank = 'Yer',
-      colEmployee = 'Əməkdaş',
-      colSalesCount = 'Satış sayı',
-      colAmount = 'Məbləğ',
-      totalLabel = 'Cəmi',
-      checkMetricHeader = 'Göstərici',
-      checkValueHeader = 'Dəyər',
-      checkRunDate = 'Tarix',
-      checkRunVersion = 'Versiya',
-      checkRowsRead = 'Oxunan sətirlər',
-      checkApproved = 'Təsdiqlənmiş sətirlər',
-      checkExcludedStatus = 'Statusa görə çıxarılan sətirlər',
-      checkExcludedDate = 'Tarixə görə çıxarılan sətirlər',
-      checkExcludedUser = 'İstifadəçinin çıxardığı sətirlər',
-      checkBlank = 'Boş sətirlər',
-      checkRejected = 'Rədd edilən sətirlər',
-      checkTotalRows = 'Cəmi sətirləri',
-      checkGrandTotal = 'Ümumi məbləğ',
-      checkUserExcludedAmount = 'İstifadəçinin çıxardığı məbləğ',
-      checkSourceSha256 = 'Mənbə faylın SHA-256 kodu',
-      checkStatusBreakdown = 'Statusa görə bölgü',
-      checkNotes = 'Təsdiq qeydləri';
 
   /// Ranking sheet name.
   final String ratingSheetName;
@@ -143,6 +116,9 @@ final class ExportLabels {
   /// Control sheet: confirmation notes heading.
   final String checkNotes;
 
+  /// Result file name prefix (A-004: `<prefix>_YYYY-MM-DD[_vN].xlsx`).
+  final String fileNamePrefix;
+
   /// Every label, for validation.
   List<String> get all => [
     ratingSheetName,
@@ -171,6 +147,7 @@ final class ExportLabels {
     checkSourceSha256,
     checkStatusBreakdown,
     checkNotes,
+    fileNamePrefix,
   ];
 }
 
@@ -195,7 +172,7 @@ final class ExportRequest {
     required this.versionNo,
     required this.sourceSha256,
     required this.outputDir,
-    this.labels = const ExportLabels.azerbaijaniDefaults(),
+    required this.labels,
     this.includeCheckSheet = true,
     this.notes = const <ExportNote>[],
   });
@@ -212,7 +189,7 @@ final class ExportRequest {
   /// Existing folder to write into.
   final String outputDir;
 
-  /// Workbook texts.
+  /// Workbook texts, from `app_az.arb`.
   final ExportLabels labels;
 
   /// Whether to add the control sheet.
@@ -235,7 +212,7 @@ final class ExportResult {
   /// Final file path.
   final String path;
 
-  /// Final file name (`Reytinq_YYYY-MM-DD[_vN][_k].xlsx`).
+  /// Final file name (`<prefix>_YYYY-MM-DD[_vN][_k].xlsx`, A-004).
   final String fileName;
 
   /// Lowercase hex SHA-256 of the final file.
@@ -254,7 +231,8 @@ enum ExportFailureCode {
   /// Version, hash or folder argument is malformed.
   invalidInput,
 
-  /// A label is blank, or a sheet name is invalid or repeated.
+  /// A label is blank, a sheet name is invalid or repeated, or the file
+  /// name prefix is not a safe file name part.
   invalidLabels,
 
   /// The output folder does not exist.
