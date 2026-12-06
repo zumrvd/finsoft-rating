@@ -186,3 +186,5 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
   - *Status:* Confirmed (owner, option b).
 - **A-015** (2026-12-06) Owner design guide (being prepared) will be stored at `documents/DESIGN.md` and becomes binding for S21 onward once added; it includes a side-by-side comparison mode showing two real tables. UI step prompts will be revised when it arrives.
   - *Status:* Pending (owner to supply).
+- **A-016** (2026-12-06) Schema versioning rule. Until the first release build (S36) the schema stays `v1` and may change in place, because no database file exists outside tests (the app opens no database before S21); a file with an older pre-release layout is refused by open-time verification (fail closed), never guessed or migrated. From S36 on the schema is frozen: every change bumps `schemaVersion`, ships an `onUpgrade` migration (run after the integrity check, S16A G3) and a migration test from every released version. Raised by an automated review of PR #1 (migration for pre-release layout declined).
+  - *Status:* Confirmed (owner).
