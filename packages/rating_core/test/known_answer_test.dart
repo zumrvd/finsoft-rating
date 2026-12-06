@@ -186,7 +186,7 @@ void main() {
         final result = buildRanking(
           buildMockBlueprintDay(selectedDate: null),
           buildMockBlueprintRoster(),
-          RatingSettings(),
+          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
         );
 
         expect(result.canExport, isFalse);
@@ -212,7 +212,7 @@ void main() {
         final result = buildRanking(
           buildMockBlueprintDay(selectedDate: mockBlueprintRunDate),
           buildMockBlueprintRoster(),
-          RatingSettings(),
+          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
         );
 
         expect(result.canExport, isFalse);
@@ -257,7 +257,7 @@ void main() {
         final result = buildRanking(
           buildMockBlueprintDay(selectedDate: mockBlueprintRunDate),
           roster,
-          RatingSettings(),
+          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
         );
 
         expectBlueprintResolvedOutcome(result);
@@ -268,6 +268,7 @@ void main() {
       'produces exact blueprint ranking and reconciliation when "Aysel M." is resolved via IssueResolution.mappedEmployeeId',
       () {
         final settings = RatingSettings(
+          excludedStatuses: mockBlueprintExcludedStatuses,
           resolutions: <String, IssueResolution>{
             mockAyselUnresolvedIssueId: IssueResolution(
               issueId: mockAyselUnresolvedIssueId,
@@ -293,6 +294,7 @@ void main() {
       'balances reconciliation and excludes 300.00 when row 8 ("Aysel M.") is excluded by user',
       () {
         final settings = RatingSettings(
+          excludedStatuses: mockBlueprintExcludedStatuses,
           resolutions: <String, IssueResolution>{
             mockAyselUnresolvedIssueId: IssueResolution(
               issueId: mockAyselUnresolvedIssueId,
@@ -360,7 +362,7 @@ void main() {
             extraRows: <RawSaleRow>[buildMockBlueprintTotalRow('8870.50')],
           ),
           roster,
-          RatingSettings(),
+          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
         );
 
         expect(matchingResult.canExport, isTrue);
@@ -380,7 +382,7 @@ void main() {
             extraRows: <RawSaleRow>[buildMockBlueprintTotalRow('8870.51')],
           ),
           roster,
-          RatingSettings(),
+          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
         );
 
         expect(mismatchResult.canExport, isFalse);

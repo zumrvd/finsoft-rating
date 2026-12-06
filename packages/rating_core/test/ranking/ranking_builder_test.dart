@@ -42,6 +42,7 @@ void main() {
           ],
         );
         final settings = RatingSettings(
+          excludedStatuses: const <String>{'cancelled'},
           resolutions: <String, IssueResolution>{
             'negativeAmount:row:2': IssueResolution(
               issueId: 'negativeAmount:row:2',

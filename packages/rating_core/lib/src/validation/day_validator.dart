@@ -6,6 +6,7 @@ import '../domain/sale_row.dart';
 import '../domain/validation_issue.dart';
 import '../money/money.dart';
 import '../names/name_normalizer.dart';
+import '../names/status_key.dart';
 import 'validated_day.dart';
 
 /// Synthetic status assigned to date-matched rows when the workbook lacks a
@@ -29,6 +30,27 @@ ValidatedDay validateDay(
 
   // b. Structural workbook flags.
   _collectStructuralIssues(input.structuralFlags, settings, issues);
+
+  // Row-scoped issue IDs (`code:row:<rowIndex>`) are only unique when row
+  // indices are, so a repeated index stops validation before any row is used.
+  if (_addDuplicateRowIndexIssues(input.rows, issues)) {
+    return ValidatedDay(
+      effectiveDate: input.selectedDate,
+      fileReportedTotal: null,
+      issues: issues,
+      rowAccounting: RowAccounting(
+        rowsRead: input.rows.length,
+        approvedCount: 0,
+        excludedStatusCount: 0,
+        excludedDateCount: 0,
+        blankCount: 0,
+        rejectedCount: input.rows.length,
+        userExcludedCount: 0,
+        totalRowCount: 0,
+      ),
+      userExcludedAmount: Money.zero,
+    );
+  }
 
   // c. Classify non-data rows and partition data rows.
   var blankCount = 0;
@@ -180,10 +202,28 @@ ValidatedDay validateDay(
     }
   }
 
-  // e. Status filtering on date-matched rows.
+  // Other-date rows are never dropped silently: a date with zero rows blocks.
+  if (effectiveDate != null && dataRows.isNotEmpty && dateMatchedRows.isEmpty) {
+    issues.add(
+      ValidationIssue(
+        id: 'noRowsForSelectedDate:global',
+        code: ValidationIssueCode.noRowsForSelectedDate,
+        severity: IssueSeverity.blocking,
+        params: <String, String>{
+          'selectedDate': effectiveDate.toIsoString(),
+          'otherDateCount': '$excludedDateCount',
+        },
+      ),
+    );
+  }
+
+  // e. Status filtering on date-matched rows (A-007): approved, explicitly
+  // excluded, or unknown. Unknown (including blank) blocks; it is cleared only
+  // by adding the status to one of the lists, never by a resolution.
   var excludedStatusCount = 0;
   final statusExclusionCounts = <String, int>{};
   final statusApprovedRows = <_StatusApprovedRow>[];
+  final unknownStatusRows = <String, List<RawSaleRow>>{};
 
   for (final row in dateMatchedRows) {
     if (input.structuralFlags.missingStatusColumn) {
@@ -195,15 +235,32 @@ ValidatedDay validateDay(
       );
       continue;
     }
-    final statusLabel = (row.status ?? '').trim().toLowerCase();
-    if (!settings.approvedStatuses.contains(statusLabel)) {
+    final statusLabel = buildStatusKey(row.status ?? '');
+    if (settings.approvedStatuses.contains(statusLabel)) {
+      statusApprovedRows.add(
+        _StatusApprovedRow(row: row, normalizedStatus: statusLabel),
+      );
+    } else if (settings.excludedStatuses.contains(statusLabel)) {
       excludedStatusCount++;
       statusExclusionCounts[statusLabel] =
           (statusExclusionCounts[statusLabel] ?? 0) + 1;
-      continue;
+    } else {
+      rejectedCount++;
+      unknownStatusRows.putIfAbsent(statusLabel, () => <RawSaleRow>[]).add(row);
     }
-    statusApprovedRows.add(
-      _StatusApprovedRow(row: row, normalizedStatus: statusLabel),
+  }
+
+  if (dateMatchedRows.isNotEmpty && statusApprovedRows.isEmpty) {
+    issues.add(
+      _makeConfirmableIssue(
+        id: 'noApprovedRows:global',
+        code: ValidationIssueCode.noApprovedRows,
+        settings: settings,
+        params: <String, String>{
+          'selectedDate': effectiveDate!.toIsoString(),
+          'dateRowCount': '${dateMatchedRows.length}',
+        },
+      ),
     );
   }
 
@@ -217,6 +274,27 @@ ValidatedDay validateDay(
         params: <String, String>{
           'status': statusToken,
           'count': '${statusExclusionCounts[statusToken]}',
+        },
+      ),
+    );
+  }
+
+  final sortedUnknownStatuses = unknownStatusRows.keys.toList()..sort();
+  for (final statusToken in sortedUnknownStatuses) {
+    final rowsForStatus = unknownStatusRows[statusToken]!;
+    final first = rowsForStatus.first;
+    issues.add(
+      ValidationIssue(
+        id: 'unknownStatus:$statusToken',
+        code: ValidationIssueCode.unknownStatus,
+        severity: IssueSeverity.blocking,
+        location: first.location,
+        rowIndex: first.rowIndex,
+        params: <String, String>{
+          'status': statusToken,
+          'count': '${rowsForStatus.length}',
+          'sheet': first.location.sheet,
+          'row': '${first.rowIndex}',
         },
       ),
     );
@@ -474,6 +552,8 @@ ValidatedDay validateDay(
     );
   }
 
+  _addNegativeEmployeeTotalIssues(approvedSales, issues);
+
   return ValidatedDay(
     effectiveDate: effectiveDate,
     approvedSales: approvedSales,
@@ -491,7 +571,23 @@ ValidatedDay validateDay(
       totalRowCount: totalRowCount,
     ),
     userExcludedAmount: userExcludedAmount,
+    allDetailRowsSum: _sumAllDetailRows(dataRows),
   );
+}
+
+/// Sums every data row amount (any status, any date), or returns `null` when
+/// a data row has no parsed amount so the `allDetailRows` total scope cannot
+/// match by accident.
+Money? _sumAllDetailRows(List<RawSaleRow> dataRows) {
+  var sum = Money.zero;
+  for (final row in dataRows) {
+    final amount = row.amount;
+    if (amount == null) {
+      return null;
+    }
+    sum = sum + amount;
+  }
+  return sum;
 }
 
 typedef _DuplicateKey = ({
@@ -577,10 +673,22 @@ _RosterIndex _buildRosterIndex(
     }
   }
 
-  final aliasTargetsByKey = <String, Set<String>>{};
+  // Every employee a key can reach: active direct names plus alias targets.
+  // More than one distinct target (or two active employees with the same
+  // name) makes the key ambiguous, which covers duplicate names, a name
+  // colliding with another employee's alias, and an alias shared by two
+  // employees.
+  final targetsByKey = <String, Set<String>>{};
+  for (final employee in roster.employees) {
+    if (employee.isActive) {
+      targetsByKey
+          .putIfAbsent(employee.nameKey, () => <String>{})
+          .add(employee.id);
+    }
+  }
   for (final alias in roster.aliases) {
     final key = alias.aliasKey;
-    aliasTargetsByKey.putIfAbsent(key, () => <String>{}).add(alias.employeeId);
+    targetsByKey.putIfAbsent(key, () => <String>{}).add(alias.employeeId);
     final target = employeesById[alias.employeeId];
     if (target != null) {
       if (target.isActive) {
@@ -597,22 +705,13 @@ _RosterIndex _buildRosterIndex(
     }
   }
 
-  final ambiguousKeys = <String>{};
-  for (final entry in activeDirectNameCount.entries) {
-    if (entry.value > 1) {
-      ambiguousKeys.add(entry.key);
-    }
-  }
-  for (final entry in aliasTargetsByKey.entries) {
-    if (entry.value.length > 1) {
-      ambiguousKeys.add(entry.key);
-    }
-  }
-
-  final sortedKeys = ambiguousKeys.toList()..sort();
+  final sortedKeys = targetsByKey.keys.toList()..sort();
   for (final key in sortedKeys) {
+    final targets = targetsByKey[key]!;
     final activeCount = activeDirectNameCount[key] ?? 0;
-    final aliasCount = aliasTargetsByKey[key]?.length ?? 0;
+    if (targets.length < 2 && activeCount < 2) {
+      continue;
+    }
     issues.add(
       ValidationIssue(
         id: 'ambiguousEmployeeMatch:roster:$key',
@@ -622,7 +721,8 @@ _RosterIndex _buildRosterIndex(
           'scope': 'roster',
           'key': key,
           'matchCount':
-              '${activeCount > aliasCount ? activeCount : aliasCount}',
+              '${activeCount > targets.length ? activeCount : targets.length}',
+          'candidateEmployeeIds': (targets.toList()..sort()).join(','),
         },
       ),
     );
@@ -634,6 +734,67 @@ _RosterIndex _buildRosterIndex(
     activeByNameKey: activeByNameKey,
     inactiveByNameKey: inactiveByNameKey,
   );
+}
+
+/// Blocks (A-010) every employee whose total over [approvedSales] (after all
+/// confirmations and exclusions) is below zero, so zero-sale employees always
+/// share the last rank. The user must exclude rows with a reason to proceed.
+void _addNegativeEmployeeTotalIssues(
+  List<ApprovedSale> approvedSales,
+  List<ValidationIssue> issues,
+) {
+  final totals = <String, Money>{};
+  for (final sale in approvedSales) {
+    totals[sale.employeeId] =
+        (totals[sale.employeeId] ?? Money.zero) + sale.amount;
+  }
+  final negativeIds = totals.keys.where((id) => totals[id]!.isNegative).toList()
+    ..sort();
+  for (final employeeId in negativeIds) {
+    issues.add(
+      ValidationIssue(
+        id: 'negativeEmployeeTotal:$employeeId',
+        code: ValidationIssueCode.negativeEmployeeTotal,
+        severity: IssueSeverity.blocking,
+        params: <String, String>{'employeeId': employeeId},
+      ),
+    );
+  }
+}
+
+/// Adds one blocking `invalidRowStructure` issue per repeated row index
+/// (across all sheets, so row-scoped issue IDs stay unique) and returns
+/// whether any was found. The location is the first repeat.
+bool _addDuplicateRowIndexIssues(
+  List<RawSaleRow> rows,
+  List<ValidationIssue> issues,
+) {
+  final seen = <int>{};
+  final firstRepeat = <int, RawSaleRow>{};
+  for (final row in rows) {
+    if (!seen.add(row.rowIndex)) {
+      firstRepeat.putIfAbsent(row.rowIndex, () => row);
+    }
+  }
+  final sortedIndices = firstRepeat.keys.toList()..sort();
+  for (final rowIndex in sortedIndices) {
+    final row = firstRepeat[rowIndex]!;
+    issues.add(
+      ValidationIssue(
+        id: 'invalidRowStructure:duplicateRowIndex:$rowIndex',
+        code: ValidationIssueCode.invalidRowStructure,
+        severity: IssueSeverity.blocking,
+        location: row.location,
+        rowIndex: rowIndex,
+        params: <String, String>{
+          'reason': 'duplicateRowIndex',
+          'sheet': row.location.sheet,
+          'rowIndex': '$rowIndex',
+        },
+      ),
+    );
+  }
+  return firstRepeat.isNotEmpty;
 }
 
 void _collectStructuralIssues(
@@ -801,21 +962,17 @@ _EmployeeResolutionOutcome _resolveEmployee({
         rosterIndex.employeesByExternalId[trimmedExternalId] ??
         const <Employee>[];
     if (matches.length > 1) {
-      issues.add(
-        ValidationIssue(
-          id: 'ambiguousEmployeeMatch:row:${row.rowIndex}',
-          code: ValidationIssueCode.ambiguousEmployeeMatch,
-          severity: IssueSeverity.blocking,
-          location: row.location,
-          rowIndex: row.rowIndex,
-          params: <String, String>{
-            'scope': 'externalId',
-            'externalId': trimmedExternalId,
-            'matchCount': '${matches.length}',
-          },
-        ),
+      return _resolveAmbiguous(
+        row: row,
+        amount: amount,
+        candidates: matches,
+        scopeParams: <String, String>{
+          'scope': 'externalId',
+          'externalId': trimmedExternalId,
+        },
+        settings: settings,
+        issues: issues,
       );
-      return const _EmployeeResolutionOutcome.rejected();
     }
     if (matches.length == 1) {
       resolved = matches.single;
@@ -856,21 +1013,14 @@ _EmployeeResolutionOutcome _resolveEmployee({
         rosterIndex.activeByNameKey[nameKey]?.values.toList() ??
         const <Employee>[];
     if (activeMatches.length > 1) {
-      issues.add(
-        ValidationIssue(
-          id: 'ambiguousEmployeeMatch:row:${row.rowIndex}',
-          code: ValidationIssueCode.ambiguousEmployeeMatch,
-          severity: IssueSeverity.blocking,
-          location: row.location,
-          rowIndex: row.rowIndex,
-          params: <String, String>{
-            'scope': 'nameKey',
-            'key': nameKey,
-            'matchCount': '${activeMatches.length}',
-          },
-        ),
+      return _resolveAmbiguous(
+        row: row,
+        amount: amount,
+        candidates: activeMatches,
+        scopeParams: <String, String>{'scope': 'nameKey', 'key': nameKey},
+        settings: settings,
+        issues: issues,
       );
-      return const _EmployeeResolutionOutcome.rejected();
     }
     if (activeMatches.length == 1) {
       resolved = activeMatches.single;
@@ -879,21 +1029,14 @@ _EmployeeResolutionOutcome _resolveEmployee({
           rosterIndex.inactiveByNameKey[nameKey]?.values.toList() ??
           const <Employee>[];
       if (inactiveMatches.length > 1) {
-        issues.add(
-          ValidationIssue(
-            id: 'ambiguousEmployeeMatch:row:${row.rowIndex}',
-            code: ValidationIssueCode.ambiguousEmployeeMatch,
-            severity: IssueSeverity.blocking,
-            location: row.location,
-            rowIndex: row.rowIndex,
-            params: <String, String>{
-              'scope': 'nameKey',
-              'key': nameKey,
-              'matchCount': '${inactiveMatches.length}',
-            },
-          ),
+        return _resolveAmbiguous(
+          row: row,
+          amount: amount,
+          candidates: inactiveMatches,
+          scopeParams: <String, String>{'scope': 'nameKey', 'key': nameKey},
+          settings: settings,
+          issues: issues,
         );
-        return const _EmployeeResolutionOutcome.rejected();
       }
       if (inactiveMatches.length == 1) {
         resolved = inactiveMatches.single;
@@ -908,30 +1051,30 @@ _EmployeeResolutionOutcome _resolveEmployee({
   final unresolvedIssueId = 'unresolvedEmployee:row:${row.rowIndex}';
   final resolution = settings.resolutions[unresolvedIssueId];
   if (_isExclusionResolution(resolution)) {
-    issues.add(
-      ValidationIssue(
-        id: 'userExcludedRow:row:${row.rowIndex}',
-        code: ValidationIssueCode.userExcludedRow,
-        severity: IssueSeverity.needsConfirmation,
-        location: row.location,
-        rowIndex: row.rowIndex,
-        isResolved: true,
-        params: <String, String>{
-          'sourceIssueId': unresolvedIssueId,
-          'amount': amount.toCanonicalString(),
-        },
-      ),
-    );
+    issues.add(_userExcludedIssue(row, unresolvedIssueId, amount));
     return const _EmployeeResolutionOutcome.userExcluded();
   }
 
-  if (resolution != null &&
-      resolution.confirmed &&
-      resolution.mappedEmployeeId != null) {
-    final mapped = rosterIndex.employeesById[resolution.mappedEmployeeId!];
-    if (mapped != null) {
-      return _EmployeeResolutionOutcome.resolved(mapped);
-    }
+  final params = <String, String>{
+    'row': '${row.rowIndex}',
+    'amount': amount.toCanonicalString(),
+    if (hasExternalId) 'externalId': trimmedExternalId,
+    'normalizedName': ?normalizedName,
+    'nameKey': ?nameKey,
+  };
+
+  final mapped = _validMappingTarget(resolution, rosterIndex.employeesById);
+  if (mapped != null) {
+    issues.add(
+      _mappedTraceIssue(
+        unresolvedIssueId,
+        ValidationIssueCode.unresolvedEmployee,
+        row,
+        params,
+        mapped,
+      ),
+    );
+    return _EmployeeResolutionOutcome.resolved(mapped);
   }
 
   issues.add(
@@ -941,16 +1084,121 @@ _EmployeeResolutionOutcome _resolveEmployee({
       severity: IssueSeverity.blocking,
       location: row.location,
       rowIndex: row.rowIndex,
-      params: <String, String>{
-        'row': '${row.rowIndex}',
-        'amount': amount.toCanonicalString(),
-        if (hasExternalId) 'externalId': trimmedExternalId,
-        'normalizedName': ?normalizedName,
-        'nameKey': ?nameKey,
-      },
+      params: params,
     ),
   );
   return const _EmployeeResolutionOutcome.rejected();
+}
+
+/// Handles a row whose name or external ID matched several [candidates].
+///
+/// Blocking unless resolved like an unresolved name: excluded with a reason,
+/// or mapped (with a reason) to one of the [candidates].
+_EmployeeResolutionOutcome _resolveAmbiguous({
+  required RawSaleRow row,
+  required Money amount,
+  required List<Employee> candidates,
+  required Map<String, String> scopeParams,
+  required RatingSettings settings,
+  required List<ValidationIssue> issues,
+}) {
+  final issueId = 'ambiguousEmployeeMatch:row:${row.rowIndex}';
+  final candidateIds = candidates.map((e) => e.id).toList()..sort();
+  final params = <String, String>{
+    ...scopeParams,
+    'matchCount': '${candidates.length}',
+    'candidateEmployeeIds': candidateIds.join(','),
+  };
+  final resolution = settings.resolutions[issueId];
+  if (_isExclusionResolution(resolution)) {
+    issues.add(_userExcludedIssue(row, issueId, amount));
+    return const _EmployeeResolutionOutcome.userExcluded();
+  }
+  final mapped = _validMappingTarget(resolution, <String, Employee>{
+    for (final candidate in candidates) candidate.id: candidate,
+  });
+  if (mapped != null) {
+    issues.add(
+      _mappedTraceIssue(
+        issueId,
+        ValidationIssueCode.ambiguousEmployeeMatch,
+        row,
+        params,
+        mapped,
+      ),
+    );
+    return _EmployeeResolutionOutcome.resolved(mapped);
+  }
+  issues.add(
+    ValidationIssue(
+      id: issueId,
+      code: ValidationIssueCode.ambiguousEmployeeMatch,
+      severity: IssueSeverity.blocking,
+      location: row.location,
+      rowIndex: row.rowIndex,
+      params: params,
+    ),
+  );
+  return const _EmployeeResolutionOutcome.rejected();
+}
+
+ValidationIssue _userExcludedIssue(
+  RawSaleRow row,
+  String sourceIssueId,
+  Money amount,
+) => ValidationIssue(
+  id: 'userExcludedRow:row:${row.rowIndex}',
+  code: ValidationIssueCode.userExcludedRow,
+  severity: IssueSeverity.needsConfirmation,
+  location: row.location,
+  rowIndex: row.rowIndex,
+  isResolved: true,
+  params: <String, String>{
+    'sourceIssueId': sourceIssueId,
+    'amount': amount.toCanonicalString(),
+  },
+);
+
+/// Returns the employee a manual mapping points to, or `null` when the
+/// mapping is not valid (D-021): it must be confirmed, carry a non-empty
+/// reason, and name an employee present in [allowed].
+Employee? _validMappingTarget(
+  IssueResolution? resolution,
+  Map<String, Employee> allowed,
+) {
+  if (resolution == null ||
+      !resolution.confirmed ||
+      resolution.mappedEmployeeId == null ||
+      resolution.reason.trim().isEmpty) {
+    return null;
+  }
+  return allowed[resolution.mappedEmployeeId!];
+}
+
+/// Keeps a resolved manual mapping visible in the result so the decision is
+/// auditable. It is a resolved confirmation, never a blocking issue, because
+/// blocking means "no override". The reason stays in the caller's
+/// [IssueResolution] keyed by the same issue ID.
+ValidationIssue _mappedTraceIssue(
+  String issueId,
+  ValidationIssueCode code,
+  RawSaleRow row,
+  Map<String, String> params,
+  Employee mapped,
+) {
+  return ValidationIssue(
+    id: issueId,
+    code: code,
+    severity: IssueSeverity.needsConfirmation,
+    location: row.location,
+    rowIndex: row.rowIndex,
+    isResolved: true,
+    params: <String, String>{
+      ...params,
+      'resolution': 'mapped',
+      'mappedEmployeeId': mapped.id,
+    },
+  );
 }
 
 ValidationIssue _makeConfirmableIssue({

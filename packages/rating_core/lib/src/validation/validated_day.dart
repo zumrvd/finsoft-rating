@@ -1,5 +1,6 @@
 import '../domain/local_date.dart';
 import '../domain/ranking_result.dart';
+import '../domain/rating_settings.dart';
 import '../domain/sale_row.dart';
 import '../domain/validation_issue.dart';
 import '../money/money.dart';
@@ -68,6 +69,7 @@ final class ValidatedDay {
     Map<String, int> statusExclusionCounts = const <String, int>{},
     required this.rowAccounting,
     required this.userExcludedAmount,
+    this.allDetailRowsSum,
   }) : approvedSales = List<ApprovedSale>.unmodifiable(approvedSales),
        issues = List<ValidationIssue>.unmodifiable(issues),
        statusExclusionCounts = Map<String, int>.unmodifiable(
@@ -94,6 +96,11 @@ final class ValidatedDay {
 
   /// Exact sum of amounts for rows explicitly excluded by operator decision.
   final Money userExcludedAmount;
+
+  /// Sum of every `RowKind.data` row amount in the file regardless of status
+  /// or date, used when [FileTotalScope.allDetailRows] is configured. `null`
+  /// when any data row has no parsed amount, so that scope fails closed.
+  final Money? allDetailRowsSum;
 
   /// Sum of all approved input row amounts before operator row exclusions.
   Money get approvedInputSum =>

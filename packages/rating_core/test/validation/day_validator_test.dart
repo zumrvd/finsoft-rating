@@ -263,22 +263,35 @@ void main() {
         ],
       );
 
-      final result = validateDay(input, sampleRoster(), RatingSettings());
+      // S14A F2 (A-007): only explicitly excluded statuses are info; the
+      // blank status (row 6) is now a blocking unknownStatus.
+      final result = validateDay(
+        input,
+        sampleRoster(),
+        RatingSettings(
+          excludedStatuses: const <String>{'pending', 'cancelled'},
+        ),
+      );
 
       expect(result.rowAccounting.isBalanced, isTrue);
       expect(result.rowAccounting.approvedCount, 1);
-      expect(result.rowAccounting.excludedStatusCount, 4);
+      expect(result.rowAccounting.excludedStatusCount, 3);
+      expect(result.rowAccounting.rejectedCount, 1);
       expect(result.statusExclusionCounts, <String, int>{
-        '': 1,
         'cancelled': 1,
         'pending': 2,
       });
+      expect(
+        result.issues
+            .singleWhere((i) => i.code == ValidationIssueCode.unknownStatus)
+            .id,
+        'unknownStatus:',
+      );
 
       final statusIssues = result.issues
           .where((i) => i.code == ValidationIssueCode.excludedByStatus)
           .toList();
       expect(statusIssues.map((i) => i.id).toList(), <String>[
-        'excludedByStatus:',
         'excludedByStatus:cancelled',
         'excludedByStatus:pending',
       ]);
@@ -593,7 +606,10 @@ void main() {
 
         expect(result.rowAccounting.isBalanced, isTrue);
         expect(result.rowAccounting.rejectedCount, 3);
+        // S14A F4: e3's name colliding with e4's alias is now also detected
+        // at roster level.
         expect(result.issues.map((i) => i.id), <String>[
+          'ambiguousEmployeeMatch:roster:nigar həsənova',
           'ambiguousEmployeeMatch:row:2',
           'ambiguousEmployeeMatch:row:3',
           'ambiguousEmployeeMatch:row:4',
@@ -653,9 +669,17 @@ void main() {
         expect(result.rowAccounting.approvedCount, 1);
         expect(result.rowAccounting.rejectedCount, 2);
         expect(result.approvedSales.single.employeeId, 'e1');
+        // S14A F3 (D-021): the valid mapping on row 2 stays as a resolved
+        // trace issue; rows 3 and 4 stay unresolved.
         expect(result.issues.map((i) => i.id), <String>[
+          'unresolvedEmployee:row:2',
           'unresolvedEmployee:row:3',
           'unresolvedEmployee:row:4',
+        ]);
+        expect(result.issues.map((i) => i.isResolved), <bool>[
+          true,
+          false,
+          false,
         ]);
       },
     );

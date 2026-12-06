@@ -94,13 +94,17 @@ ReconciliationOutcome reconcileDay({
     );
   }
 
-  // 3. File's own total cross-check.
+  // 3. File's own total cross-check against the configured scope (A-009).
   final bool? fileTotalMatched;
   final fileReportedTotal = validated.fileReportedTotal;
   if (fileReportedTotal == null) {
     fileTotalMatched = null;
   } else {
-    fileTotalMatched = fileReportedTotal == approvedInputSum;
+    final expectedTotal = switch (settings.fileTotalScope) {
+      FileTotalScope.approvedPlusUserExcluded => approvedInputSum,
+      FileTotalScope.allDetailRows => validated.allDetailRowsSum,
+    };
+    fileTotalMatched = fileReportedTotal == expectedTotal;
     if (!fileTotalMatched) {
       issues.add(
         ValidationIssue(
@@ -109,8 +113,11 @@ ReconciliationOutcome reconcileDay({
           severity: IssueSeverity.blocking,
           params: <String, String>{
             'check': 'fileTotal',
+            'scope': settings.fileTotalScope.name,
             'fileReportedTotal': fileReportedTotal.toCanonicalString(),
             'approvedInputSum': approvedInputSum.toCanonicalString(),
+            if (expectedTotal != null)
+              'expectedTotal': expectedTotal.toCanonicalString(),
           },
         ),
       );

@@ -171,6 +171,40 @@ def build_name_key(raw: str) -> str:
     return to_nfc("".join(out))
 
 
+def build_status_key(raw: str) -> str:
+    """S14A F1 (A-007): a status key uses the SAME folding as a name key.
+
+    NFC, invisible/control characters stripped, trimmed, inner whitespace
+    collapsed, case folded with I/İ/ı/i as one letter, no other diacritic
+    folding. Used for row statuses and every configured status token.
+    """
+    return build_name_key(raw)
+
+
+def _normalize_status_tokens(tokens: list[Any], field_name: str) -> set[str]:
+    keys: set[str] = set()
+    for token in tokens:
+        key = build_status_key(str(token))
+        if not key:
+            raise ValueError(f"{field_name} tokens must not be empty")
+        keys.add(key)
+    return keys
+
+
+def _valid_mapping_target(
+    res: dict[str, Any] | None,
+    allowed: dict[str, dict[str, Any]],
+) -> dict[str, Any] | None:
+    """S14A F3: a mapping counts only if confirmed, mapped to an allowed
+    employee ID, AND carrying a non-empty (after trim) reason."""
+    if res is None or not bool(res.get("confirmed")):
+        return None
+    mapped_id = res.get("mappedEmployeeId")
+    if mapped_id is None or not str(res.get("reason", "")).strip():
+        return None
+    return allowed.get(str(mapped_id))
+
+
 def _utf16_units(text: str) -> tuple[int, ...]:
     raw_bytes = text.encode("utf-16-be")
     return tuple(
@@ -355,12 +389,19 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         else:
             inactive_by_name_key.setdefault(key, {})[emp_id] = emp
 
-    alias_targets_by_key: dict[str, set[str]] = {}
+    # S14A F4: a key is ambiguous when it can reach more than one distinct
+    # employee (active direct names plus alias targets) or when two active
+    # employees share it. This covers a name key colliding with another
+    # employee's alias key and an alias key shared by two employees.
+    reachable_by_key: dict[str, set[str]] = {}
+    for emp in employees:
+        if emp["isActive"]:
+            reachable_by_key.setdefault(emp["nameKey"], set()).add(emp["id"])
     for alias_raw in roster_raw.get("aliases", []):
         alias_name = normalize_display_name(str(alias_raw["aliasName"]))
         target_id = str(alias_raw["employeeId"])
         key = build_name_key(alias_name)
-        alias_targets_by_key.setdefault(key, set()).add(target_id)
+        reachable_by_key.setdefault(key, set()).add(target_id)
         target = employees_by_id.get(target_id)
         if target is not None:
             if target["isActive"]:
@@ -368,27 +409,29 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             else:
                 inactive_by_name_key.setdefault(key, {})[target_id] = target
 
-    ambiguous_keys: set[str] = set()
-    for key, count in active_direct_name_count.items():
-        if count > 1:
-            ambiguous_keys.add(key)
-    for key, target_ids in alias_targets_by_key.items():
-        if len(target_ids) > 1:
-            ambiguous_keys.add(key)
-
-    for key in sorted(ambiguous_keys):
-        issues.append(
-            _issue(
-                "ambiguousEmployeeMatch",
-                "blocking",
-                f"ambiguousEmployeeMatch:roster:{key}",
+    for key in sorted(reachable_by_key):
+        if len(reachable_by_key[key]) > 1 or active_direct_name_count.get(key, 0) > 1:
+            issues.append(
+                _issue(
+                    "ambiguousEmployeeMatch",
+                    "blocking",
+                    f"ambiguousEmployeeMatch:roster:{key}",
+                )
             )
-        )
 
-    approved_statuses = {
-        str(token).strip().lower()
-        for token in settings_raw.get("approvedStatuses", ["approved"])
-    }
+    approved_statuses = _normalize_status_tokens(
+        list(settings_raw.get("approvedStatuses", ["approved"])), "approvedStatuses"
+    )
+    if not approved_statuses:
+        raise ValueError("approvedStatuses must not be empty")
+    excluded_statuses = _normalize_status_tokens(
+        list(settings_raw.get("excludedStatuses", [])), "excludedStatuses"
+    )
+    if approved_statuses & excluded_statuses:
+        raise ValueError("approvedStatuses and excludedStatuses must not overlap")
+    file_total_scope = str(settings_raw.get("fileTotalScope", "approvedPlusUserExcluded"))
+    if file_total_scope not in ("approvedPlusUserExcluded", "allDetailRows"):
+        raise ValueError(f"Unknown fileTotalScope: {file_total_scope}")
     per_row_ceiling_minor = require_exact_int(
         settings_raw.get("perRowCeilingMinor", DEFAULT_PER_ROW_CEILING_MINOR),
         "perRowCeilingMinor",
@@ -431,6 +474,46 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         )
 
     raw_rows = list(day_raw.get("rows", []))
+
+    # S14A F6: repeated row indices are a blocking invalidRowStructure; the
+    # whole input is rejected so issue IDs stay unique.
+    seen_indices: set[int] = set()
+    repeated_indices: set[int] = set()
+    for row in raw_rows:
+        idx = require_exact_int(row["rowIndex"], "rowIndex")
+        if idx in seen_indices:
+            repeated_indices.add(idx)
+        seen_indices.add(idx)
+    if repeated_indices:
+        for idx in sorted(repeated_indices):
+            issues.append(
+                _issue(
+                    "invalidRowStructure",
+                    "blocking",
+                    f"invalidRowStructure:duplicateRowIndex:{idx}",
+                )
+            )
+        return {
+            "datasetId": dataset_id,
+            "canExport": False,
+            "grandTotalMinor": 0,
+            "rowAccounting": {
+                "rowsRead": len(raw_rows),
+                "approvedCount": 0,
+                "excludedStatusCount": 0,
+                "excludedDateCount": 0,
+                "blankCount": 0,
+                "rejectedCount": len(raw_rows),
+                "userExcludedCount": 0,
+                "totalRowCount": 0,
+            },
+            "statusExclusionCounts": {},
+            "blockingIssueCodes": [
+                i["code"] for i in issues if i["severity"] == "blocking"
+            ],
+            "rankedRows": [],
+        }
+
     blank_count = 0
     total_row_count = 0
     rejected_count = 0
@@ -537,22 +620,50 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             else:
                 date_matched_rows.append(row)
 
+    # S14A F5: data rows exist but none is on the selected date -> blocking.
+    if effective_date is not None and data_rows and not date_matched_rows:
+        issues.append(
+            _issue(
+                "noRowsForSelectedDate",
+                "blocking",
+                "noRowsForSelectedDate:global",
+            )
+        )
+
+    # S14A F2: approved -> sales; excluded -> info; anything else (blank
+    # included, when the status column exists) -> blocking unknownStatus,
+    # one issue per distinct status key. No resolution can clear it.
     excluded_status_count = 0
     status_exclusion_counts: dict[str, int] = {}
     status_approved_rows: list[tuple[dict[str, Any], str]] = []
+    unknown_status_counts: dict[str, int] = {}
 
     for row in date_matched_rows:
         if missing_status_column:
             status_approved_rows.append((row, MISSING_STATUS_COLUMN_TOKEN))
             continue
-        status_label = str(row.get("status") or "").strip().lower()
-        if status_label not in approved_statuses:
+        status_key = build_status_key(str(row.get("status") or ""))
+        if status_key in approved_statuses:
+            status_approved_rows.append((row, status_key))
+        elif status_key in excluded_statuses:
             excluded_status_count += 1
-            status_exclusion_counts[status_label] = (
-                status_exclusion_counts.get(status_label, 0) + 1
+            status_exclusion_counts[status_key] = (
+                status_exclusion_counts.get(status_key, 0) + 1
             )
-            continue
-        status_approved_rows.append((row, status_label))
+        else:
+            rejected_count += 1
+            unknown_status_counts[status_key] = unknown_status_counts.get(status_key, 0) + 1
+
+    # S14A F5: rows on the date but none approved -> needs confirmation.
+    if date_matched_rows and not status_approved_rows:
+        issues.append(
+            _confirmable_issue("noApprovedRows", "noApprovedRows:global", resolutions)
+        )
+
+    for status_key in sorted(unknown_status_counts):
+        issues.append(
+            _issue("unknownStatus", "blocking", f"unknownStatus:{status_key}")
+        )
 
     approved_count = 0
     user_excluded_count = 0
@@ -560,6 +671,30 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
     approved_sales: list[dict[str, Any]] = []
     seen_sale_ids: dict[str, int] = {}
     seen_duplicate_keys: dict[tuple[str, str, str, int], int] = {}
+
+    def resolve_ambiguous(
+        row_index: int, candidates: list[dict[str, Any]]
+    ) -> dict[str, Any] | str | None:
+        """S14A F4: an ambiguous row is cleared like an unresolved name:
+        excluded with a reason, or mapped (with a reason) to one of the
+        candidates. Returns the employee, "excluded", or None (blocking)."""
+        issue_id = f"ambiguousEmployeeMatch:row:{row_index}"
+        res = resolutions.get(issue_id)
+        if _is_exclusion_resolution(res):
+            return "excluded"
+        mapped = _valid_mapping_target(res, {c["id"]: c for c in candidates})
+        if mapped is not None:
+            issues.append(
+                {
+                    "id": issue_id,
+                    "code": "ambiguousEmployeeMatch",
+                    "severity": "needsConfirmation",
+                    "isResolved": True,
+                }
+            )
+            return mapped
+        issues.append(_issue("ambiguousEmployeeMatch", "blocking", issue_id))
+        return None
 
     for row, normalized_status in status_approved_rows:
         row_index = require_exact_int(row["rowIndex"], "rowIndex")
@@ -586,16 +721,16 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         if trimmed_ext:
             matches = employees_by_external_id.get(trimmed_ext, [])
             if len(matches) > 1:
-                rejected_count += 1
-                issues.append(
-                    _issue(
-                        "ambiguousEmployeeMatch",
-                        "blocking",
-                        f"ambiguousEmployeeMatch:row:{row_index}",
-                    )
-                )
-                continue
-            if len(matches) == 1:
+                outcome = resolve_ambiguous(row_index, matches)
+                if outcome is None:
+                    rejected_count += 1
+                    continue
+                if outcome == "excluded":
+                    user_excluded_count += 1
+                    user_excluded_amount += amount_minor
+                    continue
+                resolved = outcome
+            elif len(matches) == 1:
                 resolved = matches[0]
         else:
             normalized_name = normalize_display_name(str(row.get("employeeName") or ""))
@@ -623,30 +758,30 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             name_key = build_name_key(normalized_name)
             active_matches = list(active_by_name_key.get(name_key, {}).values())
             if len(active_matches) > 1:
-                rejected_count += 1
-                issues.append(
-                    _issue(
-                        "ambiguousEmployeeMatch",
-                        "blocking",
-                        f"ambiguousEmployeeMatch:row:{row_index}",
-                    )
-                )
-                continue
-            if len(active_matches) == 1:
+                outcome = resolve_ambiguous(row_index, active_matches)
+                if outcome is None:
+                    rejected_count += 1
+                    continue
+                if outcome == "excluded":
+                    user_excluded_count += 1
+                    user_excluded_amount += amount_minor
+                    continue
+                resolved = outcome
+            elif len(active_matches) == 1:
                 resolved = active_matches[0]
             else:
                 inactive_matches = list(inactive_by_name_key.get(name_key, {}).values())
                 if len(inactive_matches) > 1:
-                    rejected_count += 1
-                    issues.append(
-                        _issue(
-                            "ambiguousEmployeeMatch",
-                            "blocking",
-                            f"ambiguousEmployeeMatch:row:{row_index}",
-                        )
-                    )
-                    continue
-                if len(inactive_matches) == 1:
+                    outcome = resolve_ambiguous(row_index, inactive_matches)
+                    if outcome is None:
+                        rejected_count += 1
+                        continue
+                    if outcome == "excluded":
+                        user_excluded_count += 1
+                        user_excluded_amount += amount_minor
+                        continue
+                    resolved = outcome
+                elif len(inactive_matches) == 1:
                     resolved = inactive_matches[0]
 
         if resolved is None:
@@ -656,14 +791,18 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
                 user_excluded_count += 1
                 user_excluded_amount += amount_minor
                 continue
-            if (
-                res is not None
-                and bool(res.get("confirmed"))
-                and res.get("mappedEmployeeId") is not None
-            ):
-                mapped = employees_by_id.get(str(res["mappedEmployeeId"]))
-                if mapped is not None:
-                    resolved = mapped
+            mapped = _valid_mapping_target(res, employees_by_id)
+            if mapped is not None:
+                resolved = mapped
+                # S14A F3: a valid mapping stays visible as a resolved issue.
+                issues.append(
+                    {
+                        "id": unresolved_issue_id,
+                        "code": "unresolvedEmployee",
+                        "severity": "needsConfirmation",
+                        "isResolved": True,
+                    }
+                )
             if resolved is None:
                 rejected_count += 1
                 issues.append(
@@ -750,6 +889,32 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
+    # S14A F7 (A-010): any employee whose final total is below zero blocks.
+    employee_totals: dict[str, int] = {}
+    for sale in approved_sales:
+        employee_totals[sale["employeeId"]] = (
+            employee_totals.get(sale["employeeId"], 0) + sale["amountMinor"]
+        )
+    for emp_id in sorted(employee_totals):
+        if employee_totals[emp_id] < 0:
+            issues.append(
+                _issue(
+                    "negativeEmployeeTotal",
+                    "blocking",
+                    f"negativeEmployeeTotal:{emp_id}",
+                )
+            )
+
+    # S14A F8 (A-009): "all detail rows" = every data row that is not a
+    # blank or total row, regardless of status or date. A data row without
+    # an amount makes this sum unknown, so it can never match.
+    all_detail_sum: int | None = 0
+    for row in data_rows:
+        if row.get("amountMinor") is None:
+            all_detail_sum = None
+            break
+        all_detail_sum += require_exact_int(row["amountMinor"], "amountMinor")
+
     row_accounting = {
         "rowsRead": len(raw_rows),
         "approvedCount": approved_count,
@@ -829,10 +994,15 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
             + row_accounting["totalRowCount"]
         )
         money_balanced = approved_input_sum == (ranking_total_sum + user_excluded_amount)
+        expected_file_total = (
+            approved_input_sum
+            if file_total_scope == "approvedPlusUserExcluded"
+            else all_detail_sum
+        )
         file_total_matched = (
             True
             if file_reported_total is None
-            else (file_reported_total == approved_input_sum)
+            else (file_reported_total == expected_file_total)
         )
         if not file_total_matched:
             issues.append(

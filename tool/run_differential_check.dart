@@ -252,6 +252,8 @@ final class DifferentialDataset {
       },
       'settings': <String, Object?>{
         'approvedStatuses': rosterApprovedStatuses(settings),
+        'excludedStatuses': settings.excludedStatuses.toList()..sort(),
+        'fileTotalScope': settings.fileTotalScope.name,
         'perRowCeilingMinor': settings.perRowCeiling.minorUnits,
         'flagZeroAmounts': settings.flagZeroAmounts,
         'tieBreakerMode': settings.tieBreakerMode.name,
@@ -569,10 +571,30 @@ const List<String> _excludedTokens = <String>[
   'Draft',
 ];
 
+/// Azerbaijani status spellings that must all fold onto configured tokens
+/// (S14A F1): four forms of `təsdiqlənib` and one of `ləğv edilib`.
+const List<String> _azerbaijaniStatusTokens = <String>[
+  'TƏSDİQLƏNİB',
+  'Təsdiqlənib',
+  ' təsdiqlənib ',
+  'TƏSDIQLƏNIB',
+  'LƏĞV EDİLİB',
+];
+
+/// Number of scenario buckets cycled by [generateDifferentialDatasets].
+/// Buckets 16-23 were added in S14A for the audit fixes F1-F8.
+const int _scenarioBucketCount = 24;
+
 /// Generates [count] deterministic synthetic [DifferentialDataset] cases
 /// driven by [seed] covering exportable runs, ties, collation edge cases,
 /// zero-sale active/inactive employees, aliases, structural flags, operator
 /// confirmations/exclusions, total rows, and blocking failure scenarios.
+///
+/// S14A buckets: 16 uppercase Azerbaijani statuses, 17 unknown/blank
+/// statuses, 18 empty-reason mappings, 19 ambiguous matches (duplicate
+/// external IDs and name/alias collisions), 20 wrong selected date or no
+/// approved rows, 21 duplicate row indices, 22 negative employee totals,
+/// 23 the `allDetailRows` file total scope.
 List<DifferentialDataset> generateDifferentialDatasets({
   int count = defaultDifferentialDatasetCount,
   int seed = defaultDifferentialSeed,
@@ -581,6 +603,7 @@ List<DifferentialDataset> generateDifferentialDatasets({
   final runDate = LocalDate(2026, 12, 2);
   final altDate = LocalDate(2026, 12, 1);
   final thirdDate = LocalDate(2026, 12, 3);
+  final emptyDate = LocalDate(2026, 12, 9);
   final datasets = <DifferentialDataset>[];
 
   for (var i = 0; i < count; i++) {
@@ -613,7 +636,38 @@ List<DifferentialDataset> generateDifferentialDatasets({
       }
     }
 
-    final scenarioBucket = i % 16;
+    final scenarioBucket = i % _scenarioBucketCount;
+    final excludedStatuses = <String>{
+      'cancelled',
+      'pending',
+      'rejected',
+      'draft',
+      'ləğv edilib',
+    };
+
+    // Bucket 19: two employees share an external ID (row-level ambiguity
+    // that a mapping or exclusion can clear) and, sometimes, a name/alias
+    // collision (roster-level ambiguity that always blocks).
+    if (scenarioBucket == 19 && employees.length >= 3) {
+      for (var k = 0; k < 2; k++) {
+        final e = employees[k];
+        employees[k] = Employee(
+          id: e.id,
+          fullName: e.fullName,
+          externalId: 'FS-DUP',
+          isActive: e.isActive,
+        );
+      }
+      if (rng.nextInt(3) == 0) {
+        aliases.add(
+          EmployeeAlias(
+            id: 'al_collide',
+            employeeId: employees[1].id,
+            aliasName: employees[2].fullName.toUpperCase(),
+          ),
+        );
+      }
+    }
 
     // Occasionally inject roster-level ambiguity (duplicate nameKey or
     // multi-target alias) on bucket 15.
@@ -633,6 +687,12 @@ List<DifferentialDataset> generateDifferentialDatasets({
     final ceilingMinor = rng.nextBool() ? 10000000 : 250000;
     final missingStatusColumn = scenarioBucket == 12 && rng.nextBool();
     final includeSelectedDate = scenarioBucket != 10;
+    // Bucket 20: either a selected date with no rows, or no approved rows.
+    final selectEmptyDate = scenarioBucket == 20 && rng.nextBool();
+    final forceExcludedStatus = scenarioBucket == 20 && !selectEmptyDate;
+    final fileTotalScope = scenarioBucket == 23
+        ? FileTotalScope.allDetailRows
+        : FileTotalScope.approvedPlusUserExcluded;
 
     final rows = <RawSaleRow>[];
     final resolutions = <String, IssueResolution>{};
@@ -734,10 +794,39 @@ List<DifferentialDataset> generateDifferentialDatasets({
             : (rng.nextInt(8) == 0
                   ? (rng.nextBool() ? altDate : thirdDate)
                   : runDate);
-        final isApprovedStatus = rng.nextInt(5) != 0;
-        final status = isApprovedStatus
+        var isApprovedStatus = rng.nextInt(5) != 0;
+        String? status = isApprovedStatus
             ? _approvedTokens[rng.nextInt(_approvedTokens.length)]
             : _excludedTokens[rng.nextInt(_excludedTokens.length)];
+        if (scenarioBucket == 16) {
+          final token =
+              _azerbaijaniStatusTokens[rng.nextInt(
+                _azerbaijaniStatusTokens.length,
+              )];
+          isApprovedStatus = token != 'LƏĞV EDİLİB';
+          status = token;
+          if (r == 0 && rng.nextBool()) {
+            // Different spelling: must stay an unknown status.
+            status = 'Tesdiqlenib';
+            isApprovedStatus = false;
+          }
+        } else if (scenarioBucket == 17 && r == 0) {
+          isApprovedStatus = false;
+          switch (rng.nextInt(3)) {
+            case 0:
+              status = 'Gözləmədə';
+              if (rng.nextBool()) {
+                excludedStatuses.add('GÖZLƏMƏDƏ');
+              }
+            case 1:
+              status = '   ';
+            default:
+              status = null;
+          }
+        } else if (forceExcludedStatus) {
+          isApprovedStatus = false;
+          status = 'Cancelled';
+        }
 
         // Amount variants: positive, zero, negative, over-ceiling.
         var amountMinor = <int>[
@@ -772,7 +861,56 @@ List<DifferentialDataset> generateDifferentialDatasets({
           }
         }
 
-        if (scenarioBucket == 8 && r == 0) {
+        if (scenarioBucket == 18 && r == 0) {
+          rowName = 'Naməlum Əməkdaş';
+          rowExternalId = null;
+          final issueId = 'unresolvedEmployee:row:$rowIndex';
+          final reason = const <String>[
+            '',
+            '   ',
+            'Əllə uyğunlaşdırıldı',
+          ][rng.nextInt(3)];
+          resolutions[issueId] = IssueResolution(
+            issueId: issueId,
+            confirmed: true,
+            reason: reason,
+            mappedEmployeeId: rng.nextInt(4) == 0 ? null : employees.first.id,
+            excludeRow: rng.nextInt(4) == 0,
+          );
+        } else if (scenarioBucket == 19 && r == 0 && employees.length >= 3) {
+          rowExternalId = 'FS-DUP';
+          final issueId = 'ambiguousEmployeeMatch:row:$rowIndex';
+          switch (rng.nextInt(5)) {
+            case 1:
+              resolutions[issueId] = IssueResolution(
+                issueId: issueId,
+                confirmed: true,
+                reason: 'Kod yoxlanıldı',
+                mappedEmployeeId: employees[1].id,
+              );
+            case 2:
+              resolutions[issueId] = IssueResolution(
+                issueId: issueId,
+                confirmed: true,
+                reason: ' ',
+                mappedEmployeeId: employees[1].id,
+              );
+            case 3:
+              resolutions[issueId] = IssueResolution(
+                issueId: issueId,
+                confirmed: true,
+                reason: 'Kənar əməkdaş',
+                mappedEmployeeId: employees[2].id,
+              );
+            case 4:
+              resolutions[issueId] = IssueResolution(
+                issueId: issueId,
+                confirmed: true,
+                reason: 'Sətir istisna edildi',
+                excludeRow: true,
+              );
+          }
+        } else if (scenarioBucket == 8 && r == 0) {
           rowName = 'Naməlum Əməkdaş';
           rowExternalId = null;
           final issueId = 'unresolvedEmployee:row:$rowIndex';
@@ -885,6 +1023,78 @@ List<DifferentialDataset> generateDifferentialDatasets({
         }
       }
 
+      // Bucket 21: repeat an existing row index.
+      if (scenarioBucket == 21 && rows.isNotEmpty) {
+        final source = rows[rng.nextInt(rows.length)];
+        rows.add(
+          RawSaleRow(
+            rowIndex: source.rowIndex,
+            location: source.location,
+            kind: RowKind.data,
+            date: runDate,
+            employeeName: employees.first.fullName,
+            status: 'Approved',
+            amount: Money.fromMinorUnits(1000),
+          ),
+        );
+      }
+
+      // Bucket 22: a large negative row for the first employee.
+      if (scenarioBucket == 22) {
+        final rowIndex = currentRowIndex++;
+        rows.add(
+          RawSaleRow(
+            rowIndex: rowIndex,
+            location: CellLocation(
+              sheet: 'Satış',
+              row: rowIndex,
+              column: 'Amount',
+            ),
+            kind: RowKind.data,
+            date: runDate,
+            employeeName: employees.first.fullName,
+            status: 'Approved',
+            amount: Money.fromMinorUnits(-500000),
+          ),
+        );
+        runningExpectedTotal -= 500000;
+        _maybeResolve(
+          rng,
+          resolutions,
+          'negativeAmount:row:$rowIndex',
+          allowExclude: true,
+        );
+      }
+
+      // Bucket 23: total row over all detail rows (match), over approved
+      // rows only, or off by one.
+      if (scenarioBucket == 23) {
+        var allDetail = 0;
+        for (final row in rows) {
+          if (row.kind == RowKind.data && row.amount != null) {
+            allDetail += row.amount!.minorUnits;
+          }
+        }
+        final totalRowIndex = currentRowIndex++;
+        final pick = rng.nextInt(3);
+        rows.add(
+          RawSaleRow(
+            rowIndex: totalRowIndex,
+            location: CellLocation(
+              sheet: 'Satış',
+              row: totalRowIndex,
+              column: 'Amount',
+            ),
+            kind: RowKind.totalOrSubtotal,
+            amount: Money.fromMinorUnits(
+              pick == 0
+                  ? allDetail
+                  : (pick == 1 ? runningExpectedTotal : allDetail + 1),
+            ),
+          ),
+        );
+      }
+
       // Add total row matching or mismatching on bucket 2 and bucket 3.
       if (scenarioBucket == 2 || scenarioBucket == 3) {
         final totalRowIndex = currentRowIndex++;
@@ -944,9 +1154,19 @@ List<DifferentialDataset> generateDifferentialDatasets({
         allowExclude: false,
       );
     }
+    if (forceExcludedStatus) {
+      _maybeResolve(
+        rng,
+        resolutions,
+        'noApprovedRows:global',
+        allowExclude: false,
+      );
+    }
 
     final settings = RatingSettings(
-      approvedStatuses: const <String>{'approved', 'confirmed'},
+      approvedStatuses: const <String>{'approved', 'confirmed', 'təsdiqlənib'},
+      excludedStatuses: excludedStatuses,
+      fileTotalScope: fileTotalScope,
       perRowCeiling: Money.fromMinorUnits(ceilingMinor),
       flagZeroAmounts: flagZeroAmounts,
       allowZeroSaleActiveEmployees: allowZeroSaleActive,
@@ -959,7 +1179,9 @@ List<DifferentialDataset> generateDifferentialDatasets({
         roster: roster,
         settings: settings,
         dayInput: DayInput(
-          selectedDate: includeSelectedDate ? runDate : null,
+          selectedDate: selectEmptyDate
+              ? emptyDate
+              : (includeSelectedDate ? runDate : null),
           rows: rows,
           structuralFlags: structuralFlags,
         ),

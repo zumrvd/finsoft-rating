@@ -63,6 +63,16 @@ enum ValidationIssueCode {
   /// Workbook total row disagreed with summed detail rows.
   totalRowMismatch,
 
+  /// Row status (including blank) is in neither `approvedStatuses` nor
+  /// `excludedStatuses`. Cleared only by changing settings (A-007).
+  unknownStatus,
+
+  /// Data rows exist but none matches the selected date.
+  noRowsForSelectedDate,
+
+  /// An employee's final total after all confirmations is below zero (A-010).
+  negativeEmployeeTotal,
+
   // Needs confirmation
   /// Approved row had a strictly negative monetary amount.
   negativeAmount,
@@ -87,6 +97,10 @@ enum ValidationIssueCode {
 
   /// Status column was missing from the workbook header.
   missingStatusColumn,
+
+  /// Rows exist for the selected date but none is approved after status
+  /// filtering.
+  noApprovedRows,
 
   /// An inactive roster employee had approved sales in the run.
   inactiveEmployeeWithSales,

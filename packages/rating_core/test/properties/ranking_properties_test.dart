@@ -205,6 +205,7 @@ RatingSettings _settingsWithConfirmations(
 }) {
   final baseSettings = RatingSettings(
     approvedStatuses: const <String>{'approved', 'confirmed', 'zerocheck'},
+    excludedStatuses: const <String>{'cancelled', 'pending'},
     allowZeroSaleActiveEmployees: allowZeroSaleActiveEmployees,
     flagZeroAmounts: flagZeroAmounts,
   );
@@ -221,6 +222,7 @@ RatingSettings _settingsWithConfirmations(
   }
   return RatingSettings(
     approvedStatuses: baseSettings.approvedStatuses,
+    excludedStatuses: baseSettings.excludedStatuses,
     allowZeroSaleActiveEmployees: allowZeroSaleActiveEmployees,
     flagZeroAmounts: flagZeroAmounts,
     resolutions: resolutions,
@@ -532,6 +534,14 @@ void main() {
           flagZeroAmounts: false,
         );
         final resultBefore = buildRanking(dayBefore, scenario.roster, settings);
+        if (resultBefore.issues.any(
+          (i) => i.code == ValidationIssueCode.noRowsForSelectedDate,
+        )) {
+          // S14A F5: when every row is on another date the run can never
+          // export, so the zero-amount invariance has no baseline to compare.
+          expect(resultBefore.canExport, isFalse);
+          return;
+        }
         expect(resultBefore.canExport, isTrue);
 
         // Pick an active employee (always present because generator guarantees

@@ -3,6 +3,10 @@ import 'package:rating_core/rating_core.dart';
 /// Canonical sheet name used by the mock blueprint dataset.
 const String mockBlueprintSheetName = 'Satışlar';
 
+/// Mock parser profile excluded statuses (A-007): the mock profile approves
+/// `approved` and explicitly excludes `cancelled`.
+const Set<String> mockBlueprintExcludedStatuses = <String>{'cancelled'};
+
 /// Canonical run date (`2026-12-02`) from the blueprint mock fixture.
 final LocalDate mockBlueprintRunDate = _parseDate('2026-12-02');
 

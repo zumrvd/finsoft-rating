@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S14A
+Current step: S14B
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -21,7 +21,7 @@ Current step: S14A
 - [x] S12 Database schema, engine settings, migrations scaffold, plus an early drift + SQLCipher Windows feasibility spike (record the result in D-009 now, not at S33)
 - [x] S13 Immutability triggers and audit hash chain
 - [x] S14 Employee and alias repositories
-- [ ] S14A Core correctness fixes from the PM audit (status keys, unknown status, mapping reason, ambiguous names, selected-date, row index, negative totals, file total scope) + M1 re-gate
+- [x] S14A Core correctness fixes from the PM audit (status keys, unknown status, mapping reason, ambiguous names, selected-date, row index, negative totals, file total scope) + M1 re-gate
 - [ ] S14B DB hardening (trigger bypass, run_issues immutability, trigger content check, audit tail anchor, roster collisions), SQLCipher removal (A-002), CI gate
 - [ ] S15 Run, rows, issues and profile repositories
 - [ ] S16 Backup service and startup integrity check
