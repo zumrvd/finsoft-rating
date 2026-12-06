@@ -2120,10 +2120,6 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, RunRecord> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {runDate, versionNo},
-  ];
-  @override
   RunRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RunRecord(
@@ -2214,7 +2210,8 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
   /// Strict `YYYY-MM-DD` run date.
   final String runDate;
 
-  /// Daily version number (`>= 1`), unique per `run_date`.
+  /// Daily version number (`>= 1`), unique per `run_date` among
+  /// non-quarantined runs.
   final int versionNo;
 
   /// Lifecycle status: `draft`, `final`, or `quarantined`.

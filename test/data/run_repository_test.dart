@@ -585,7 +585,7 @@ void main() {
     });
 
     test(
-      'after quarantine the same version fails closed (S25 open item)',
+      'a quarantined run frees its version: the day can be redone as v1',
       () async {
         final f = await _build();
         addTearDown(f.db.close);
@@ -594,19 +594,41 @@ void main() {
           await f.runs.markRunQuarantined(draft.id, 'crash_recovery', _actor),
         );
 
-        // UNIQUE(run_date, version_no) still holds the number (blueprint).
-        final retry = await f.runs.createOrReplaceDraftRun(
-          runDate: _date,
-          versionNo: 1,
-          sourceSha256: _sourceHash,
-          parserProfileId: f.profileId,
-          issues: const [],
-          actor: _actor,
+        final retry = _ok(
+          await f.runs.createOrReplaceDraftRun(
+            runDate: _date,
+            versionNo: 1,
+            sourceSha256: _sourceHash,
+            parserProfileId: f.profileId,
+            issues: const [],
+            actor: _actor,
+          ),
         );
-        expect(retry, _fails(RunFailureCode.versionConflict));
-        expect(_ok(await f.runs.findDraftRuns()), isEmpty);
+        final finalRun = _ok(await _finalize(f, retry));
+        expect(finalRun.versionNo, 1);
+        expect(finalRun.status, RunStatus.finalized);
+        // The quarantined evidence is kept untouched next to it.
+        final q = _ok(await f.runs.getRunDetail(draft.id));
+        expect(q.run.status, RunStatus.quarantined);
       },
     );
+
+    test('two live runs still cannot share a date and version', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final v1 = _ok(await _finalize(f, await _draft(f)));
+
+      await expectLater(
+        f.db.customStatement(
+          "INSERT INTO runs (id, run_date, version_no, status, source_sha256, "
+          "parser_profile_id, grand_total_minor, rows_read, rows_approved, "
+          "created_at) VALUES ('raw', '2026-12-04', ${v1.versionNo}, 'draft', "
+          "'${'d' * 64}', '${f.profileId}', 0, 0, 0, "
+          "'2026-12-06T09:00:00.000Z');",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+    });
   });
 
   group('corrected v2 runs', () {

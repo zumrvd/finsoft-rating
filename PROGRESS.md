@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S16 (S14B still waits for its Windows-only check: run `flutter build windows --debug` and confirm `build\windows\x64\runner\Debug\` has no `sqlcipher*.dll`, then tick S14B)
+Current step: S16
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -22,7 +22,7 @@ Current step: S16 (S14B still waits for its Windows-only check: run `flutter bui
 - [x] S13 Immutability triggers and audit hash chain
 - [x] S14 Employee and alias repositories
 - [x] S14A Core correctness fixes from the PM audit (status keys, unknown status, mapping reason, ambiguous names, selected-date, row index, negative totals, file total scope) + M1 re-gate
-- [ ] S14B DB hardening (trigger bypass, run_issues immutability, trigger content check, audit tail anchor, roster collisions), SQLCipher removal (A-002), CI gate — all Linux acceptance checks pass; `flutter build windows --debug` + DLL check still pending (needs a Windows machine)
+- [x] S14B DB hardening (trigger bypass, run_issues immutability, trigger content check, audit tail anchor, roster collisions), SQLCipher removal (A-002), CI gate
 - [x] S15 Run, rows, issues and profile repositories
 - [ ] S16 Backup service and startup integrity check
 

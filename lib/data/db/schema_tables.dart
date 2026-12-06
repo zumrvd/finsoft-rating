@@ -153,7 +153,8 @@ class Runs extends Table {
   /// Strict `YYYY-MM-DD` run date.
   TextColumn get runDate => text().named('run_date')();
 
-  /// Daily version number (`>= 1`), unique per `run_date`.
+  /// Daily version number (`>= 1`), unique per `run_date` among
+  /// non-quarantined runs.
   IntColumn get versionNo => integer()
       .named('version_no')
       .check(const CustomExpression<bool>('version_no >= 1'))();
@@ -220,10 +221,9 @@ class Runs extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 
-  @override
-  List<Set<Column<Object>>> get uniqueKeys => [
-    {runDate, versionNo},
-  ];
+  // `(run_date, version_no)` is unique among non-quarantined runs through
+  // the partial index `idx_runs_date_version_live` (see `DbTriggers`), so a
+  // crash-quarantined run keeps its evidence but frees its version number.
 }
 
 /// Ranked employee rows belonging to a run (immutable once the parent run is `final`).

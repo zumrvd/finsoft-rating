@@ -119,6 +119,7 @@ Format per entry: ID, date, decision, reason, status.
     - The built-in default profile (`default`, v1) holds only `configVersion: 1` and the mock statuses `approved` / `cancelled` (A-007); S19 extends the config format.
     - Settings: values are JSON, validated on write and again on load (unknown stored key or bad value fails closed); `null` resets a key to its default (not allowed for `currencySymbol`, default `₼`); the `settings_updated` audit entry carries the key name only.
     - Audit codes: `run_draft_saved`, `run_finalized`, `run_quarantined`, `parser_profile_version_saved`, `settings_updated` — IDs, hashes, counts, dates, version numbers and reason codes only.
+    - *Follow-up (owner approved, 2026-12-06):* the table-level `UNIQUE(run_date, version_no)` is replaced by the partial unique index `idx_runs_date_version_live ... WHERE status <> 'quarantined'` (verified on open). A crash-quarantined run keeps its row and evidence, but frees its version number, so the same day can be redone as `v1` (S25 recovery). Live runs (draft or final) still cannot share a date and version. Schema v1 changed in place (pre-release).
   - *Status:* Confirmed.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)

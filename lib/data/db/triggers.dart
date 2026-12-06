@@ -57,6 +57,10 @@ final class DbTriggers {
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_external_id '
         'ON employees(external_id) '
         'WHERE is_active = 1 AND external_id IS NOT NULL;',
+    // (run_date, version_no) is unique among live runs; a quarantined run
+    // keeps its row as evidence but frees the number for a re-run.
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_runs_date_version_live '
+        "ON runs(run_date, version_no) WHERE status <> 'quarantined';",
     // At most one draft run per date (S15).
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_runs_one_draft_per_date '
         "ON runs(run_date) WHERE status = 'draft';",
@@ -120,6 +124,7 @@ final class DbTriggers {
   static const List<String> requiredIndexNames = [
     activeNameKeyIndex,
     activeExternalIdIndex,
+    'idx_runs_date_version_live',
     'idx_runs_one_draft_per_date',
     'idx_parser_profiles_version_no',
     'idx_parser_profiles_one_active',

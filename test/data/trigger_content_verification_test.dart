@@ -78,6 +78,7 @@ void main() {
 
   // S15 objects: each one must be checked on open.
   for (final (kind, name) in [
+    ('INDEX', 'idx_runs_date_version_live'),
     ('INDEX', 'idx_runs_one_draft_per_date'),
     ('INDEX', 'idx_parser_profiles_version_no'),
     ('INDEX', 'idx_parser_profiles_one_active'),
