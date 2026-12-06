@@ -46,24 +46,14 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  /// Opens a file-backed database at [file], optionally applying SQLCipher [encryptionKey].
+  /// Opens a plain (unencrypted, A-002) file-backed database at [file].
   factory AppDatabase.openFile(
     File file, {
-    String? encryptionKey,
     String appVersion = '1.0.0+1',
     DateTime Function()? nowUtc,
   }) {
-    final executor = NativeDatabase(
-      file,
-      setup: (rawDb) {
-        if (encryptionKey != null) {
-          final escaped = encryptionKey.replaceAll("'", "''");
-          rawDb.execute("PRAGMA key = '$escaped';");
-        }
-      },
-    );
     return AppDatabase(
-      executor,
+      NativeDatabase(file),
       isInMemory: false,
       appVersion: appVersion,
       nowUtc: nowUtc,

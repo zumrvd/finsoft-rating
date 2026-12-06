@@ -12,7 +12,7 @@ concurrency:
 jobs:
   checks:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -32,6 +32,27 @@ jobs:
         working-directory: packages/rating_core
       - run: dart run tool/guard_no_network.dart
       - run: dart run tool/guard_data_files.dart
+      # D-011 gate (S14B): formatting, fresh generated code, core coverage,
+      # and the 1,000-dataset differential check.
+      - name: Format check (root, includes tool/ and test/)
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Format check (rating_core)
+        run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/rating_core
+      - name: Generated code is fresh
+        run: dart run build_runner build --delete-conflicting-outputs
+      - run: git diff --exit-code
+      - name: rating_core coverage (M1 thresholds)
+        run: dart test --coverage=../../coverage/raw --branch-coverage
+        working-directory: packages/rating_core
+      - run: dart run coverage:format_coverage --lcov --in=../../coverage/raw --out=../../coverage/lcov.info --report-on=lib --package=.
+        working-directory: packages/rating_core
+      - run: dart run tool/check_core_coverage.dart coverage/lcov.info
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Differential check (1,000 datasets vs tool/reference_check.py)
+        run: dart run tool/run_differential_check.dart
   osv:
     runs-on: ubuntu-latest
     timeout-minutes: 10

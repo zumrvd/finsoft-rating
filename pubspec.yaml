@@ -25,10 +25,5 @@ dev_dependencies:
   drift_dev: 2.35.3
   build_runner: 2.15.1
 
-hooks:
-  user_defines:
-    sqlite3:
-      source: sqlcipher
-
 flutter:
   uses-material-design: true

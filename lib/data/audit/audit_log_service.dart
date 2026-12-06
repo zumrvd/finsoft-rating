@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../db/app_database.dart';
+import '../db/db_failure.dart';
 
 /// Result of verifying the SHA-256 hash chain across `audit_log`.
 final class AuditChainVerificationResult {
@@ -13,7 +14,11 @@ final class AuditChainVerificationResult {
     required this.isValid,
     required this.totalEntries,
     this.brokenAtSeq,
+    this.tailAnchorMatched = true,
   });
+
+  /// Whether the last entry matches the tail anchor stored in `app_meta`.
+  final bool tailAnchorMatched;
 
   /// Whether every entry from genesis to the tail has valid links and hashes.
   final bool isValid;
@@ -60,10 +65,11 @@ final class AuditLogService {
     Map<String, Object?> metadata = const <String, Object?>{},
   }) {
     return _db.transaction(() async {
-      final latestRows = await (_db.select(_db.auditLog)
-            ..orderBy([(t) => OrderingTerm.desc(t.seq)])
-            ..limit(1))
-          .get();
+      final latestRows =
+          await (_db.select(_db.auditLog)
+                ..orderBy([(t) => OrderingTerm.desc(t.seq)])
+                ..limit(1))
+              .get();
       final prevHash = latestRows.isEmpty
           ? genesisPrevHash
           : latestRows.first.entryHash;
@@ -83,28 +89,49 @@ final class AuditLogService {
         metadataJson: metadataJson,
       );
 
-      return _db.into(_db.auditLog).insertReturning(
-        AuditLogCompanion.insert(
-          id: id,
-          occurredAt: occurredAt,
-          actorId: actorId,
-          actorRole: actorRole,
-          actionCode: actionCode,
-          entityType: entityType,
-          entityId: entityId,
-          metadataJson: metadataJson,
-          prevHash: prevHash,
-          entryHash: entryHash,
-        ),
-      );
+      final inserted = await _db
+          .into(_db.auditLog)
+          .insertReturning(
+            AuditLogCompanion.insert(
+              id: id,
+              occurredAt: occurredAt,
+              actorId: actorId,
+              actorRole: actorRole,
+              actionCode: actionCode,
+              entityType: entityType,
+              entityId: entityId,
+              metadataJson: metadataJson,
+              prevHash: prevHash,
+              entryHash: entryHash,
+            ),
+          );
+
+      // Tail anchor (same transaction): truncating the log's tail can no
+      // longer pass verification unnoticed.
+      final updatedMeta =
+          await (_db.update(_db.appMeta)..where((t) => t.id.equals(1))).write(
+            AppMetaCompanion(
+              auditTailSeq: Value(inserted.seq),
+              auditTailHash: Value(inserted.entryHash),
+            ),
+          );
+      if (updatedMeta != 1) {
+        throw const DbFailure(
+          code: DbFailureCode.corruptDatabase,
+          operation: 'audit_tail_anchor',
+          detailCode: 'app_meta_missing',
+        );
+      }
+      return inserted;
     });
   }
 
-  /// Scans `audit_log` in `seq ASC` order and recomputes every SHA-256 link.
+  /// Scans `audit_log` in `seq ASC` order, recomputes every SHA-256 link, and
+  /// checks the last entry against the tail anchor in `app_meta`.
   Future<AuditChainVerificationResult> verifyChain() async {
-    final rows = await (_db.select(_db.auditLog)
-          ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
-        .get();
+    final rows = await (_db.select(
+      _db.auditLog,
+    )..orderBy([(t) => OrderingTerm.asc(t.seq)])).get();
 
     var expectedPrevHash = genesisPrevHash;
     for (final row in rows) {
@@ -139,9 +166,18 @@ final class AuditLogService {
       expectedPrevHash = row.entryHash;
     }
 
+    final meta = await _db.select(_db.appMeta).getSingleOrNull();
+    final tailSeq = rows.isEmpty ? 0 : rows.last.seq;
+    final tailHash = rows.isEmpty ? genesisPrevHash : rows.last.entryHash;
+    final tailAnchorMatched =
+        meta != null &&
+        meta.auditTailSeq == tailSeq &&
+        meta.auditTailHash == tailHash;
+
     return AuditChainVerificationResult(
-      isValid: true,
+      isValid: tailAnchorMatched,
       totalEntries: rows.length,
+      tailAnchorMatched: tailAnchorMatched,
     );
   }
 

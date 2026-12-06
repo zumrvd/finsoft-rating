@@ -10,8 +10,7 @@ class AppMeta extends Table {
   bool get isStrict => true;
 
   /// Enforced single-row primary key (`id = 1`).
-  IntColumn get id =>
-      integer().check(const CustomExpression<bool>('id = 1'))();
+  IntColumn get id => integer().check(const CustomExpression<bool>('id = 1'))();
 
   /// Active database schema version (`>= 1`).
   IntColumn get schemaVersion => integer()
@@ -23,6 +22,17 @@ class AppMeta extends Table {
 
   /// UTC ISO-8601 timestamp when metadata was initialized.
   TextColumn get createdAt => text().named('created_at')();
+
+  /// Sequence number of the latest `audit_log` entry (`0` when empty),
+  /// written in the same transaction as every append (tail anchor).
+  IntColumn get auditTailSeq => integer()
+      .named('audit_tail_seq')
+      .withDefault(const Constant(0))
+      .check(const CustomExpression<bool>('audit_tail_seq >= 0'))();
+
+  /// `entry_hash` of the latest `audit_log` entry (genesis hash when empty).
+  TextColumn get auditTailHash =>
+      text().named('audit_tail_hash').withDefault(Constant('0' * 64))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

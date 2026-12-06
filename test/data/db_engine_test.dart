@@ -49,50 +49,58 @@ void main() {
         await db.customStatement(
           'INSERT INTO child_tmp (id, parent_id) VALUES (1, 10);',
         );
-        final children = await db.customSelect('SELECT * FROM child_tmp;').get();
+        final children = await db
+            .customSelect('SELECT * FROM child_tmp;')
+            .get();
         expect(children.length, 1);
       },
     );
 
-    test('app_meta enforces STRICT typing and single-row CHECK (id = 1)', () async {
-      final db = AppDatabase.inMemory(
-        appVersion: '1.0.0+1',
-        nowUtc: () => DateTime.utc(2026, 12, 5, 12, 30),
-      );
-      addTearDown(db.close);
+    test(
+      'app_meta enforces STRICT typing and single-row CHECK (id = 1)',
+      () async {
+        final db = AppDatabase.inMemory(
+          appVersion: '1.0.0+1',
+          nowUtc: () => DateTime.utc(2026, 12, 5, 12, 30),
+        );
+        addTearDown(db.close);
 
-      final metaRows = await db.select(db.appMeta).get();
-      expect(metaRows.length, 1);
-      expect(metaRows.single.id, 1);
-      expect(metaRows.single.schemaVersion, 1);
-      expect(metaRows.single.appVersion, '1.0.0+1');
-      expect(metaRows.single.createdAt, '2026-12-05T12:30:00.000Z');
+        final metaRows = await db.select(db.appMeta).get();
+        expect(metaRows.length, 1);
+        expect(metaRows.single.id, 1);
+        expect(metaRows.single.schemaVersion, 1);
+        expect(metaRows.single.appVersion, '1.0.0+1');
+        expect(metaRows.single.createdAt, '2026-12-05T12:30:00.000Z');
 
-      // Single-row CHECK (id = 1) must reject id = 2.
-      await expectLater(
-        db.into(db.appMeta).insert(
-          AppMetaCompanion.insert(
-            id: const Value(2),
-            schemaVersion: 1,
-            appVersion: '1.0.0+1',
-            createdAt: '2026-12-05T12:30:00.000Z',
+        // Single-row CHECK (id = 1) must reject id = 2.
+        await expectLater(
+          db
+              .into(db.appMeta)
+              .insert(
+                AppMetaCompanion.insert(
+                  id: const Value(2),
+                  schemaVersion: 1,
+                  appVersion: '1.0.0+1',
+                  createdAt: '2026-12-05T12:30:00.000Z',
+                ),
+              ),
+          throwsA(isA<SqliteException>()),
+        );
+
+        // STRICT typing must reject TEXT in INTEGER column schema_version.
+        await expectLater(
+          db.customStatement(
+            "INSERT OR REPLACE INTO app_meta (id, schema_version, app_version, created_at) "
+            "VALUES (1, 'not-an-int', '1.0.0+1', '2026-12-05T12:30:00.000Z');",
           ),
-        ),
-        throwsA(isA<SqliteException>()),
-      );
-
-      // STRICT typing must reject TEXT in INTEGER column schema_version.
-      await expectLater(
-        db.customStatement(
-          "INSERT OR REPLACE INTO app_meta (id, schema_version, app_version, created_at) "
-          "VALUES (1, 'not-an-int', '1.0.0+1', '2026-12-05T12:30:00.000Z');",
-        ),
-        throwsA(isA<SqliteException>()),
-      );
-    });
+          throwsA(isA<SqliteException>()),
+        );
+      },
+    );
 
     test(
-      'file-backed temp DB sets WAL mode, runs onCreate/beforeOpen, and supports SQLCipher',
+      'file-backed temp DB opens without a key, uses WAL, and is plain SQLite '
+      '(A-002: no SQLCipher)',
       () async {
         final tempDir = Directory.systemTemp.createTempSync('finsoft_db_test_');
         addTearDown(() {
@@ -102,11 +110,9 @@ void main() {
         });
 
         final dbFile = File(p.join(tempDir.path, 'rating_test.db'));
-        const key = "test-passphrase-'quoted'";
 
         final db = AppDatabase.openFile(
           dbFile,
-          encryptionKey: key,
           appVersion: '1.0.0+1',
           nowUtc: () => DateTime.utc(2026, 12, 5, 14, 0),
         );
@@ -115,41 +121,39 @@ void main() {
           expect(meta.id, 1);
           expect(meta.schemaVersion, 1);
 
-          final journalRows =
-              await db.customSelect('PRAGMA journal_mode;').get();
+          final journalRows = await db
+              .customSelect('PRAGMA journal_mode;')
+              .get();
           expect(journalRows.single.read<String>('journal_mode'), 'wal');
 
-          final cipherRows =
-              await db.customSelect('PRAGMA cipher_version;').get();
-          expect(cipherRows, isNotEmpty);
+          // Plain SQLite ignores the unknown pragma and returns no row;
+          // SQLCipher would return its version.
+          final cipherRows = await db
+              .customSelect('PRAGMA cipher_version;')
+              .get();
+          expect(cipherRows, isEmpty);
+
+          final versionRows = await db
+              .customSelect('SELECT sqlite_version() AS v;')
+              .get();
+          final version = versionRows.single.read<String>('v');
+          expect(DbPragmas.isSqliteVersionAtLeast(version, 3, 37), isTrue);
         } finally {
           await db.close();
         }
 
-        // Opening encrypted file without key must fail.
-        final unkeyedDb = AppDatabase.openFile(dbFile);
-        try {
-          await expectLater(
-            unkeyedDb.select(unkeyedDb.appMeta).get(),
-            throwsA(isA<SqliteException>()),
-          );
-        } finally {
-          await unkeyedDb.close();
-        }
-
-        // Opening encrypted file with correct key must succeed and preserve data.
-        final reopenedDb = AppDatabase.openFile(
-          dbFile,
-          encryptionKey: key,
-        );
+        // Reopening the same file needs no key and preserves data.
+        final reopenedDb = AppDatabase.openFile(dbFile);
         try {
           final meta = await reopenedDb.select(reopenedDb.appMeta).getSingle();
-          expect(meta.id, 1);
-          expect(meta.schemaVersion, 1);
           expect(meta.appVersion, '1.0.0+1');
         } finally {
           await reopenedDb.close();
         }
+
+        // The file starts with the plain SQLite header (not encrypted).
+        final header = dbFile.readAsBytesSync().take(15).toList();
+        expect(String.fromCharCodes(header), 'SQLite format 3');
       },
     );
 

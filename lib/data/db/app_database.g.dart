@@ -52,12 +52,39 @@ class $AppMetaTable extends AppMeta with TableInfo<$AppMetaTable, AppMetaRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _auditTailSeqMeta = const VerificationMeta(
+    'auditTailSeq',
+  );
+  @override
+  late final GeneratedColumn<int> auditTailSeq = GeneratedColumn<int>(
+    'audit_tail_seq',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('audit_tail_seq >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _auditTailHashMeta = const VerificationMeta(
+    'auditTailHash',
+  );
+  @override
+  late final GeneratedColumn<String> auditTailHash = GeneratedColumn<String>(
+    'audit_tail_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: Constant('0' * 64),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     schemaVersion,
     appVersion,
     createdAt,
+    auditTailSeq,
+    auditTailHash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -101,6 +128,24 @@ class $AppMetaTable extends AppMeta with TableInfo<$AppMetaTable, AppMetaRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('audit_tail_seq')) {
+      context.handle(
+        _auditTailSeqMeta,
+        auditTailSeq.isAcceptableOrUnknown(
+          data['audit_tail_seq']!,
+          _auditTailSeqMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audit_tail_hash')) {
+      context.handle(
+        _auditTailHashMeta,
+        auditTailHash.isAcceptableOrUnknown(
+          data['audit_tail_hash']!,
+          _auditTailHashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -126,6 +171,14 @@ class $AppMetaTable extends AppMeta with TableInfo<$AppMetaTable, AppMetaRow> {
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
       )!,
+      auditTailSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audit_tail_seq'],
+      )!,
+      auditTailHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audit_tail_hash'],
+      )!,
     );
   }
 
@@ -150,11 +203,20 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
 
   /// UTC ISO-8601 timestamp when metadata was initialized.
   final String createdAt;
+
+  /// Sequence number of the latest `audit_log` entry (`0` when empty),
+  /// written in the same transaction as every append (tail anchor).
+  final int auditTailSeq;
+
+  /// `entry_hash` of the latest `audit_log` entry (genesis hash when empty).
+  final String auditTailHash;
   const AppMetaRow({
     required this.id,
     required this.schemaVersion,
     required this.appVersion,
     required this.createdAt,
+    required this.auditTailSeq,
+    required this.auditTailHash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -163,6 +225,8 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
     map['schema_version'] = Variable<int>(schemaVersion);
     map['app_version'] = Variable<String>(appVersion);
     map['created_at'] = Variable<String>(createdAt);
+    map['audit_tail_seq'] = Variable<int>(auditTailSeq);
+    map['audit_tail_hash'] = Variable<String>(auditTailHash);
     return map;
   }
 
@@ -172,6 +236,8 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
       schemaVersion: Value(schemaVersion),
       appVersion: Value(appVersion),
       createdAt: Value(createdAt),
+      auditTailSeq: Value(auditTailSeq),
+      auditTailHash: Value(auditTailHash),
     );
   }
 
@@ -185,6 +251,8 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
       schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
       appVersion: serializer.fromJson<String>(json['appVersion']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
+      auditTailSeq: serializer.fromJson<int>(json['auditTailSeq']),
+      auditTailHash: serializer.fromJson<String>(json['auditTailHash']),
     );
   }
   @override
@@ -195,6 +263,8 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
       'schemaVersion': serializer.toJson<int>(schemaVersion),
       'appVersion': serializer.toJson<String>(appVersion),
       'createdAt': serializer.toJson<String>(createdAt),
+      'auditTailSeq': serializer.toJson<int>(auditTailSeq),
+      'auditTailHash': serializer.toJson<String>(auditTailHash),
     };
   }
 
@@ -203,11 +273,15 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
     int? schemaVersion,
     String? appVersion,
     String? createdAt,
+    int? auditTailSeq,
+    String? auditTailHash,
   }) => AppMetaRow(
     id: id ?? this.id,
     schemaVersion: schemaVersion ?? this.schemaVersion,
     appVersion: appVersion ?? this.appVersion,
     createdAt: createdAt ?? this.createdAt,
+    auditTailSeq: auditTailSeq ?? this.auditTailSeq,
+    auditTailHash: auditTailHash ?? this.auditTailHash,
   );
   AppMetaRow copyWithCompanion(AppMetaCompanion data) {
     return AppMetaRow(
@@ -219,6 +293,12 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
           ? data.appVersion.value
           : this.appVersion,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      auditTailSeq: data.auditTailSeq.present
+          ? data.auditTailSeq.value
+          : this.auditTailSeq,
+      auditTailHash: data.auditTailHash.present
+          ? data.auditTailHash.value
+          : this.auditTailHash,
     );
   }
 
@@ -228,13 +308,22 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
           ..write('id: $id, ')
           ..write('schemaVersion: $schemaVersion, ')
           ..write('appVersion: $appVersion, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('auditTailSeq: $auditTailSeq, ')
+          ..write('auditTailHash: $auditTailHash')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, schemaVersion, appVersion, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    schemaVersion,
+    appVersion,
+    createdAt,
+    auditTailSeq,
+    auditTailHash,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -242,7 +331,9 @@ class AppMetaRow extends DataClass implements Insertable<AppMetaRow> {
           other.id == this.id &&
           other.schemaVersion == this.schemaVersion &&
           other.appVersion == this.appVersion &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.auditTailSeq == this.auditTailSeq &&
+          other.auditTailHash == this.auditTailHash);
 }
 
 class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
@@ -250,17 +341,23 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
   final Value<int> schemaVersion;
   final Value<String> appVersion;
   final Value<String> createdAt;
+  final Value<int> auditTailSeq;
+  final Value<String> auditTailHash;
   const AppMetaCompanion({
     this.id = const Value.absent(),
     this.schemaVersion = const Value.absent(),
     this.appVersion = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.auditTailSeq = const Value.absent(),
+    this.auditTailHash = const Value.absent(),
   });
   AppMetaCompanion.insert({
     this.id = const Value.absent(),
     required int schemaVersion,
     required String appVersion,
     required String createdAt,
+    this.auditTailSeq = const Value.absent(),
+    this.auditTailHash = const Value.absent(),
   }) : schemaVersion = Value(schemaVersion),
        appVersion = Value(appVersion),
        createdAt = Value(createdAt);
@@ -269,12 +366,16 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
     Expression<int>? schemaVersion,
     Expression<String>? appVersion,
     Expression<String>? createdAt,
+    Expression<int>? auditTailSeq,
+    Expression<String>? auditTailHash,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (schemaVersion != null) 'schema_version': schemaVersion,
       if (appVersion != null) 'app_version': appVersion,
       if (createdAt != null) 'created_at': createdAt,
+      if (auditTailSeq != null) 'audit_tail_seq': auditTailSeq,
+      if (auditTailHash != null) 'audit_tail_hash': auditTailHash,
     });
   }
 
@@ -283,12 +384,16 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
     Value<int>? schemaVersion,
     Value<String>? appVersion,
     Value<String>? createdAt,
+    Value<int>? auditTailSeq,
+    Value<String>? auditTailHash,
   }) {
     return AppMetaCompanion(
       id: id ?? this.id,
       schemaVersion: schemaVersion ?? this.schemaVersion,
       appVersion: appVersion ?? this.appVersion,
       createdAt: createdAt ?? this.createdAt,
+      auditTailSeq: auditTailSeq ?? this.auditTailSeq,
+      auditTailHash: auditTailHash ?? this.auditTailHash,
     );
   }
 
@@ -307,6 +412,12 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
+    if (auditTailSeq.present) {
+      map['audit_tail_seq'] = Variable<int>(auditTailSeq.value);
+    }
+    if (auditTailHash.present) {
+      map['audit_tail_hash'] = Variable<String>(auditTailHash.value);
+    }
     return map;
   }
 
@@ -316,7 +427,9 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaRow> {
           ..write('id: $id, ')
           ..write('schemaVersion: $schemaVersion, ')
           ..write('appVersion: $appVersion, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('auditTailSeq: $auditTailSeq, ')
+          ..write('auditTailHash: $auditTailHash')
           ..write(')'))
         .toString();
   }
@@ -4892,6 +5005,8 @@ typedef $$AppMetaTableCreateCompanionBuilder =
       required int schemaVersion,
       required String appVersion,
       required String createdAt,
+      Value<int> auditTailSeq,
+      Value<String> auditTailHash,
     });
 typedef $$AppMetaTableUpdateCompanionBuilder =
     AppMetaCompanion Function({
@@ -4899,6 +5014,8 @@ typedef $$AppMetaTableUpdateCompanionBuilder =
       Value<int> schemaVersion,
       Value<String> appVersion,
       Value<String> createdAt,
+      Value<int> auditTailSeq,
+      Value<String> auditTailHash,
     });
 
 class $$AppMetaTableFilterComposer
@@ -4927,6 +5044,16 @@ class $$AppMetaTableFilterComposer
 
   ColumnFilters<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get auditTailSeq => $composableBuilder(
+    column: $table.auditTailSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get auditTailHash => $composableBuilder(
+    column: $table.auditTailHash,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4959,6 +5086,16 @@ class $$AppMetaTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get auditTailSeq => $composableBuilder(
+    column: $table.auditTailSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get auditTailHash => $composableBuilder(
+    column: $table.auditTailHash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppMetaTableAnnotationComposer
@@ -4985,6 +5122,16 @@ class $$AppMetaTableAnnotationComposer
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get auditTailSeq => $composableBuilder(
+    column: $table.auditTailSeq,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get auditTailHash => $composableBuilder(
+    column: $table.auditTailHash,
+    builder: (column) => column,
+  );
 }
 
 class $$AppMetaTableTableManager
@@ -5022,11 +5169,15 @@ class $$AppMetaTableTableManager
                 Value<int> schemaVersion = const Value.absent(),
                 Value<String> appVersion = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
+                Value<int> auditTailSeq = const Value.absent(),
+                Value<String> auditTailHash = const Value.absent(),
               }) => AppMetaCompanion(
                 id: id,
                 schemaVersion: schemaVersion,
                 appVersion: appVersion,
                 createdAt: createdAt,
+                auditTailSeq: auditTailSeq,
+                auditTailHash: auditTailHash,
               ),
           createCompanionCallback:
               ({
@@ -5034,11 +5185,15 @@ class $$AppMetaTableTableManager
                 required int schemaVersion,
                 required String appVersion,
                 required String createdAt,
+                Value<int> auditTailSeq = const Value.absent(),
+                Value<String> auditTailHash = const Value.absent(),
               }) => AppMetaCompanion.insert(
                 id: id,
                 schemaVersion: schemaVersion,
                 appVersion: appVersion,
                 createdAt: createdAt,
+                auditTailSeq: auditTailSeq,
+                auditTailHash: auditTailHash,
               ),
           withReferenceMapper: (p0) => p0
               .map(

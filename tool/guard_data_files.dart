@@ -5,11 +5,7 @@ import 'guard_no_network.dart' show GuardViolation, normalizePath;
 
 export 'guard_no_network.dart' show GuardViolation;
 
-const List<String> _spreadsheetExtensions = <String>[
-  '.xlsx',
-  '.xls',
-  '.xlsm',
-];
+const List<String> _spreadsheetExtensions = <String>['.xlsx', '.xls', '.xlsm'];
 
 const List<String> _neverAllowedExtensions = <String>[
   '.db',
@@ -114,10 +110,9 @@ List<String>? _runGitList(List<String> gitArgs) {
     return null;
   }
   final out = result.stdout as String;
-  return LineSplitter.split(out)
-      .map((line) => line.trimRight())
-      .where((line) => line.isNotEmpty)
-      .toList();
+  return LineSplitter.split(
+    out,
+  ).map((line) => line.trimRight()).where((line) => line.isNotEmpty).toList();
 }
 
 List<String> _runIgnoreSelfCheck() {
@@ -160,9 +155,12 @@ void main(List<String> args) {
 
   final candidateSet = <String>{};
   if (stagedOnly) {
-    final staged = _runGitList(
-      <String>['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
-    );
+    final staged = _runGitList(<String>[
+      'diff',
+      '--cached',
+      '--name-only',
+      '--diff-filter=ACMR',
+    ]);
     if (staged == null) {
       exitCode = 1;
       return;
@@ -170,9 +168,11 @@ void main(List<String> args) {
     candidateSet.addAll(staged);
   } else {
     final tracked = _runGitList(<String>['ls-files']);
-    final untracked = _runGitList(
-      <String>['ls-files', '--others', '--exclude-standard'],
-    );
+    final untracked = _runGitList(<String>[
+      'ls-files',
+      '--others',
+      '--exclude-standard',
+    ]);
     if (tracked == null || untracked == null) {
       exitCode = 1;
       return;

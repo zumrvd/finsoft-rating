@@ -20,6 +20,8 @@ enum RosterFailureCode {
   formulaInjectionPrefix,
   duplicateActiveName,
   duplicateAlias,
+  nameCollidesWithAlias,
+  duplicateExternalId,
   employeeNotFound,
   aliasNotFound,
   databaseError,
@@ -28,11 +30,7 @@ enum RosterFailureCode {
 /// Typed failure returned by [RosterRepository] operations.
 final class RosterFailure extends AppFailure {
   /// Creates a [RosterFailure] with a typed [code].
-  const RosterFailure({
-    required this.code,
-    super.detailCode,
-    super.cause,
-  });
+  const RosterFailure({required this.code, super.detailCode, super.cause});
 
   /// Machine-readable roster failure category.
   final RosterFailureCode code;

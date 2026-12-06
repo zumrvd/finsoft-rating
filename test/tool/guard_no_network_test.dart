@@ -13,10 +13,7 @@ void main() {
       expect(violations, hasLength(1));
       expect(violations.single.path, 'lib/data/client.dart');
       expect(violations.single.line, 2);
-      expect(
-        violations.single.message,
-        startsWith('lib/data/client.dart:2: '),
-      );
+      expect(violations.single.message, startsWith('lib/data/client.dart:2: '));
     });
 
     test('flags firebase_* package imports and exports', () {
@@ -105,31 +102,36 @@ void main() {
       expect(violations, isEmpty);
     });
 
-    test('allows url_launcher only under lib/features/rating/ including Windows paths', () {
-      final unixAllowed = scanSource(
-        'lib/features/rating/x.dart',
-        "import 'package:url_launcher/url_launcher.dart';\n",
-      );
-      final windowsAllowed = scanSource(
-        r'lib\features\rating\x.dart',
-        "import 'package:url_launcher/url_launcher.dart';\n",
-      );
-      final disallowed = scanSource(
-        'lib/data/x.dart',
-        "import 'package:url_launcher/url_launcher.dart';\n",
-      );
+    test(
+      'allows url_launcher only under lib/features/rating/ including Windows paths',
+      () {
+        final unixAllowed = scanSource(
+          'lib/features/rating/x.dart',
+          "import 'package:url_launcher/url_launcher.dart';\n",
+        );
+        final windowsAllowed = scanSource(
+          r'lib\features\rating\x.dart',
+          "import 'package:url_launcher/url_launcher.dart';\n",
+        );
+        final disallowed = scanSource(
+          'lib/data/x.dart',
+          "import 'package:url_launcher/url_launcher.dart';\n",
+        );
 
-      expect(unixAllowed, isEmpty);
-      expect(windowsAllowed, isEmpty);
-      expect(disallowed, hasLength(1));
-      expect(disallowed.single.path, 'lib/data/x.dart');
-      expect(disallowed.single.line, 1);
-    });
+        expect(unixAllowed, isEmpty);
+        expect(windowsAllowed, isEmpty);
+        expect(disallowed, hasLength(1));
+        expect(disallowed.single.path, 'lib/data/x.dart');
+        expect(disallowed.single.line, 1);
+      },
+    );
   });
 
   group('scanPubspec', () {
-    test('flags direct forbidden dependencies and ignores dev_dependencies and comments', () {
-      const pubspec = '''
+    test(
+      'flags direct forbidden dependencies and ignores dev_dependencies and comments',
+      () {
+        const pubspec = '''
 name: finsoft_rating
 dependencies:
   flutter:
@@ -146,13 +148,14 @@ dev_dependencies:
   http: 1.2.0
 ''';
 
-      final violations = scanPubspec('pubspec.yaml', pubspec);
+        final violations = scanPubspec('pubspec.yaml', pubspec);
 
-      expect(violations, hasLength(2));
-      expect(violations[0].path, 'pubspec.yaml');
-      expect(violations[0].line, 8);
-      expect(violations[1].line, 9);
-    });
+        expect(violations, hasLength(2));
+        expect(violations[0].path, 'pubspec.yaml');
+        expect(violations[0].line, 8);
+        expect(violations[1].line, 9);
+      },
+    );
 
     test('accepts path dependency rating_core without false positives', () {
       const pubspec = '''

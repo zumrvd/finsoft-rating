@@ -52,15 +52,10 @@ final RegExp _forbiddenIdentifierPattern = RegExp(
   r'\b(HttpClient|HttpServer|WebSocket|Socket|RawSocket|ServerSocket|RawDatagramSocket)\b',
 );
 
-final RegExp _urlLiteralPattern = RegExp(
-  r'https?://',
-  caseSensitive: false,
-);
+final RegExp _urlLiteralPattern = RegExp(r'https?://', caseSensitive: false);
 
 // Requires a non-empty reason token after `guard:allow-url`.
-final RegExp _allowUrlPattern = RegExp(
-  r'guard:allow-url(?::\s*|\s+)\S',
-);
+final RegExp _allowUrlPattern = RegExp(r'guard:allow-url(?::\s*|\s+)\S');
 
 final RegExp _topLevelKeyPattern = RegExp(r'^([a-zA-Z0-9_-]+)\s*:');
 final RegExp _dependencyEntryPattern = RegExp(
@@ -75,11 +70,7 @@ bool _isForbiddenPackage(String packageName) =>
     packageName.startsWith('firebase_');
 
 GuardViolation _violation(String path, int line, String reason) =>
-    GuardViolation(
-      path: path,
-      line: line,
-      message: '$path:$line: $reason',
-    );
+    GuardViolation(path: path, line: line, message: '$path:$line: $reason');
 
 /// Scans Dart source [content] at [relativePath] for network imports,
 /// restricted `url_launcher` usage, raw socket/HTTP identifiers, and URL literals.

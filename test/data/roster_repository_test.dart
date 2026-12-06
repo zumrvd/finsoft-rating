@@ -23,11 +23,8 @@ final class _FakeClock implements Clock {
 void main() {
   const actor = Actor(id: 'op-1', role: 'operator');
 
-  ({
-    AppDatabase db,
-    AuditLogService audit,
-    DriftRosterRepository repo,
-  }) buildFixture() {
+  ({AppDatabase db, AuditLogService audit, DriftRosterRepository repo})
+  buildFixture() {
     final clock = _FakeClock(DateTime.utc(2026, 12, 6, 9, 0));
     var idSeq = 0;
     final db = AppDatabase.inMemory(nowUtc: clock.nowUtc);
@@ -46,134 +43,153 @@ void main() {
   }
 
   group('DriftRosterRepository employee lifecycle & audit', () {
-    test('create, list, update, deactivate, reactivate + valid audit chain',
-        () async {
-      final f = buildFixture();
-      addTearDown(f.db.close);
+    test(
+      'create, list, update, deactivate, reactivate + valid audit chain',
+      () async {
+        final f = buildFixture();
+        addTearDown(f.db.close);
 
-      final created = await f.repo.createEmployee(
-        fullName: '  Aysel   Məmmədova  ',
-        externalId: ' FS-101 ',
-        actor: actor,
-      );
-      expect(created, isA<Ok<Employee, AppFailure>>());
-      final emp = (created as Ok<Employee, AppFailure>).value;
-      expect(emp.fullName, 'Aysel Məmmədova');
-      expect(emp.externalId, 'FS-101');
-      expect(emp.isActive, isTrue);
+        final created = await f.repo.createEmployee(
+          fullName: '  Aysel   Məmmədova  ',
+          externalId: ' FS-101 ',
+          actor: actor,
+        );
+        expect(created, isA<Ok<Employee, AppFailure>>());
+        final emp = (created as Ok<Employee, AppFailure>).value;
+        expect(emp.fullName, 'Aysel Məmmədova');
+        expect(emp.externalId, 'FS-101');
+        expect(emp.isActive, isTrue);
 
-      final updated = await f.repo.updateEmployee(
-        employeeId: emp.id,
-        fullName: 'Aysel Həsənova',
-        externalId: null,
-        actor: actor,
-      );
-      expect(updated, isA<Ok<Employee, AppFailure>>());
-      final updatedEmp = (updated as Ok<Employee, AppFailure>).value;
-      expect(updatedEmp.fullName, 'Aysel Həsənova');
-      expect(updatedEmp.externalId, isNull);
+        final updated = await f.repo.updateEmployee(
+          employeeId: emp.id,
+          fullName: 'Aysel Həsənova',
+          externalId: null,
+          actor: actor,
+        );
+        expect(updated, isA<Ok<Employee, AppFailure>>());
+        final updatedEmp = (updated as Ok<Employee, AppFailure>).value;
+        expect(updatedEmp.fullName, 'Aysel Həsənova');
+        expect(updatedEmp.externalId, isNull);
 
-      final deactivated = await f.repo.setEmployeeActive(
-        employeeId: emp.id,
-        isActive: false,
-        actor: actor,
-      );
-      expect((deactivated as Ok<Employee, AppFailure>).value.isActive, isFalse);
+        final deactivated = await f.repo.setEmployeeActive(
+          employeeId: emp.id,
+          isActive: false,
+          actor: actor,
+        );
+        expect(
+          (deactivated as Ok<Employee, AppFailure>).value.isActive,
+          isFalse,
+        );
 
-      final activeOnly = await f.repo.listEmployees(includeInactive: false);
-      expect((activeOnly as Ok<List<Employee>, AppFailure>).value, isEmpty);
+        final activeOnly = await f.repo.listEmployees(includeInactive: false);
+        expect((activeOnly as Ok<List<Employee>, AppFailure>).value, isEmpty);
 
-      final all = await f.repo.listEmployees(includeInactive: true);
-      expect((all as Ok<List<Employee>, AppFailure>).value.length, 1);
+        final all = await f.repo.listEmployees(includeInactive: true);
+        expect((all as Ok<List<Employee>, AppFailure>).value.length, 1);
 
-      final reactivated = await f.repo.setEmployeeActive(
-        employeeId: emp.id,
-        isActive: true,
-        actor: actor,
-      );
-      expect((reactivated as Ok<Employee, AppFailure>).value.isActive, isTrue);
+        final reactivated = await f.repo.setEmployeeActive(
+          employeeId: emp.id,
+          isActive: true,
+          actor: actor,
+        );
+        expect(
+          (reactivated as Ok<Employee, AppFailure>).value.isActive,
+          isTrue,
+        );
 
-      final chain = await f.audit.verifyChain();
-      expect(chain.isValid, isTrue);
-      expect(chain.totalEntries, 4);
+        final chain = await f.audit.verifyChain();
+        expect(chain.isValid, isTrue);
+        expect(chain.totalEntries, 4);
 
-      final auditRows = await f.db.select(f.db.auditLog).get();
-      expect(
-        auditRows.map((r) => r.actionCode).toList(),
-        [
+        final auditRows = await f.db.select(f.db.auditLog).get();
+        expect(auditRows.map((r) => r.actionCode).toList(), [
           'employee_created',
           'employee_updated',
           'employee_deactivated',
           'employee_reactivated',
-        ],
-      );
-      for (final row in auditRows) {
-        expect(row.metadataJson, isNot(contains('Aysel')));
-        expect(row.metadataJson, isNot(contains('Məmmədova')));
-        expect(row.metadataJson, isNot(contains('Həsənova')));
-      }
-    });
+        ]);
+        for (final row in auditRows) {
+          expect(row.metadataJson, isNot(contains('Aysel')));
+          expect(row.metadataJson, isNot(contains('Məmmədova')));
+          expect(row.metadataJson, isNot(contains('Həsənova')));
+        }
+      },
+    );
   });
 
   group('DriftRosterRepository validation & formula injection guard', () {
-    test('rejects formula prefixes without modifying DB or audit log',
-        () async {
-      final f = buildFixture();
-      addTearDown(f.db.close);
+    test(
+      'rejects formula prefixes without modifying DB or audit log',
+      () async {
+        final f = buildFixture();
+        addTearDown(f.db.close);
 
-      const hostileInputs = [
-        '=SUM(A1)',
-        '+cmd',
-        '-10',
-        '@evil',
-        ' =SUM(A1)',
-        '\u0000=CMD()',
-      ];
+        const hostileInputs = [
+          '=SUM(A1)',
+          '+cmd',
+          '-10',
+          '@evil',
+          ' =SUM(A1)',
+          '\u0000=CMD()',
+        ];
 
-      for (final input in hostileInputs) {
-        final res = await f.repo.createEmployee(fullName: input, actor: actor);
-        expect(res, isA<Err<Employee, AppFailure>>(), reason: 'input: $input');
-        final err = (res as Err<Employee, AppFailure>).error as RosterFailure;
-        expect(err.code, RosterFailureCode.formulaInjectionPrefix);
-      }
+        for (final input in hostileInputs) {
+          final res = await f.repo.createEmployee(
+            fullName: input,
+            actor: actor,
+          );
+          expect(
+            res,
+            isA<Err<Employee, AppFailure>>(),
+            reason: 'input: $input',
+          );
+          final err = (res as Err<Employee, AppFailure>).error as RosterFailure;
+          expect(err.code, RosterFailureCode.formulaInjectionPrefix);
+        }
 
-      // Also check alias rejection
-      final okEmp = await f.repo.createEmployee(
-        fullName: 'Nigar Əliyeva',
-        actor: actor,
-      );
-      final empId = (okEmp as Ok<Employee, AppFailure>).value.id;
+        // Also check alias rejection
+        final okEmp = await f.repo.createEmployee(
+          fullName: 'Nigar Əliyeva',
+          actor: actor,
+        );
+        final empId = (okEmp as Ok<Employee, AppFailure>).value.id;
 
-      final badAlias = await f.repo.addAlias(
-        employeeId: empId,
-        aliasName: ' =1+1',
-        actor: actor,
-      );
-      expect(badAlias, isA<Err<EmployeeAlias, AppFailure>>());
-      expect(
-        ((badAlias as Err<EmployeeAlias, AppFailure>).error as RosterFailure)
-            .code,
-        RosterFailureCode.formulaInjectionPrefix,
-      );
+        final badAlias = await f.repo.addAlias(
+          employeeId: empId,
+          aliasName: ' =1+1',
+          actor: actor,
+        );
+        expect(badAlias, isA<Err<EmployeeAlias, AppFailure>>());
+        expect(
+          ((badAlias as Err<EmployeeAlias, AppFailure>).error as RosterFailure)
+              .code,
+          RosterFailureCode.formulaInjectionPrefix,
+        );
 
-      final chain = await f.audit.verifyChain();
-      expect(chain.totalEntries, 1);
-      expect(chain.isValid, isTrue);
-    });
+        final chain = await f.audit.verifyChain();
+        expect(chain.totalEntries, 1);
+        expect(chain.isValid, isTrue);
+      },
+    );
 
     test('rejects empty and oversized names', () async {
       final f = buildFixture();
       addTearDown(f.db.close);
 
-      final emptyRes = await f.repo.createEmployee(fullName: '   ', actor: actor);
+      final emptyRes = await f.repo.createEmployee(
+        fullName: '   ',
+        actor: actor,
+      );
       expect(
         ((emptyRes as Err<Employee, AppFailure>).error as RosterFailure).code,
         RosterFailureCode.emptyName,
       );
 
       final longName = 'A' * (maxEmployeeNameLength + 1);
-      final longRes =
-          await f.repo.createEmployee(fullName: longName, actor: actor);
+      final longRes = await f.repo.createEmployee(
+        fullName: longName,
+        actor: actor,
+      );
       expect(
         ((longRes as Err<Employee, AppFailure>).error as RosterFailure).code,
         RosterFailureCode.nameTooLong,
@@ -188,12 +204,16 @@ void main() {
         final f = buildFixture();
         addTearDown(f.db.close);
 
-        final first =
-            await f.repo.createEmployee(fullName: 'İlkin', actor: actor);
+        final first = await f.repo.createEmployee(
+          fullName: 'İlkin',
+          actor: actor,
+        );
         final firstEmp = (first as Ok<Employee, AppFailure>).value;
 
-        final dup =
-            await f.repo.createEmployee(fullName: 'ILKIN', actor: actor);
+        final dup = await f.repo.createEmployee(
+          fullName: 'ILKIN',
+          actor: actor,
+        );
         expect(dup, isA<Err<Employee, AppFailure>>());
         expect(
           ((dup as Err<Employee, AppFailure>).error as RosterFailure).code,
@@ -206,8 +226,10 @@ void main() {
           isActive: false,
           actor: actor,
         );
-        final replacement =
-            await f.repo.createEmployee(fullName: 'ILKIN', actor: actor);
+        final replacement = await f.repo.createEmployee(
+          fullName: 'ILKIN',
+          actor: actor,
+        );
         expect(replacement, isA<Ok<Employee, AppFailure>>());
 
         // Reactivating the old one must fail while replacement is active.
@@ -291,20 +313,22 @@ void main() {
             ),
           ],
         );
-        final ranking = buildRanking(
-          day,
-          snapshot,
-          RatingSettings(),
-        );
+        final ranking = buildRanking(day, snapshot, RatingSettings());
         expect(ranking.canExport, isTrue);
         expect(ranking.rankedRows.single.employeeId, emp.id);
         expect(ranking.rankedRows.single.total, Money.fromMinorUnits(50000));
 
         // Remove alias and verify list + audit chain.
-        final removed = await f.repo.removeAlias(aliasId: alias.id, actor: actor);
+        final removed = await f.repo.removeAlias(
+          aliasId: alias.id,
+          actor: actor,
+        );
         expect(removed, isA<Ok<void, AppFailure>>());
         final aliasesAfter = await f.repo.listAliases(employeeId: emp.id);
-        expect((aliasesAfter as Ok<List<EmployeeAlias>, AppFailure>).value, isEmpty);
+        expect(
+          (aliasesAfter as Ok<List<EmployeeAlias>, AppFailure>).value,
+          isEmpty,
+        );
 
         final chain = await f.audit.verifyChain();
         expect(chain.isValid, isTrue);

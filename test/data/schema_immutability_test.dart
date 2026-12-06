@@ -8,7 +8,9 @@ void main() {
   const nowIso = '2026-12-05T10:00:00.000Z';
 
   Future<void> seedEmployeeAndProfile(AppDatabase db) async {
-    await db.into(db.employees).insert(
+    await db
+        .into(db.employees)
+        .insert(
           EmployeesCompanion.insert(
             id: 'emp-1',
             fullName: 'Aysel Mammadova',
@@ -18,7 +20,9 @@ void main() {
             updatedAt: nowIso,
           ),
         );
-    await db.into(db.parserProfiles).insert(
+    await db
+        .into(db.parserProfiles)
+        .insert(
           ParserProfilesCompanion.insert(
             id: 'prof-1',
             versionNo: 1,
@@ -31,65 +35,73 @@ void main() {
   }
 
   group('Schema CHECK constraints & partial unique index', () {
-    test('rejects invalid status, negative rows_read, and invalid is_active',
-        () async {
-      final db = AppDatabase.inMemory();
-      addTearDown(db.close);
-      await seedEmployeeAndProfile(db);
+    test(
+      'rejects invalid status, negative rows_read, and invalid is_active',
+      () async {
+        final db = AppDatabase.inMemory();
+        addTearDown(db.close);
+        await seedEmployeeAndProfile(db);
 
-      // Invalid is_active on employees
-      await expectLater(
-        db.into(db.employees).insert(
-              EmployeesCompanion.insert(
-                id: 'emp-bad',
-                fullName: 'Test User',
-                nameKey: 'test user',
-                isActive: 2,
-                createdAt: nowIso,
-                updatedAt: nowIso,
+        // Invalid is_active on employees
+        await expectLater(
+          db
+              .into(db.employees)
+              .insert(
+                EmployeesCompanion.insert(
+                  id: 'emp-bad',
+                  fullName: 'Test User',
+                  nameKey: 'test user',
+                  isActive: 2,
+                  createdAt: nowIso,
+                  updatedAt: nowIso,
+                ),
               ),
-            ),
-        throwsA(isA<SqliteException>()),
-      );
+          throwsA(isA<SqliteException>()),
+        );
 
-      // Invalid status on runs
-      await expectLater(
-        db.into(db.runs).insert(
-              RunsCompanion.insert(
-                id: 'run-bad-status',
-                runDate: '2026-12-05',
-                versionNo: 1,
-                status: 'archived',
-                sourceSha256: 'a' * 64,
-                parserProfileId: 'prof-1',
-                grandTotalMinor: 0,
-                rowsRead: 0,
-                rowsApproved: 0,
-                createdAt: nowIso,
+        // Invalid status on runs
+        await expectLater(
+          db
+              .into(db.runs)
+              .insert(
+                RunsCompanion.insert(
+                  id: 'run-bad-status',
+                  runDate: '2026-12-05',
+                  versionNo: 1,
+                  status: 'archived',
+                  sourceSha256: 'a' * 64,
+                  parserProfileId: 'prof-1',
+                  grandTotalMinor: 0,
+                  rowsRead: 0,
+                  rowsApproved: 0,
+                  createdAt: nowIso,
+                ),
               ),
-            ),
-        throwsA(isA<SqliteException>()),
-      );
+          throwsA(isA<SqliteException>()),
+        );
 
-      // Negative rows_read on runs
-      await expectLater(
-        db.into(db.runs).insert(
-              RunsCompanion.insert(
-                id: 'run-neg-rows',
-                runDate: '2026-12-05',
-                versionNo: 1,
-                status: 'draft',
-                sourceSha256: 'a' * 64,
-                parserProfileId: 'prof-1',
-                grandTotalMinor: 0,
-                rowsRead: -1,
-                rowsApproved: 0,
-                createdAt: nowIso,
+        // Negative rows_read on runs
+        await expectLater(
+          db
+              .into(db.runs)
+              .insert(
+                RunsCompanion.insert(
+                  id: 'run-neg-rows',
+                  runDate: '2026-12-05',
+                  versionNo: 1,
+                  status: 'draft',
+                  sourceSha256: 'a' * 64,
+                  parserProfileId: 'prof-1',
+                  grandTotalMinor: 0,
+                  rowsRead: -1,
+                  rowsApproved: 0,
+                  createdAt: nowIso,
+                ),
               ),
-            ),
-        throwsA(isA<SqliteException>()),
-      );
-    });
+          throwsA(isA<SqliteException>()),
+        );
+      },
+    );
 
     test(
       'partial unique index blocks duplicate active name_key but allows inactive',
@@ -100,7 +112,9 @@ void main() {
 
         // Duplicate active name_key must fail.
         await expectLater(
-          db.into(db.employees).insert(
+          db
+              .into(db.employees)
+              .insert(
                 EmployeesCompanion.insert(
                   id: 'emp-2',
                   fullName: 'Aysel Mammadova',
@@ -114,7 +128,9 @@ void main() {
         );
 
         // Same name_key with is_active = 0 must succeed.
-        await db.into(db.employees).insert(
+        await db
+            .into(db.employees)
+            .insert(
               EmployeesCompanion.insert(
                 id: 'emp-3',
                 fullName: 'Aysel Mammadova',
@@ -138,7 +154,9 @@ void main() {
         addTearDown(db.close);
         await seedEmployeeAndProfile(db);
 
-        await db.into(db.runs).insert(
+        await db
+            .into(db.runs)
+            .insert(
               RunsCompanion.insert(
                 id: 'run-1',
                 runDate: '2026-12-05',
@@ -153,7 +171,9 @@ void main() {
               ),
             );
 
-        await db.into(db.runRows).insert(
+        await db
+            .into(db.runRows)
+            .insert(
               RunRowsCompanion.insert(
                 id: 'rr-1',
                 runId: 'run-1',
@@ -207,7 +227,9 @@ void main() {
 
         // INSERT into run_rows for final run must abort.
         await expectLater(
-          db.into(db.runRows).insert(
+          db
+              .into(db.runRows)
+              .insert(
                 RunRowsCompanion.insert(
                   id: 'rr-2',
                   runId: 'run-1',

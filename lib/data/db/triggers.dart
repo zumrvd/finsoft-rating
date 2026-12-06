@@ -15,12 +15,46 @@ final class DbTriggers {
     'trg_run_rows_final_no_insert',
     'trg_run_rows_final_no_update',
     'trg_run_rows_final_no_delete',
+    'trg_run_issues_final_no_insert',
+    'trg_run_issues_final_no_update',
+    'trg_run_issues_final_no_delete',
   ];
 
-  static const List<String> _ddlStatements = [
+  /// SQL condition: the run [runIdRef] is final or quarantined (locked).
+  static String _isLocked(String runIdRef) =>
+      "(SELECT status FROM runs WHERE id = $runIdRef) IN ('final', 'quarantined')";
+
+  /// Insert/update/delete guards for a child table of `runs`.
+  static List<String> _lockedChildTriggers(String table, String noun) => [
+    'CREATE TRIGGER trg_${table}_final_no_insert '
+        'BEFORE INSERT ON $table '
+        'WHEN ${_isLocked('NEW.run_id')} '
+        'BEGIN '
+        "  SELECT RAISE(ABORT, 'cannot add $noun to finalized run'); "
+        'END;',
+    'CREATE TRIGGER trg_${table}_final_no_update '
+        'BEFORE UPDATE ON $table '
+        'WHEN ${_isLocked('OLD.run_id')} OR ${_isLocked('NEW.run_id')} '
+        'BEGIN '
+        "  SELECT RAISE(ABORT, 'cannot modify $noun of finalized run'); "
+        'END;',
+    'CREATE TRIGGER trg_${table}_final_no_delete '
+        'BEFORE DELETE ON $table '
+        'WHEN ${_isLocked('OLD.run_id')} '
+        'BEGIN '
+        "  SELECT RAISE(ABORT, 'cannot delete $noun of finalized run'); "
+        'END;',
+  ];
+
+  static final List<String> _ddlStatements = [
     // Partial unique index: at most one active employee may share a name_key.
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_name_key '
         'ON employees(name_key) WHERE is_active = 1;',
+    // Partial unique index: an external ID belongs to at most one active
+    // employee.
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_external_id '
+        'ON employees(external_id) '
+        'WHERE is_active = 1 AND external_id IS NOT NULL;',
     // Audit log is strictly append-only.
     'CREATE TRIGGER trg_audit_log_no_update '
         'BEFORE UPDATE ON audit_log '
@@ -45,50 +79,102 @@ final class DbTriggers {
         'BEGIN '
         "  SELECT RAISE(ABORT, 'finalized run is immutable'); "
         'END;',
-    // Rows of a finalized run cannot be inserted, modified, or deleted.
-    'CREATE TRIGGER trg_run_rows_final_no_insert '
-        'BEFORE INSERT ON run_rows '
-        "WHEN (SELECT status FROM runs WHERE id = NEW.run_id) = 'final' "
-        'BEGIN '
-        "  SELECT RAISE(ABORT, 'cannot add rows to finalized run'); "
-        'END;',
-    'CREATE TRIGGER trg_run_rows_final_no_update '
-        'BEFORE UPDATE ON run_rows '
-        "WHEN (SELECT status FROM runs WHERE id = OLD.run_id) = 'final' "
-        'BEGIN '
-        "  SELECT RAISE(ABORT, 'cannot modify rows of finalized run'); "
-        'END;',
-    'CREATE TRIGGER trg_run_rows_final_no_delete '
-        'BEFORE DELETE ON run_rows '
-        "WHEN (SELECT status FROM runs WHERE id = OLD.run_id) = 'final' "
-        'BEGIN '
-        "  SELECT RAISE(ABORT, 'cannot delete rows of finalized run'); "
-        'END;',
+    // Rows of a finalized or quarantined run cannot be inserted, modified,
+    // deleted, or moved in or out (both OLD and NEW run are checked).
+    ..._lockedChildTriggers('run_rows', 'rows'),
+    // Issues of a finalized or quarantined run follow the same rule.
+    ..._lockedChildTriggers('run_issues', 'issues'),
   ];
 
-  /// Creates the partial unique index and all immutability triggers.
+  /// Name of the partial unique index on active employee name keys.
+  static const String activeNameKeyIndex = 'idx_employees_active_name_key';
+
+  /// Name of the partial unique index on active employee external IDs.
+  static const String activeExternalIdIndex =
+      'idx_employees_active_external_id';
+
+  /// Normalizes SQL for content comparison: collapses whitespace, trims, drops
+  /// a trailing `;` and `IF NOT EXISTS` (SQLite strips both when it stores
+  /// DDL in `sqlite_master`).
+  static String normalizeSql(String sql) {
+    var out = sql.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (out.endsWith(';')) {
+      out = out.substring(0, out.length - 1).trim();
+    }
+    return out.replaceFirst('IF NOT EXISTS ', '');
+  }
+
+  /// Expected DDL keyed by object name, parsed from [_ddlStatements].
+  static Map<String, String> _expectedByName(String type) {
+    final pattern = RegExp(
+      type == 'trigger'
+          ? r'^CREATE TRIGGER (\w+)'
+          : r'^CREATE (?:UNIQUE )?INDEX (?:IF NOT EXISTS )?(\w+)',
+    );
+    final result = <String, String>{};
+    for (final ddl in _ddlStatements) {
+      final match = pattern.firstMatch(ddl);
+      if (match != null) {
+        result[match.group(1)!] = normalizeSql(ddl);
+      }
+    }
+    return result;
+  }
+
+  /// Creates the partial unique indexes and all immutability triggers.
   static Future<void> install(GeneratedDatabase db) async {
     for (final ddl in _ddlStatements) {
       await db.customStatement(ddl);
     }
   }
 
-  /// Verifies that all required immutability triggers exist in `sqlite_master`.
+  /// Verifies every required trigger and both partial unique indexes exist in
+  /// `sqlite_master` with exactly the expected SQL (whitespace-insensitive),
+  /// so a renamed-but-gutted trigger fails closed.
   static Future<void> verifyInstalled(GeneratedDatabase db) async {
     final rows = await db
         .customSelect(
-          "SELECT name FROM sqlite_master WHERE type = 'trigger';",
+          "SELECT type, name, sql FROM sqlite_master "
+          "WHERE type IN ('trigger', 'index') AND sql IS NOT NULL;",
         )
         .get();
-    final installed = rows.map((row) => row.read<String>('name')).toSet();
+    final installed = <String, String>{
+      for (final row in rows)
+        '${row.read<String>('type')}:${row.read<String>('name')}': normalizeSql(
+          row.read<String>('sql'),
+        ),
+    };
+
+    final expectedTriggers = _expectedByName('trigger');
     for (final name in requiredTriggerNames) {
-      if (!installed.contains(name)) {
-        throw DbFailure(
-          code: DbFailureCode.openFailed,
-          operation: 'verify_triggers',
-          detailCode: 'missing_trigger_$name',
-        );
-      }
+      _checkObject(installed, 'trigger', name, expectedTriggers[name]!);
+    }
+    final expectedIndexes = _expectedByName('index');
+    for (final name in [activeNameKeyIndex, activeExternalIdIndex]) {
+      _checkObject(installed, 'index', name, expectedIndexes[name]!);
+    }
+  }
+
+  static void _checkObject(
+    Map<String, String> installed,
+    String type,
+    String name,
+    String expectedSql,
+  ) {
+    final actual = installed['$type:$name'];
+    if (actual == null) {
+      throw DbFailure(
+        code: DbFailureCode.openFailed,
+        operation: 'verify_triggers',
+        detailCode: 'missing_${type}_$name',
+      );
+    }
+    if (actual != expectedSql) {
+      throw DbFailure(
+        code: DbFailureCode.openFailed,
+        operation: 'verify_triggers',
+        detailCode: 'altered_${type}_$name',
+      );
     }
   }
 }
