@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:rating_core/rating_core.dart';
 
 import 'db_failure.dart';
+import 'db_integrity_checker.dart';
 import 'db_pragmas.dart';
 import 'schema_tables.dart';
 import 'triggers.dart';
@@ -70,8 +72,11 @@ class AppDatabase extends _$AppDatabase {
 
   static DateTime _defaultNowUtc() => DateTime.now().toUtc();
 
+  /// Schema version this build writes and accepts (`PRAGMA user_version`).
+  static const int currentSchemaVersion = 1;
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +103,11 @@ class AppDatabase extends _$AppDatabase {
       // Future schema migrations (v2+) will be dispatched here.
     },
     beforeOpen: (details) async {
+      // Startup integrity check first: a corrupt file must never be used.
+      final integrity = await DbIntegrityChecker.checkDatabase(this);
+      if (integrity case Err(:final error)) {
+        throw error;
+      }
       await DbPragmas.applyAndVerify(this, isInMemory: isInMemory);
       await DbTriggers.verifyInstalled(this);
     },

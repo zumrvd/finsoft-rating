@@ -121,6 +121,18 @@ Format per entry: ID, date, decision, reason, status.
     - Audit codes: `run_draft_saved`, `run_finalized`, `run_quarantined`, `parser_profile_version_saved`, `settings_updated` — IDs, hashes, counts, dates, version numbers and reason codes only.
     - *Follow-up (owner approved, 2026-12-06):* the table-level `UNIQUE(run_date, version_no)` is replaced by the partial unique index `idx_runs_date_version_live ... WHERE status <> 'quarantined'` (verified on open). A crash-quarantined run keeps its row and evidence, but frees its version number, so the same day can be redone as `v1` (S25 recovery). Live runs (draft or final) still cannot share a date and version. Schema v1 changed in place (pre-release).
   - *Status:* Confirmed.
+- **D-031** (2026-12-06) Backups use SQLite `VACUUM INTO` / Backup API with mandatory post-write `PRAGMA integrity_check`, atomic staging, 30 daily + monthly retention, optional secondary backup directory, and pre-restore safety copy.
+  - *Reason:* A backup is only worth something if it is consistent, verified, and restorable without risking the live data.
+  - *Implementation note (S16):*
+    - `SqliteBackupService` (`lib/data/backup/`) uses `VACUUM INTO` (no new dependency; it snapshots the live WAL database transactionally and keeps `user_version` and triggers). File name `finsoft_rating_YYYYMMDD_HHMMSS_mmm.db` in **UTC**; the snapshot is written as `<name>.tmp`, verified, then renamed. An existing name is never overwritten.
+    - Verification (`verifyBackupFile`, used for new backups, secondary copies' integrity, listing and restore) never changes the file: read-only `PRAGMA integrity_check`, `user_version == AppDatabase.currentSchemaVersion`, then a scratch copy in the system temp folder opened as a full `AppDatabase` (pragmas, triggers and indexes by content) with `AuditLogService.verifyChain()` (including the tail anchor) and a readable `app_meta`.
+    - Secondary copy: `.tmp`, SHA-256 must equal the primary, integrity check, rename. If it fails the primary stays, `backup_created` and `backup_failed` are both logged, and `secondaryCopyFailed` is returned.
+    - Retention (`selectForPruning`, applied to the primary and the secondary folder): keep the newest backup of each of the 30 most recent backup days, the first backup of every month (kept forever), and always the newest backup; files that are not backup names are never touched. A file that cannot be deleted is counted (`prune_failed_count`) and does not fail the backup.
+    - Restore: verify the backup first (the live database is not even closed if it fails), close the live handle, keep `<live>.pre_restore_<stamp>.db` (never auto-deleted), copy to `<live>.restore.tmp`, delete stale `-wal`/`-shm`/`-journal`, rename over the live file, reopen as `AppDatabase` and verify the chain, then append `backup_restored`. Any failure puts the safety copy back and returns `restoreFailed`. `restoreBackup` also takes an `Actor` for that audit entry.
+    - A failed backup returns a typed `BackupFailure`, writes `backup_failed` (reason code, failure code, detail code), and never touches runs. Audit entries hold file basenames, hashes, sizes, counts and codes only, never folder paths.
+    - Startup: `AppDatabase.beforeOpen` now runs `DbIntegrityChecker.checkDatabase` (`PRAGMA integrity_check`) before anything else and refuses a corrupt file with `DbFailure(corruptDatabase)`.
+    - `test/data/migration_test.dart` holds `schemaTablesByVersion` (v1 today); a future v2 adds its entry and a v1 → v2 upgrade test. A file with a newer `user_version` is refused (`migrationFailed`).
+  - *Status:* Confirmed.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 

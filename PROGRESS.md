@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S16
+Current step: S17 (M2 Gate ready for review)
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -24,7 +24,7 @@ Current step: S16
 - [x] S14A Core correctness fixes from the PM audit (status keys, unknown status, mapping reason, ambiguous names, selected-date, row index, negative totals, file total scope) + M1 re-gate
 - [x] S14B DB hardening (trigger bypass, run_issues immutability, trigger content check, audit tail anchor, roster collisions), SQLCipher removal (A-002), CI gate
 - [x] S15 Run, rows, issues and profile repositories
-- [ ] S16 Backup service and startup integrity check
+- [x] S16 Backup service and startup integrity check
 
 ## M3 Excel
 - [ ] S17 Fixture generator (mock and hostile files)
