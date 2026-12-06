@@ -10,7 +10,8 @@ const int minSqliteMinor = 37;
 final class DbPragmas {
   const DbPragmas._();
 
-  /// Applies `foreign_keys = ON`, `synchronous = FULL`, and `journal_mode = WAL`
+  /// Applies `foreign_keys = ON`, `recursive_triggers = ON`, `synchronous = FULL`,
+  /// and `journal_mode = WAL`
   /// (for file-backed databases), then verifies each setting and SQLite version.
   static Future<void> applyAndVerify(
     GeneratedDatabase db, {
@@ -26,6 +27,18 @@ final class DbPragmas {
         code: DbFailureCode.openFailed,
         operation: 'pragma_foreign_keys',
         detailCode: 'foreign_keys_not_enabled',
+      );
+    }
+
+    // REPLACE deletes the conflicting row; only with recursive_triggers ON
+    // does that implicit delete fire the BEFORE DELETE immutability guards.
+    await db.customStatement('PRAGMA recursive_triggers = ON;');
+    final recRows = await db.customSelect('PRAGMA recursive_triggers;').get();
+    if (_singleIntPragma(recRows, 'recursive_triggers') != 1) {
+      throw const DbFailure(
+        code: DbFailureCode.openFailed,
+        operation: 'pragma_recursive_triggers',
+        detailCode: 'recursive_triggers_not_enabled',
       );
     }
 

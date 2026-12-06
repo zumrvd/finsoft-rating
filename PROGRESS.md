@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S16A (M2 Gate passed PM audit; S16A fixes first)
+Current step: S17
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -27,7 +27,7 @@ Current step: S16A (M2 Gate passed PM audit; S16A fixes first)
 - [x] S16 Backup service and startup integrity check
 
 ## M3 Excel
-- [ ] S16A M2 audit fixes (recursive_triggers, finalize decision check, backup/restore hardening, inactive externalId, telemetry guard A-013)
+- [x] S16A M2 audit fixes (recursive_triggers, finalize decision check, backup/restore hardening, inactive externalId, telemetry guard A-013)
 - [ ] S17 Fixture generator (mock and hostile files)
 - [ ] S18 File gates, copy-first, SHA-256
 - [ ] S19 Parser profile and reader

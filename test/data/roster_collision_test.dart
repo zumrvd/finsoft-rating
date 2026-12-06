@@ -335,7 +335,9 @@ void main() {
       expect(result, failsWith(RosterFailureCode.duplicateExternalId));
     });
 
-    test('inactive holder does not block; reactivation then does', () async {
+    // S16A G7: core matches external IDs across inactive employees too, so
+    // an inactive holder keeps its ID (was: active-only uniqueness).
+    test('an inactive holder still blocks its externalId (S16A G7)', () async {
       final f = buildFixture();
       addTearDown(f.db.close);
       final a = await create(f.repo, 'Test İşçi Bir', externalId: 'M-001');
@@ -344,34 +346,65 @@ void main() {
         isActive: false,
         actor: actor,
       );
-      await create(f.repo, 'Test İşçi İki', externalId: 'M-001');
 
-      final result = await f.repo.setEmployeeActive(
-        employeeId: a.id,
-        isActive: true,
+      final created = await f.repo.createEmployee(
+        fullName: 'Test İşçi İki',
+        externalId: 'M-001',
         actor: actor,
       );
+      expect(created, failsWith(RosterFailureCode.duplicateExternalId));
 
-      expect(result, failsWith(RosterFailureCode.duplicateExternalId));
+      final b = await create(f.repo, 'Test İşçi İki', externalId: 'M-002');
+      await f.repo.setEmployeeActive(
+        employeeId: b.id,
+        isActive: false,
+        actor: actor,
+      );
+      final updated = await f.repo.updateEmployee(
+        employeeId: b.id,
+        fullName: 'Test İşçi İki',
+        externalId: 'M-001',
+        actor: actor,
+      );
+      expect(updated, failsWith(RosterFailureCode.duplicateExternalId));
     });
 
-    test(
-      'partial unique index blocks a raw duplicate active externalId',
-      () async {
-        final f = buildFixture();
-        addTearDown(f.db.close);
-        await create(f.repo, 'Test İşçi Bir', externalId: 'M-001');
+    test('unique index blocks a raw inactive + active externalId pair '
+        '(S16A G7)', () async {
+      final f = buildFixture();
+      addTearDown(f.db.close);
+      await f.db.customStatement(
+        "INSERT INTO employees (id, full_name, name_key, external_id, "
+        "is_active, created_at, updated_at) VALUES ('raw-0', 'Test İşçi "
+        "Bir', 'test işçi bir', 'M-001', 0, '2026-12-06T09:00:00.000Z', "
+        "'2026-12-06T09:00:00.000Z');",
+      );
 
-        await expectLater(
-          f.db.customStatement(
-            "INSERT INTO employees (id, full_name, name_key, external_id, "
-            "is_active, created_at, updated_at) VALUES ('raw-1', 'Test İşçi "
-            "İki', 'test işçi iki', 'M-001', 1, '2026-12-06T09:00:00.000Z', "
-            "'2026-12-06T09:00:00.000Z');",
-          ),
-          throwsA(isA<SqliteException>()),
-        );
-      },
-    );
+      await expectLater(
+        f.db.customStatement(
+          "INSERT INTO employees (id, full_name, name_key, external_id, "
+          "is_active, created_at, updated_at) VALUES ('raw-1', 'Test İşçi "
+          "İki', 'test işçi iki', 'M-001', 1, '2026-12-06T09:00:00.000Z', "
+          "'2026-12-06T09:00:00.000Z');",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+    });
+
+    test('unique index blocks a raw duplicate active externalId', () async {
+      final f = buildFixture();
+      addTearDown(f.db.close);
+      await create(f.repo, 'Test İşçi Bir', externalId: 'M-001');
+
+      await expectLater(
+        f.db.customStatement(
+          "INSERT INTO employees (id, full_name, name_key, external_id, "
+          "is_active, created_at, updated_at) VALUES ('raw-1', 'Test İşçi "
+          "İki', 'test işçi iki', 'M-001', 1, '2026-12-06T09:00:00.000Z', "
+          "'2026-12-06T09:00:00.000Z');",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+    });
   });
 }

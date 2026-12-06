@@ -22,6 +22,11 @@ enum BackupFailureCode {
   /// The restored database failed verification; the pre-restore safety copy
   /// was put back.
   restoreFailed,
+
+  /// Restore failed and putting the safety copy back failed too. The live
+  /// file may be unusable; the safety copy (named in `detailCode`) is kept
+  /// next to it for manual recovery.
+  restoreFailedSafetyCopyKept,
 }
 
 /// Typed failure returned by [BackupService] operations.

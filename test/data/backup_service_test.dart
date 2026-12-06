@@ -199,6 +199,63 @@ List<String> _dbFilesIn(Directory dir) => dir
     .map((f) => p.basename(f.path))
     .toList();
 
+/// Real file operations with optional injected failures (S16A seams).
+final class _FaultyOps extends BackupFileOps {
+  _FaultyOps({
+    this.copyHook,
+    this.renameHook,
+    this.failList = false,
+    this.failDeleteDir = false,
+  });
+
+  /// Called before each copy; may throw to simulate a failure.
+  final void Function(String from, String to)? copyHook;
+
+  /// Called after each successful rename.
+  final void Function(String from, String to)? renameHook;
+  final bool failList;
+  final bool failDeleteDir;
+  final renames = <(String, String)>[];
+
+  @override
+  Future<void> copy(String from, String to) {
+    copyHook?.call(from, to);
+    return super.copy(from, to);
+  }
+
+  @override
+  Future<void> rename(String from, String to) async {
+    await super.rename(from, to);
+    renames.add((from, to));
+    renameHook?.call(from, to);
+  }
+
+  @override
+  List<String> listFileNames(String dir) {
+    if (failList) throw const FileSystemException('injected list failure');
+    return super.listFileNames(dir);
+  }
+
+  @override
+  void deleteDirectory(String path) {
+    if (failDeleteDir) {
+      super.deleteDirectory(path); // keep /tmp clean, then fail anyway
+      throw const FileSystemException('injected delete failure');
+    }
+    super.deleteDirectory(path);
+  }
+}
+
+Future<void> _addThirdEmployee(_Live live) async {
+  final roster = DriftRosterRepository(
+    live.db,
+    live.audit,
+    live.clock,
+    nextId: live.nextId,
+  );
+  _ok(await roster.createEmployee(fullName: 'Test İşçi Üç', actor: _actor));
+}
+
 void main() {
   group('createBackup', () {
     test('writes a verified, audited snapshot named by UTC time', () async {
@@ -408,6 +465,100 @@ void main() {
       expect(remaining, contains(name(DateTime.utc(2026, 11, 1, 1))));
       expect(result.prunedFileNames, hasLength(41 - 32));
     });
+
+    test(
+      'S16A G5: a clock jumped back >30 days never prunes the new backup',
+      () async {
+        final dir = _tempDir();
+        final live = await _seededLive(dir);
+        final backupDir = Directory(p.join(dir.path, 'backups'))..createSync();
+        for (final t in [
+          DateTime.utc(2026, 10, 1, 1),
+          for (var i = 0; i < 31; i++)
+            DateTime.utc(2026, 11, 1, 1).add(Duration(days: i)),
+        ]) {
+          File(p.join(backupDir.path, name(t))).writeAsStringSync('mock');
+        }
+        final service = SqliteBackupService(
+          live.db,
+          live.audit,
+          _FakeClock(DateTime.utc(2026, 10, 15, 12)),
+        );
+
+        final result = _ok(
+          await service.createBackup(
+            backupDir: backupDir.path,
+            reasonCode: 'manual',
+            actor: _actor,
+          ),
+        );
+
+        expect(File(result.backupPath).existsSync(), isTrue);
+        expect(
+          result.prunedFileNames,
+          isNot(contains(p.basename(result.backupPath))),
+        );
+      },
+    );
+
+    test(
+      'S16A G5: stale .tmp backups older than 1 hour are removed first',
+      () async {
+        final dir = _tempDir();
+        final live = await _seededLive(dir); // clock: 2026-12-06 09:00 UTC
+        final backupDir = Directory(p.join(dir.path, 'backups'))..createSync();
+        final stale = File(
+          p.join(backupDir.path, 'finsoft_rating_20261206_070000_000.db.tmp'),
+        )..writeAsStringSync('partial');
+        stale.setLastModifiedSync(DateTime.utc(2026, 12, 6, 7));
+        final fresh = File(
+          p.join(backupDir.path, 'finsoft_rating_20261206_083000_000.db.tmp'),
+        )..writeAsStringSync('partial');
+        fresh.setLastModifiedSync(DateTime.utc(2026, 12, 6, 8, 30));
+        final foreign = File(p.join(backupDir.path, 'notes.tmp'))
+          ..writeAsStringSync('x');
+        foreign.setLastModifiedSync(DateTime.utc(2026, 12, 1));
+
+        _ok(
+          await live.backups.createBackup(
+            backupDir: backupDir.path,
+            reasonCode: 'manual',
+            actor: _actor,
+          ),
+        );
+
+        expect(stale.existsSync(), isFalse);
+        expect(fresh.existsSync(), isTrue);
+        expect(foreign.existsSync(), isTrue);
+      },
+    );
+
+    test(
+      'S16A G5: a listing failure is audited and does not fail the backup',
+      () async {
+        final dir = _tempDir();
+        final live = await _seededLive(dir);
+        final service = SqliteBackupService(
+          live.db,
+          live.audit,
+          live.clock,
+          fileOps: _FaultyOps(failList: true),
+        );
+
+        final result = await service.createBackup(
+          backupDir: p.join(dir.path, 'backups'),
+          reasonCode: 'manual',
+          actor: _actor,
+        );
+
+        expect(result, isA<Ok<Object?, Object?>>());
+        final codes = (await live.db.select(live.db.auditLog).get())
+            .map((e) => e.actionCode)
+            .toList();
+        expect(codes, containsAll(['backup_created', 'backup_prune_failed']));
+        expect((await live.audit.verifyChain()).isValid, isTrue);
+      },
+    );
   });
 
   group('restoreBackup', () {
@@ -578,6 +729,131 @@ void main() {
       expect((await live.audit.verifyChain()).isValid, isTrue);
     });
 
+    test(
+      'S16A G4: damage found after the rename rolls back via temp + rename',
+      () async {
+        final dir = _tempDir();
+        final live = await _seededLive(dir);
+        final backup = _ok(
+          await live.backups.createBackup(
+            backupDir: p.join(dir.path, 'backups'),
+            reasonCode: 'manual',
+            actor: _actor,
+          ),
+        );
+        await _addThirdEmployee(live);
+        var damaged = false;
+        final ops = _FaultyOps(
+          renameHook: (from, to) {
+            if (to == live.path && !damaged) {
+              damaged = true;
+              _corrupt(to); // the replaced file fails reopen verification
+            }
+          },
+        );
+        final service = SqliteBackupService(
+          live.db,
+          live.audit,
+          live.clock,
+          fileOps: ops,
+        );
+
+        final result = await service.restoreBackup(
+          backupPath: backup.backupPath,
+          liveDbPath: live.path,
+          closeLiveDb: live.close,
+          actor: _actor,
+        );
+
+        expect(result, _fails(BackupFailureCode.restoreFailed));
+        // Restore rename + rollback rename; rollback never copies onto live.
+        expect(ops.renames.where((r) => r.$2 == live.path), hasLength(2));
+        expect(ops.renames.last.$1, isNot(contains('pre_restore')));
+        live.reopen();
+        expect(await live.db.select(live.db.employees).get(), hasLength(3));
+        expect((await live.audit.verifyChain()).isValid, isTrue);
+        expect(
+          _dbFilesIn(dir).where((n) => n.contains('pre_restore')),
+          hasLength(1),
+        );
+      },
+    );
+
+    test('S16A G4: a failing rollback returns a typed failure and keeps the '
+        'safety copy', () async {
+      final dir = _tempDir();
+      final live = await _seededLive(dir);
+      final backup = _ok(
+        await live.backups.createBackup(
+          backupDir: p.join(dir.path, 'backups'),
+          reasonCode: 'manual',
+          actor: _actor,
+        ),
+      );
+      await _addThirdEmployee(live);
+      final ops = _FaultyOps(
+        renameHook: (from, to) {
+          if (to == live.path) _corrupt(to);
+        },
+        copyHook: (from, to) {
+          if (from.contains('pre_restore')) {
+            throw const FileSystemException('injected rollback failure');
+          }
+        },
+      );
+      final service = SqliteBackupService(
+        live.db,
+        live.audit,
+        live.clock,
+        fileOps: ops,
+      );
+
+      final result = await service.restoreBackup(
+        backupPath: backup.backupPath,
+        liveDbPath: live.path,
+        closeLiveDb: live.close,
+        actor: _actor,
+      );
+
+      expect(result, _fails(BackupFailureCode.restoreFailedSafetyCopyKept));
+      final safety = _dbFilesIn(
+        dir,
+      ).singleWhere((n) => n.contains('pre_restore') && n.endsWith('.db'));
+      expect((result as Err<void, AppFailure>).error.detailCode, safety);
+      final kept = AppDatabase.openFile(File(p.join(dir.path, safety)));
+      addTearDown(kept.close);
+      expect(await kept.select(kept.employees).get(), hasLength(3));
+    });
+
+    test(
+      'S16A G4: a failing closeLiveDb is a typed failure, live untouched',
+      () async {
+        final dir = _tempDir();
+        final live = await _seededLive(dir);
+        final backup = _ok(
+          await live.backups.createBackup(
+            backupDir: p.join(dir.path, 'backups'),
+            reasonCode: 'manual',
+            actor: _actor,
+          ),
+        );
+
+        final result = await live.backups.restoreBackup(
+          backupPath: backup.backupPath,
+          liveDbPath: live.path,
+          closeLiveDb: () async => throw StateError('injected close failure'),
+          actor: _actor,
+        );
+
+        expect(result, _fails(BackupFailureCode.restoreFailed));
+        expect(
+          _dbFilesIn(dir).where((n) => n.contains('pre_restore')),
+          isEmpty,
+        );
+        expect(await live.db.select(live.db.employees).get(), hasLength(2));
+      },
+    );
+
     test('a missing backup file is refused', () async {
       final dir = _tempDir();
       final live = await _seededLive(dir);
@@ -591,6 +867,31 @@ void main() {
         _fails(BackupFailureCode.backupInvalid),
       );
       expect(live.closed, isFalse);
+    });
+  });
+
+  group('verifyBackupFile cleanup (S16A G6)', () {
+    test('a scratch-folder delete error never replaces the result', () async {
+      final dir = _tempDir();
+      final live = await _seededLive(dir);
+      final backup = _ok(
+        await live.backups.createBackup(
+          backupDir: p.join(dir.path, 'backups'),
+          reasonCode: 'manual',
+          actor: _actor,
+        ),
+      );
+      final service = SqliteBackupService(
+        live.db,
+        live.audit,
+        live.clock,
+        fileOps: _FaultyOps(failDeleteDir: true),
+      );
+
+      expect(
+        await service.verifyBackupFile(backup.backupPath),
+        isA<Ok<Object?, Object?>>(),
+      );
     });
   });
 

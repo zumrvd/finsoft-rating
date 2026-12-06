@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Migrator;
+import 'package:drift/native.dart';
 import 'package:finsoft_rating/data/db/app_database.dart';
 import 'package:finsoft_rating/data/db/db_failure.dart';
 import 'package:finsoft_rating/data/db/triggers.dart';
@@ -136,4 +138,58 @@ void main() {
       );
     },
   );
+
+  test(
+    'S16A G3: a corrupt file is refused before any migration step runs',
+    () async {
+      await openAndClose();
+      _corruptPagesAfterHeader(file.path);
+
+      final db = _UpgradeProbe(NativeDatabase(file));
+      addTearDown(db.close);
+      await expectLater(
+        db.customSelect('SELECT 1').get(),
+        throwsA(
+          isA<DbFailure>().having(
+            (f) => f.code,
+            'code',
+            DbFailureCode.corruptDatabase,
+          ),
+        ),
+      );
+      expect(db.migrationStepsRan, isFalse);
+    },
+  );
+}
+
+/// Pretends to be schema v2 so Drift calls `onUpgrade(1, 2)` on a v1 file.
+final class _UpgradeProbe extends AppDatabase {
+  _UpgradeProbe(super.executor);
+
+  bool migrationStepsRan = false;
+
+  @override
+  int get schemaVersion => 2;
+
+  @override
+  Future<void> migrateSchema(Migrator m, int from, int to) async {
+    migrationStepsRan = true;
+  }
+}
+
+/// Overwrites the start of every page after the header page; page 1 stays
+/// intact so `user_version` is still readable and Drift starts an upgrade.
+void _corruptPagesAfterHeader(String path) {
+  final raf = File(path).openSync(mode: FileMode.append);
+  try {
+    final length = raf.lengthSync();
+    const pageSize = 4096;
+    for (var offset = pageSize; offset < length; offset += pageSize) {
+      raf
+        ..setPositionSync(offset)
+        ..writeFromSync(List<int>.filled(64, 0xFF));
+    }
+  } finally {
+    raf.closeSync();
+  }
 }

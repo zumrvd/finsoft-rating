@@ -79,7 +79,7 @@ pushd packages/rating_core; dart analyze --fatal-infos; popd
 flutter test
 pushd packages/rating_core; dart test; popd
 
-# Repository safety guards (no network code, no disallowed data files)
+# Repository safety guards (no telemetry packages, no disallowed data files)
 dart run tool/guard_no_network.dart
 dart run tool/guard_data_files.dart
 

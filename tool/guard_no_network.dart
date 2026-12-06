@@ -1,3 +1,12 @@
+/// Telemetry guard for CI (A-013, implemented in S16A).
+///
+/// Fails when any Dart file under `lib/` or `packages/*/lib`, any
+/// `pubspec.yaml` `dependencies:` block, or any `pubspec.lock` names an
+/// analytics, telemetry or crash-reporting package. Network use itself is
+/// allowed since A-013. The file keeps its old name, `guard_no_network.dart`,
+/// so existing CI steps and docs keep working.
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,38 +33,52 @@ class GuardViolation {
   String toString() => message;
 }
 
-const Set<String> _forbiddenPackages = <String>{
-  'http',
-  'dio',
-  'chopper',
-  'retrofit',
-  'web_socket_channel',
-  'grpc',
-  'webview_flutter',
-  'flutter_inappwebview',
+// A-013 (S16A): the app may use the network, so HTTP clients, sockets,
+// URLs and url_launcher are allowed. Telemetry stays forbidden (AGENTS §2.7):
+// this guard bans analytics, telemetry and crash-reporting packages. The CLI
+// keeps its old name so CI does not change.
+
+/// Vendor or purpose words: a package whose `_`-separated name contains one
+/// of them as a whole word is banned (`sentry_flutter`, `flutter_segment`).
+const Set<String> _telemetryWords = <String>{
   'sentry',
-  'sentry_flutter',
+  'crashlytics',
+  'analytics',
+  'telemetry',
   'appcenter',
-  'bugsnag_flutter',
-  'datadog_flutter_plugin',
-  'mixpanel_flutter',
-  'posthog_flutter',
-  'amplitude_flutter',
+  'bugsnag',
+  'datadog',
+  'mixpanel',
+  'amplitude',
+  'segment',
+  'posthog',
+  'newrelic',
+  'instabug',
+  'rollbar',
+  'raygun',
+  'uxcam',
+  'smartlook',
+  'flurry',
+  'countly',
+  'matomo',
+  'appsflyer',
+};
+
+/// Banned names that the word rule does not catch.
+const Set<String> _telemetryPackages = <String>{
+  'firebase_performance',
   'google_mobile_ads',
 };
+
+/// Whether [packageName] is an analytics, telemetry or crash-reporting
+/// package that must never become a dependency.
+bool isTelemetryPackage(String packageName) =>
+    _telemetryPackages.contains(packageName) ||
+    packageName.split('_').any(_telemetryWords.contains);
 
 final RegExp _packageDirectivePattern = RegExp(
   r'''\b(?:import|export)\s+['"]package:([a-zA-Z0-9_]+)(?:/[^'"]*)?['"]''',
 );
-
-final RegExp _forbiddenIdentifierPattern = RegExp(
-  r'\b(HttpClient|HttpServer|WebSocket|Socket|RawSocket|ServerSocket|RawDatagramSocket)\b',
-);
-
-final RegExp _urlLiteralPattern = RegExp(r'https?://', caseSensitive: false);
-
-// Requires a non-empty reason token after `guard:allow-url`.
-final RegExp _allowUrlPattern = RegExp(r'guard:allow-url(?::\s*|\s+)\S');
 
 final RegExp _topLevelKeyPattern = RegExp(r'^([a-zA-Z0-9_-]+)\s*:');
 final RegExp _dependencyEntryPattern = RegExp(
@@ -65,72 +88,35 @@ final RegExp _dependencyEntryPattern = RegExp(
 /// Normalizes Windows backslashes to forward slashes.
 String normalizePath(String path) => path.replaceAll('\\', '/');
 
-bool _isForbiddenPackage(String packageName) =>
-    _forbiddenPackages.contains(packageName) ||
-    packageName.startsWith('firebase_');
-
 GuardViolation _violation(String path, int line, String reason) =>
     GuardViolation(path: path, line: line, message: '$path:$line: $reason');
 
-/// Scans Dart source [content] at [relativePath] for network imports,
-/// restricted `url_launcher` usage, raw socket/HTTP identifiers, and URL literals.
+/// Scans Dart source [content] at [relativePath] for imports or exports of
+/// telemetry packages. Lines starting with `//` are ignored.
 List<GuardViolation> scanSource(String relativePath, String content) {
   final normalizedPath = normalizePath(relativePath);
   final violations = <GuardViolation>[];
-  final lines = LineSplitter.split(content);
 
   var lineNumber = 0;
-  for (final line in lines) {
+  for (final line in LineSplitter.split(content)) {
     lineNumber++;
     final trimmed = line.trim();
     if (trimmed.isEmpty || trimmed.startsWith('//')) {
       continue;
     }
-
     for (final match in _packageDirectivePattern.allMatches(line)) {
       final packageName = match.group(1)!;
-      if (_isForbiddenPackage(packageName)) {
+      if (isTelemetryPackage(packageName)) {
         violations.add(
           _violation(
             normalizedPath,
             lineNumber,
-            'Forbidden network/telemetry package "$packageName".',
-          ),
-        );
-      } else if (packageName == 'url_launcher' &&
-          !normalizedPath.startsWith('lib/features/rating/')) {
-        violations.add(
-          _violation(
-            normalizedPath,
-            lineNumber,
-            'Package "url_launcher" is allowed only under lib/features/rating/.',
+            'Forbidden telemetry package "$packageName".',
           ),
         );
       }
     }
-
-    for (final match in _forbiddenIdentifierPattern.allMatches(line)) {
-      final identifier = match.group(1)!;
-      violations.add(
-        _violation(
-          normalizedPath,
-          lineNumber,
-          'Forbidden network identifier "$identifier".',
-        ),
-      );
-    }
-
-    if (_urlLiteralPattern.hasMatch(line) && !_allowUrlPattern.hasMatch(line)) {
-      violations.add(
-        _violation(
-          normalizedPath,
-          lineNumber,
-          'URL literal (http:// or https://) is forbidden without "guard:allow-url <reason>".',
-        ),
-      );
-    }
   }
-
   return violations;
 }
 
@@ -167,17 +153,46 @@ List<GuardViolation> scanPubspec(String relativePath, String content) {
     }
 
     final packageName = depMatch.group(1)!;
-    if (_isForbiddenPackage(packageName)) {
+    if (isTelemetryPackage(packageName)) {
       violations.add(
         _violation(
           normalizedPath,
           lineNumber,
-          'Forbidden direct dependency "$packageName".',
+          'Forbidden telemetry dependency "$packageName".',
         ),
       );
     }
   }
 
+  return violations;
+}
+
+/// Scans a `pubspec.lock` [content] at [relativePath] for telemetry packages
+/// pulled in directly or transitively (entries under `packages:`).
+List<GuardViolation> scanLockfile(String relativePath, String content) {
+  final normalizedPath = normalizePath(relativePath);
+  final violations = <GuardViolation>[];
+  var inPackages = false;
+  var lineNumber = 0;
+  for (final line in LineSplitter.split(content)) {
+    lineNumber++;
+    if (line.trim().isEmpty) continue;
+    final isTopLevel = !line.startsWith(' ');
+    if (isTopLevel) {
+      inPackages = line.startsWith('packages:');
+      continue;
+    }
+    final entry = inPackages ? _dependencyEntryPattern.firstMatch(line) : null;
+    if (entry != null && isTelemetryPackage(entry.group(1)!)) {
+      violations.add(
+        _violation(
+          normalizedPath,
+          lineNumber,
+          'Forbidden telemetry package "${entry.group(1)}" in lockfile.',
+        ),
+      );
+    }
+  }
   return violations;
 }
 
@@ -196,18 +211,18 @@ List<String> _collectDartFiles(String rootDir) {
   return paths;
 }
 
-List<String> _collectPubspecs() {
+List<String> _collectPackageFiles(String fileName) {
   final paths = <String>[];
-  if (File('pubspec.yaml').existsSync()) {
-    paths.add('pubspec.yaml');
+  if (File(fileName).existsSync()) {
+    paths.add(fileName);
   }
   final packagesDir = Directory('packages');
   if (packagesDir.existsSync()) {
     for (final entry in packagesDir.listSync(followLinks: false)) {
       if (entry is Directory) {
-        final pubspecPath = normalizePath('${entry.path}/pubspec.yaml');
-        if (File(pubspecPath).existsSync()) {
-          paths.add(pubspecPath);
+        final path = normalizePath('${entry.path}/$fileName');
+        if (File(path).existsSync()) {
+          paths.add(path);
         }
       }
     }
@@ -231,7 +246,7 @@ List<String> _collectSourceFiles() {
   return paths;
 }
 
-/// CLI entrypoint for the no-network static guard.
+/// CLI entrypoint for the telemetry guard (historical name: no-network).
 void main() {
   final violations = <GuardViolation>[];
 
@@ -241,10 +256,14 @@ void main() {
     violations.addAll(scanSource(path, content));
   }
 
-  final pubspecs = _collectPubspecs();
+  final pubspecs = _collectPackageFiles('pubspec.yaml');
   for (final path in pubspecs) {
     final content = File(path).readAsStringSync();
     violations.addAll(scanPubspec(path, content));
+  }
+  final lockfiles = _collectPackageFiles('pubspec.lock');
+  for (final path in lockfiles) {
+    violations.addAll(scanLockfile(path, File(path).readAsStringSync()));
   }
 
   if (violations.isNotEmpty) {
@@ -252,14 +271,14 @@ void main() {
       stderr.writeln(violation.message);
     }
     stderr.writeln(
-      'No-network guard failed with ${violations.length} violation(s).',
+      'Telemetry guard failed with ${violations.length} violation(s).',
     );
     exitCode = 1;
     return;
   }
 
   stdout.writeln(
-    'No-network guard passed (${sourceFiles.length} Dart file(s), '
-    '${pubspecs.length} pubspec(s) scanned).',
+    'Telemetry guard passed (${sourceFiles.length} Dart file(s), '
+    '${pubspecs.length} pubspec(s), ${lockfiles.length} lockfile(s) scanned).',
   );
 }

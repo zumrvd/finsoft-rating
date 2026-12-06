@@ -263,7 +263,11 @@ final class DriftRunRepository implements RunRepository {
         final grandTotal = reconciliation.moneyAccounting.rankingTotalSum;
         if (rowSum != grandTotal.minorUnits) return _mismatch('grand_total');
 
-        final issueCheck = _checkResolutions(ranking.issues, resolutions);
+        final issueCheck = _checkResolutions(
+          ranking.issues,
+          resolutions,
+          requireDecisions: true,
+        );
         if (issueCheck != null) return Err(issueCheck);
 
         final nowIso = _nowIso();
@@ -316,6 +320,9 @@ final class DriftRunRepository implements RunRepository {
             'version_no': run.versionNo,
             'ranked_row_count': ranking.rankedRows.length,
             'issue_count': ranking.issues.length,
+            'resolved_issue_count': ranking.issues
+                .where((i) => i.isResolved)
+                .length,
             'source_sha256': run.sourceSha256,
             'output_sha256': outputSha256,
             'supersedes_run_id': run.supersedesRunId,
@@ -424,17 +431,44 @@ final class DriftRunRepository implements RunRepository {
     return (latest ?? 0) + 1;
   }
 
+  /// The resolution ID that decides [issue]: a row exclusion is decided by
+  /// the resolution of the issue that caused it (`sourceIssueId`).
+  static String _decisionKey(ValidationIssue issue) =>
+      issue.code == ValidationIssueCode.userExcludedRow
+      ? issue.params['sourceIssueId'] ?? issue.id
+      : issue.id;
+
   /// Fails closed when a resolution names an issue that is not in [issues].
+  /// With [requireDecisions] (finalizing), every resolved issue must also
+  /// carry a resolution with a non-empty reason.
   static RunFailure? _checkResolutions(
     List<ValidationIssue> issues,
-    List<IssueResolution> resolutions,
-  ) {
-    final ids = {for (final i in issues) i.id};
+    List<IssueResolution> resolutions, {
+    bool requireDecisions = false,
+  }) {
+    final keys = {for (final i in issues) _decisionKey(i)};
     for (final r in resolutions) {
-      if (!ids.contains(r.issueId)) {
+      if (!keys.contains(r.issueId)) {
         return const RunFailure(
           code: RunFailureCode.invalidInput,
           detailCode: 'resolution_for_unknown_issue',
+        );
+      }
+    }
+    if (!requireDecisions) return null;
+    final byId = {for (final r in resolutions) r.issueId: r};
+    for (final issue in issues.where((i) => i.isResolved)) {
+      final resolution = byId[_decisionKey(issue)];
+      if (resolution == null) {
+        return const RunFailure(
+          code: RunFailureCode.decisionMissing,
+          detailCode: 'resolution_missing',
+        );
+      }
+      if (resolution.reason.trim().isEmpty) {
+        return const RunFailure(
+          code: RunFailureCode.decisionMissing,
+          detailCode: 'resolution_reason_missing',
         );
       }
     }
@@ -450,7 +484,7 @@ final class DriftRunRepository implements RunRepository {
   ) async {
     final byId = {for (final r in resolutions) r.issueId: r};
     for (final issue in issues) {
-      final resolution = byId[issue.id];
+      final resolution = byId[_decisionKey(issue)];
       final reason = resolution?.reason.trim();
       final location = issue.location;
       await _db

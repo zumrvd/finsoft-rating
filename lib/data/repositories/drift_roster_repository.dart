@@ -573,8 +573,8 @@ final class DriftRosterRepository implements RosterRepository {
   ///
   /// A name key may never equal another employee's alias key (active or not),
   /// otherwise matching becomes ambiguous and the roster can reach a state no
-  /// edit can resolve. Active-only uniqueness (name key, external ID) is
-  /// checked when [checkActiveUniqueness] is true.
+  /// edit can resolve. Name-key uniqueness among active employees is checked
+  /// when [checkActiveUniqueness] is true; external IDs are always unique.
   Future<RosterFailureCode?> _findCollision({
     required String? employeeId,
     required String nameKey,
@@ -601,9 +601,10 @@ final class DriftRosterRepository implements RosterRepository {
       return RosterFailureCode.nameCollidesWithAlias;
     }
 
-    if (checkActiveUniqueness && externalId != null) {
+    // External IDs are unique across all employees, active or not (S16A).
+    if (externalId != null) {
       final idQuery = _db.select(_db.employees)
-        ..where((t) => t.externalId.equals(externalId) & t.isActive.equals(1));
+        ..where((t) => t.externalId.equals(externalId));
       if (employeeId != null) {
         idQuery.where((t) => t.id.equals(employeeId).not());
       }

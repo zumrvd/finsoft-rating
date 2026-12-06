@@ -182,12 +182,13 @@ Future<Result<StoredRun, AppFailure>> _finalize(
   RankingResult? ranking,
   String? hash,
   int? versionNo,
+  List<IssueResolution>? resolutions,
 }) => f.runs.finalizeRun(
   draftRunId: draft.id,
   ranking: ranking ?? _ranking(f),
   sourceSha256: hash ?? draft.sourceSha256,
   versionNo: versionNo ?? draft.versionNo,
-  resolutions: _resolutions,
+  resolutions: resolutions ?? _resolutions,
   outputSha256: _outputHash,
   outputPath: r'C:\Mock\Reytinq_2026-12-04.xlsx',
   archiveSourcePath: r'C:\Mock\archive\source.xlsx',
@@ -501,6 +502,122 @@ void main() {
         actor: _actor,
       );
       expect(emptyPath, _fails(RunFailureCode.invalidInput));
+    });
+  });
+
+  group('finalizeRun decisions (S16A G2)', () {
+    Future<void> expectRefused(
+      _Fixture f,
+      StoredRun draft,
+      Result<StoredRun, AppFailure> result,
+      String detail,
+    ) async {
+      expect(result, _fails(RunFailureCode.decisionMissing));
+      expect(((result as Err).error as RunFailure).detailCode, detail);
+      final run = _ok(await f.runs.getRunDetail(draft.id)).run;
+      expect(run.status, RunStatus.draft);
+    }
+
+    test('a resolved issue without a reason is refused', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      final result = await _finalize(
+        f,
+        draft,
+        resolutions: [
+          IssueResolution(
+            issueId: 'zeroAmount:row:4',
+            confirmed: true,
+            reason: '  ',
+          ),
+        ],
+      );
+      await expectRefused(f, draft, result, 'resolution_reason_missing');
+    });
+
+    test('a resolved issue without any resolution is refused', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      final result = await _finalize(f, draft, resolutions: const []);
+      await expectRefused(f, draft, result, 'resolution_missing');
+    });
+
+    test('a resolution for an issue not in the ranking is refused', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      final result = await _finalize(
+        f,
+        draft,
+        resolutions: [
+          ..._resolutions,
+          IssueResolution(
+            issueId: 'zeroAmount:row:9',
+            confirmed: true,
+            reason: 'Səbəb',
+          ),
+        ],
+      );
+      expect(result, _fails(RunFailureCode.invalidInput));
+      expect(
+        ((result as Err).error as RunFailure).detailCode,
+        'resolution_for_unknown_issue',
+      );
+    });
+
+    test('a row exclusion is matched through its source issue and stored '
+        'with its reason; the audit counts resolved issues', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      final base = _ranking(f);
+      final ranking = _ranking(
+        f,
+        issues: [
+          ...base.issues,
+          ValidationIssue(
+            id: 'userExcludedRow:row:6',
+            code: ValidationIssueCode.userExcludedRow,
+            severity: IssueSeverity.needsConfirmation,
+            rowIndex: 6,
+            isResolved: true,
+            params: const {
+              'sourceIssueId': 'negativeAmount:row:6',
+              'amount': '0.00',
+            },
+          ),
+        ],
+      );
+      final result = await _finalize(
+        f,
+        draft,
+        ranking: ranking,
+        resolutions: [
+          ..._resolutions,
+          IssueResolution(
+            issueId: 'negativeAmount:row:6',
+            confirmed: true,
+            excludeRow: true,
+            reason: 'Sınaq istisnası',
+          ),
+        ],
+      );
+      _ok(result);
+
+      final detail = _ok(await f.runs.getRunDetail(draft.id));
+      final excluded = detail.issues.firstWhere(
+        (i) => i.issueId == 'userExcludedRow:row:6',
+      );
+      expect(excluded.resolutionReason, 'Sınaq istisnası');
+      expect(excluded.resolvedBy, 'op-1');
+      expect(excluded.resolvedAt, isNotNull);
+
+      final entry = (await f.db.select(f.db.auditLog).get()).lastWhere(
+        (e) => e.actionCode == 'run_finalized',
+      );
+      expect(entry.metadataJson, contains('"resolved_issue_count":2'));
     });
   });
 

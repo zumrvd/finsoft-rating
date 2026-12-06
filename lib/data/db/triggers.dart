@@ -52,11 +52,11 @@ final class DbTriggers {
     // Partial unique index: at most one active employee may share a name_key.
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_name_key '
         'ON employees(name_key) WHERE is_active = 1;',
-    // Partial unique index: an external ID belongs to at most one active
-    // employee.
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_active_external_id '
+    // An external ID belongs to at most one employee, active or not: core
+    // matches external IDs across inactive employees too (S16A).
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_external_id '
         'ON employees(external_id) '
-        'WHERE is_active = 1 AND external_id IS NOT NULL;',
+        'WHERE external_id IS NOT NULL;',
     // (run_date, version_no) is unique among live runs; a quarantined run
     // keeps its row as evidence but frees the number for a re-run.
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_runs_date_version_live '
@@ -116,14 +116,13 @@ final class DbTriggers {
   /// Name of the partial unique index on active employee name keys.
   static const String activeNameKeyIndex = 'idx_employees_active_name_key';
 
-  /// Name of the partial unique index on active employee external IDs.
-  static const String activeExternalIdIndex =
-      'idx_employees_active_external_id';
+  /// Name of the unique index on non-null external IDs (all employees).
+  static const String externalIdIndex = 'idx_employees_external_id';
 
   /// Every index verified on open, by name.
   static const List<String> requiredIndexNames = [
     activeNameKeyIndex,
-    activeExternalIdIndex,
+    externalIdIndex,
     'idx_runs_date_version_live',
     'idx_runs_one_draft_per_date',
     'idx_parser_profiles_version_no',

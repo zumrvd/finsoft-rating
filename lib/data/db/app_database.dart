@@ -78,6 +78,10 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => currentSchemaVersion;
 
+  /// Runs the schema steps from [from] to [to]. Future v2+ migrations are
+  /// dispatched here; a test subclass overrides it to observe ordering.
+  Future<void> migrateSchema(Migrator m, int from, int to) async {}
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
@@ -93,6 +97,12 @@ class AppDatabase extends _$AppDatabase {
       );
     },
     onUpgrade: (m, from, to) async {
+      // Drift runs migrations before beforeOpen: check integrity first so a
+      // corrupt file is never migrated.
+      final integrity = await DbIntegrityChecker.checkDatabase(this);
+      if (integrity case Err(:final error)) {
+        throw error;
+      }
       if (from > to || from < 1) {
         throw DbFailure(
           code: DbFailureCode.migrationFailed,
@@ -100,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
           detailCode: 'unsupported_migration_${from}_to_$to',
         );
       }
-      // Future schema migrations (v2+) will be dispatched here.
+      await migrateSchema(m, from, to);
     },
     beforeOpen: (details) async {
       // Startup integrity check first: a corrupt file must never be used.

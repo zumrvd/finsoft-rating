@@ -68,6 +68,10 @@ enum RunFailureCode {
   /// A required text input (hash, path, reason code) is empty or malformed.
   invalidInput,
 
+  /// A resolved issue of the ranking has no recorded decision, or its
+  /// decision has no reason (AGENTS §2.2: the user decides and records why).
+  decisionMissing,
+
   /// Underlying SQLite or schema failure.
   databaseError,
 }

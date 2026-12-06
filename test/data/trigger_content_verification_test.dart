@@ -61,18 +61,18 @@ void main() {
     final db = AppDatabase.inMemory();
     addTearDown(db.close);
     await db.customSelect('SELECT 1;').get();
-    await db.customStatement('DROP INDEX idx_employees_active_external_id;');
+    await db.customStatement('DROP INDEX idx_employees_external_id;');
     await expectLater(
       DbTriggers.verifyInstalled(db),
-      failsWith('missing_index_idx_employees_active_external_id'),
+      failsWith('missing_index_idx_employees_external_id'),
     );
     await db.customStatement(
-      'CREATE UNIQUE INDEX idx_employees_active_external_id '
-      'ON employees(external_id);',
+      'CREATE UNIQUE INDEX idx_employees_external_id '
+      'ON employees(external_id) WHERE is_active = 1;',
     );
     await expectLater(
       DbTriggers.verifyInstalled(db),
-      failsWith('altered_index_idx_employees_active_external_id'),
+      failsWith('altered_index_idx_employees_external_id'),
     );
   });
 
