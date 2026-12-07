@@ -228,7 +228,7 @@ void main() {
       String text(int r, int c) => sheet[r]![c]!.value;
       expect(text(1, 1), _l10n.exportTitle);
       expect(text(1, 3), _l10n.exportDateLabel);
-      expect(text(1, 4), '2026-12-02');
+      expect(text(1, 4), '02.12.2026');
       expect(
         [for (var c = 1; c <= 4; c++) text(2, c)],
         [
@@ -264,7 +264,7 @@ void main() {
         for (final row in check.values)
           if (row[1] != null && row[2] != null) row[1]!.value: row[2]!.value,
       };
-      expect(checkValues[_l10n.exportCheckRunDate], '2026-12-02');
+      expect(checkValues[_l10n.exportCheckRunDate], '02.12.2026');
       expect(checkValues[_l10n.exportCheckRunVersion], '1');
       expect(checkValues[_l10n.exportCheckRowsRead], '9');
       expect(checkValues[_l10n.exportCheckApproved], '7');

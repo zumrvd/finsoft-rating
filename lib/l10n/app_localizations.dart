@@ -673,7 +673,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportColRank.
   ///
   /// In az, this message translates to:
-  /// **'Yer'**
+  /// **'Sıra'**
   String get exportColRank;
 
   /// No description provided for @exportColEmployee.

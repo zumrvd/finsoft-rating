@@ -352,7 +352,7 @@ class AppLocalizationsAz extends AppLocalizations {
   String get exportDateLabel => 'Tarix';
 
   @override
-  String get exportColRank => 'Yer';
+  String get exportColRank => 'Sıra';
 
   @override
   String get exportColEmployee => 'Əməkdaş';

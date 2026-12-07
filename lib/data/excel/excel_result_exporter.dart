@@ -93,7 +93,7 @@ Result<ExportWorkbook, ExportFailure> buildExportWorkbook(
       ExportText(labels.title, ExportStyle.boldText),
       null,
       ExportText(labels.dateLabel, ExportStyle.boldText),
-      ExportText(runDate.toIsoString()),
+      ExportText(sheetDateText(runDate)),
     ],
     [
       ExportText(labels.colRank, ExportStyle.boldText),
@@ -137,7 +137,7 @@ Result<ExportWorkbook, ExportFailure> buildExportWorkbook(
         ExportText(labels.checkMetricHeader, ExportStyle.boldText),
         ExportText(labels.checkValueHeader, ExportStyle.boldText),
       ],
-      [ExportText(labels.checkRunDate), ExportText(runDate.toIsoString())],
+      [ExportText(labels.checkRunDate), ExportText(sheetDateText(runDate))],
       countRow(labels.checkRunVersion, request.versionNo),
       countRow(labels.checkRowsRead, rows.rowsRead),
       countRow(labels.checkApproved, rows.approvedCount),
@@ -641,3 +641,10 @@ final class ExcelResultExporter implements ResultExporter {
   static String _fsCode(FileSystemException e) =>
       'file_system_${e.osError?.errorCode ?? 'unknown'}';
 }
+
+/// The run date as shown inside the workbook: `DD.MM.YYYY` text (D-038).
+/// File names keep ISO dates (A-004).
+String sheetDateText(LocalDate date) =>
+    '${date.day.toString().padLeft(2, '0')}.'
+    '${date.month.toString().padLeft(2, '0')}.'
+    '${date.year.toString().padLeft(4, '0')}';

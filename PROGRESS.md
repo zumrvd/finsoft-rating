@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S23
+Current step: S22B
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -36,15 +36,19 @@ Current step: S23
 ## M4 Rating page
 - [x] S21 App shell, theme, ARB localization (app_az.arb, Azerbaijani only), providers, mock source. All strings are Azerbaijani from here on; move the S01 placeholder and ExportLabels values into ARB
 - [x] S22 Add file and checks state
-- [ ] S23 Issues panel and resolutions
-- [ ] S24 Preview and control summary
+- [x] S22A Owner answers and re-plan: `Sıra` header, `DD.MM.YYYY` sheet date, CI Windows build, design guide stored (A-017…A-022, D-038)
+- [ ] S22B Remove aliases completely (core, database, repositories, tests, reference oracle) and enforce the `ad. soyad` lower-case English name format (A-018, A-020)
+- [ ] S22C Design foundation per `documents/DESIGN.md`: tokens, Montserrat, Material 2 theme, shell (sidebar `Bugün`/`Tarixçə`/`İşçilər`, header bar, step strip), shared widgets (buttons, pills, toast, dialog, read-only grid)
+- [ ] S22D Bugün stages on the real engine: drop, preview (file check), loading (real steps), result card
+- [ ] S23 Issues panel and resolutions — to be re-scoped as the `Sürətli yoxlama` review screen (DESIGN §10, A-017)
+- [ ] S24 Preview and control summary — to be re-scoped (DESIGN §9–10)
 - [ ] S25 Confirm, safe export, startup recovery
-- [ ] S26 Done state and Share menu
+- [ ] S26 Done state and Share menu — re-scope to DESIGN §9 result stage (A-005 still applies: no email draft)
 
 ## M5-M6
-- [ ] S27 Employees list, edit, aliases, deactivate (no add, A-014)
-- [ ] S28 Employees Excel import
-- [ ] S29 History list and detail
+- [ ] S27 İşçilər read-only list with search (A-019, DESIGN §12)
+- ~~S28 Employees Excel import~~ — cancelled (A-019; roster source pending)
+- [ ] S29 Tarixçə list with filters (DESIGN §11)
 - [ ] S30 History verify and corrected version
 
 ## M7 Hardening

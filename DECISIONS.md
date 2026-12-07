@@ -235,6 +235,9 @@ Format per entry: ID, date, decision, reason, status.
   - *Intake:* exactly one file per drop. Several files, a folder or nothing keeps the page idle with a note. A second file while one is being checked is ignored. A replaced or abandoned file's staged copy is deleted.
   - *Status:* Confirmed.
 
+- **D-038** (2026-12-07) Owner answers on S20/S21 questions: the export rank header is `Sıra` (was `Yer`); the run date inside the workbook is text `DD.MM.YYYY` (`02.12.2026`), still a text cell (A-003), while file names keep ISO dates (A-004); CI now runs `flutter build windows --debug`. The golden workbook was regenerated with `UPDATE_GOLDENS=1`.
+  - *Status:* Confirmed (owner).
+
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
 Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` numbers reserved by the pre-written step prompts. Where an amendment conflicts with a `D-` entry, the blueprint or AGENTS.md, the amendment wins.
@@ -274,8 +277,20 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-013** (2026-12-06) Offline-only policy removed: the app may use the internet. Privacy rules stay: no telemetry, analytics or crash reporters, and no employee names or amounts sent anywhere or written to logs. `tool/guard_no_network.dart` becomes a telemetry guard (blocks analytics/crash-reporting packages only). Every future network feature needs its own decision entry stating what is sent and where. Supersedes AGENTS.md §2.7 "strictly offline" and D-010's network scope.
   - *Status:* Confirmed (owner). Implemented in S16A (see D-010 note).
 - **A-014** (2026-12-06) The Employees page has no "add employee" action. Employees enter the roster only by (a) the "add as new employee" option while resolving an unknown name on the Rating page (S23) and (b) the Excel employee import (S28). The page keeps edit, aliases, deactivate/reactivate.
-  - *Status:* Confirmed (owner, option b).
+  - *Status:* Superseded by A-018 and A-019 (2026-12-07).
 - **A-015** (2026-12-06) Owner design guide (being prepared) will be stored at `documents/DESIGN.md` and becomes binding for S21 onward once added; it includes a side-by-side comparison mode showing two real tables. UI step prompts will be revised when it arrives.
-  - *Status:* Pending (owner to supply).
+  - *Status:* Confirmed (owner supplied it on 2026-12-07; see A-017).
 - **A-016** (2026-12-06) Schema versioning rule. Until the first release build (S36) the schema stays `v1` and may change in place, because no database file exists outside tests (the app opens no database before S21); a file with an older pre-release layout is refused by open-time verification (fail closed), never guessed or migrated. From S36 on the schema is frozen: every change bumps `schemaVersion`, ships an `onUpgrade` migration (run after the integrity check, S16A G3) and a migration test from every released version. Raised by an automated review of PR #1 (migration for pre-release layout declined).
+  - *Status:* Confirmed (owner).
+- **A-017** (2026-12-07) The owner design guide is adopted: `documents/DESIGN.md` (converted from `documents/Build Instructions.docx`). It is binding for the look and the screens: FinSoft blue `#013F7C`, Montserrat, Material 2, three sidebar pages `Bugün` / `Tarixçə` / `İşçilər`, the Bugün stages drop → preview → loading → result, and the full-page review `Sürətli yoxlama`. It is applied to the REAL app ("restyle the real app"): the real engine (core, database, Excel adapter, use cases) stays and drives the screens. The guide's "interface only, mock data, no file/database" rules applied to its own prototype; they do not remove the real engine. Where the guide's package rule conflicts with the real app (Riverpod, file_picker, drift, path_provider are needed by the engine), the existing pins stay. Remaining conflicts are listed as open questions in the step that meets them, not resolved silently.
+  - *Status:* Confirmed (owner).
+- **A-018** (2026-12-07) Aliases ("alternativ ad") are removed completely. The owner states that input names always match the roster spelling exactly, so no alias table, alias suggestions or alias screens exist. An input name that does not match is a blocking issue (fail closed); the guide's "Ad uyğunlaşdırıldı" row and "Alternativ yazılış (FinSoft)" column are not built. Supersedes the alias parts of the blueprint, D-entries and A-014.
+  - *Status:* Confirmed (owner). Implementation: step S22B.
+- **A-019** (2026-12-07) The İşçilər page is a read-only list. The roster comes from another source; the chief cannot add, edit or deactivate anyone in the app. The blueprint's M5 roster management (ManageRoster add/edit/deactivate, the S28 employee import UI) is cancelled. Which source feeds the roster is not decided yet (open question); until then the debug mock roster seed is used.
+  - *Status:* Confirmed (owner); roster source pending.
+- **A-020** (2026-12-07) Name format is final: roster names are written in lower-case English letters as `ad. soyad` (example `orkhan. hasanov`). Core rules (nameKey, sorting, validation) will be adjusted to this format in S22B.
+  - *Status:* Confirmed (owner).
+- **A-021** (2026-12-07) Commits go directly to `main` from now on (owner permission given in chat). The earlier work on `claude/ecstatic-ritchie-tnjnv4` was fast-forwarded into `main`.
+  - *Status:* Confirmed (owner).
+- **A-022** (2026-12-07) A failed database restore is audit-logged as `backup_restore_failed` (codes only) as soon as a database is open again (S30), and the UI names the kept safety copy.
   - *Status:* Confirmed (owner).

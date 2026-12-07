@@ -30,6 +30,9 @@ jobs:
       - run: flutter test
       - run: dart test
         working-directory: packages/rating_core
+      # D-038: compile the Windows runner and its plugins on every push.
+      - name: Windows build (debug)
+        run: flutter build windows --debug
       - run: dart run tool/guard_no_network.dart
       - run: dart run tool/guard_data_files.dart
       # D-011 gate (S14B): formatting, fresh generated code, core coverage,
