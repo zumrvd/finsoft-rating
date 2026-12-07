@@ -11,6 +11,36 @@ import '../ports/roster_repository.dart';
 import '../ports/run_repository.dart';
 import '../ports/sales_source.dart';
 import '../ports/settings_repository.dart';
+import '../review/review_session.dart';
+
+/// The reason stored on every decision (A-028): the user confirms in a
+/// pop-up and types nothing. It is a code, never shown to the user, so the
+/// core rule "a resolution carries a non-empty reason" still holds.
+const String userConfirmedReason = 'user_confirmed';
+
+/// Issues whose row can be excluded from the ranking (the core accepts an
+/// exclusion for these row-level issues only).
+const Set<ValidationIssueCode> excludableIssueCodes = {
+  ValidationIssueCode.unresolvedEmployee,
+  ValidationIssueCode.ambiguousEmployeeMatch,
+  ValidationIssueCode.negativeAmount,
+  ValidationIssueCode.zeroAmount,
+  ValidationIssueCode.overRowCeiling,
+  ValidationIssueCode.possibleDuplicateRow,
+  ValidationIssueCode.inactiveEmployeeWithSales,
+};
+
+/// Whether [issue]'s row can be excluded: an open, row-level issue of an
+/// [excludableIssueCodes] code.
+bool isExcludable(ValidationIssue issue) =>
+    !issue.isResolved &&
+    issue.rowIndex != null &&
+    issue.id.contains(':row:') &&
+    excludableIssueCodes.contains(issue.code);
+
+/// Whether [issue] can be confirmed: an open needs-confirmation issue.
+bool isConfirmable(ValidationIssue issue) =>
+    !issue.isResolved && issue.severity == IssueSeverity.needsConfirmation;
 
 /// Why [ImportDay] refused something it was asked to do.
 enum ImportFailureCode {
@@ -28,11 +58,15 @@ enum ImportFailureCode {
   /// `RatingSettings` (for example overlapping status lists).
   invalidRatingSettings,
 
-  /// A decision was given without a reason (AGENTS §2.2).
-  reasonRequired,
-
   /// There is nothing to confirm (the issue is gone or already resolved).
   nothingToConfirm,
+
+  /// The issue's row cannot be excluded.
+  notExcludable,
+
+  /// The status is not an open unknown status of this check (or blank,
+  /// which no status list can hold).
+  statusNotAddable,
 
   /// The staged copy's bytes differ from the ones shown in the preview;
   /// the copy is deleted and the user picks the file again.
@@ -210,6 +244,7 @@ final class ImportChecked extends ImportOutcome {
     required this.draft,
     required this.nextVersion,
     required this.latestFinal,
+    this.reviewModel,
   });
 
   /// The reading that was checked.
@@ -235,6 +270,10 @@ final class ImportChecked extends ImportOutcome {
   /// Latest final run of the same date, if any: the UI warns at once.
   final StoredRun? latestFinal;
 
+  /// Both panes of "Sürətli yoxlama"; `null` unless the day is [ready]
+  /// (ImportStage.ready).
+  final ReviewModel? reviewModel;
+
   /// Blocked, needs confirmation, or ready.
   ImportStage get stage {
     final unresolved = ranking.issues.where((i) => !i.isResolved);
@@ -248,8 +287,8 @@ final class ImportChecked extends ImportOutcome {
     return ranking.canExport ? ImportStage.ready : ImportStage.blocked;
   }
 
-  /// The unresolved missing-status-column issue, if any (confirmed with a
-  /// reason via [ImportDay.applyResolutions]).
+  /// The unresolved missing-status-column issue, if any (confirmed via
+  /// [ImportDay.confirmIssue]).
   ValidationIssue? get pendingMissingStatus {
     for (final issue in ranking.issues) {
       if (issue.code == ValidationIssueCode.missingStatusColumn &&
@@ -423,39 +462,128 @@ final class ImportDay {
     return outcome;
   }
 
-  /// Checks [checked] again with [resolutions] (each with a reason) and
-  /// saves them on the draft. S22 uses it for the missing status column;
-  /// S23 for every other decision.
+  /// Checks [checked] again with [resolutions] and saves them on the
+  /// draft (the run repository audit-logs them).
   Future<ImportOutcome> applyResolutions(
     ImportChecked checked,
     List<IssueResolution> resolutions,
   ) => _check(checked.context, checked.selectedDate, resolutions);
 
-  /// Confirms the missing status column of [checked] with the user's
-  /// [reason]: every row of the chosen date then counts as approved. A blank
-  /// reason is refused.
-  Future<ImportOutcome> confirmMissingStatusColumn(
-    ImportChecked checked,
-    String reason,
-  ) async {
-    final issue = checked.pendingMissingStatus;
-    if (issue == null) {
-      return const ImportFailed(
-        ImportFailure(code: ImportFailureCode.nothingToConfirm),
+  /// Confirms the open needs-confirmation issue [issueId] of [checked]
+  /// (A-028: the user said yes in a pop-up; no reason is typed).
+  Future<ImportOutcome> confirmIssue(ImportChecked checked, String issueId) {
+    final issue = _issue(checked, issueId);
+    if (issue == null || !isConfirmable(issue)) {
+      return Future.value(
+        const ImportFailed(
+          ImportFailure(code: ImportFailureCode.nothingToConfirm),
+        ),
       );
     }
-    final trimmed = reason.trim();
-    if (trimmed.isEmpty) {
-      return const ImportFailed(
-        ImportFailure(code: ImportFailureCode.reasonRequired),
-      );
-    }
-    return applyResolutions(checked, [
-      for (final r in checked.resolutions)
-        if (r.issueId != issue.id) r,
-      IssueResolution(issueId: issue.id, confirmed: true, reason: trimmed),
-    ]);
+    return _decide(
+      checked,
+      IssueResolution(
+        issueId: issueId,
+        confirmed: true,
+        reason: userConfirmedReason,
+      ),
+    );
   }
+
+  /// Excludes the row of issue [issueId] from the ranking (A-028: after a
+  /// pop-up, no reason typed). The excluded amount is counted as
+  /// user-excluded money by the core.
+  Future<ImportOutcome> excludeRow(ImportChecked checked, String issueId) {
+    final issue = _issue(checked, issueId);
+    if (issue == null || !isExcludable(issue)) {
+      return Future.value(
+        const ImportFailed(
+          ImportFailure(code: ImportFailureCode.notExcludable),
+        ),
+      );
+    }
+    return _decide(
+      checked,
+      IssueResolution(
+        issueId: issueId,
+        confirmed: true,
+        reason: userConfirmedReason,
+        excludeRow: true,
+      ),
+    );
+  }
+
+  /// Adds the unknown status [statusKey] of [checked] to the approved or
+  /// the excluded list (A-007), saved as a new parser profile version
+  /// (audit-logged by the repository), then checks the same staged file
+  /// again with the new profile.
+  Future<ImportOutcome> addStatus(
+    ImportChecked checked,
+    String statusKey, {
+    required bool approved,
+  }) async {
+    final open = checked.ranking.issues.any(
+      (i) =>
+          i.code == ValidationIssueCode.unknownStatus &&
+          !i.isResolved &&
+          i.params['status'] == statusKey,
+    );
+    if (!open || statusKey.trim().isEmpty) {
+      return ImportFailed(
+        ImportFailure(code: ImportFailureCode.statusNotAddable),
+      );
+    }
+    final context = checked.context;
+    final json = context.profile.toJson();
+    final key = approved ? 'approvedStatuses' : 'excludedStatuses';
+    json[key] = <Object?>[...(json[key]! as List<Object?>), statusKey];
+    final ParserProfile profile;
+    switch (ParserProfile.fromJson(json)) {
+      case Ok(:final value):
+        profile = value;
+      case Err(:final error):
+        return ImportFailed(error);
+    }
+    final ParserProfileRecord record;
+    switch (await profiles.saveNewProfileVersion(
+      name: context.profileRecord.name,
+      configJson: jsonEncode(profile.toJson()),
+      actor: actor,
+    )) {
+      case Ok(:final value):
+        record = value;
+      case Err(:final error):
+        return ImportFailed(error);
+    }
+    return _check(
+      ImportContext(
+        sourcePath: context.sourcePath,
+        reading: context.reading,
+        profileRecord: record,
+        profile: profile,
+        roster: context.roster,
+        appSettings: context.appSettings,
+      ),
+      checked.selectedDate,
+      checked.resolutions,
+    );
+  }
+
+  ValidationIssue? _issue(ImportChecked checked, String issueId) {
+    for (final issue in checked.ranking.issues) {
+      if (issue.id == issueId) return issue;
+    }
+    return null;
+  }
+
+  Future<ImportOutcome> _decide(
+    ImportChecked checked,
+    IssueResolution resolution,
+  ) => applyResolutions(checked, [
+    for (final r in checked.resolutions)
+      if (r.issueId != resolution.issueId) r,
+    resolution,
+  ]);
 
   /// Validates [mapping] and saves it as a new version of the profile that
   /// did not match. Only the six columns change; everything else is kept.
@@ -536,16 +664,13 @@ final class ImportDay {
       );
     }
     final day = context.reading.day;
-    final ranking = buildRanking(
-      DayInput(
-        selectedDate: selectedDate,
-        rows: day.rows,
-        structuralFlags: day.structuralFlags,
-        sourceSha256: day.sourceSha256,
-      ),
-      context.roster,
-      ratingSettings,
+    final input = DayInput(
+      selectedDate: selectedDate,
+      rows: day.rows,
+      structuralFlags: day.structuralFlags,
+      sourceSha256: day.sourceSha256,
     );
+    final ranking = buildRanking(input, context.roster, ratingSettings);
 
     await onStep?.call(ImportCheckStep.checkTotals);
     final runDate = ranking.runDate;
@@ -596,6 +721,25 @@ final class ImportDay {
           return ImportFailed(error);
       }
     }
+    final checked = ImportChecked(
+      context: context,
+      selectedDate: selectedDate,
+      resolutions: resolutions,
+      ranking: ranking,
+      draft: draft,
+      nextVersion: nextVersion,
+      latestFinal: latestFinal,
+    );
+    if (checked.stage != ImportStage.ready) return checked;
+    // The same pure validation the ranking used, for the row links only.
+    final approvedRows = <String, List<int>>{};
+    for (final sale in validateDay(
+      input,
+      context.roster,
+      ratingSettings,
+    ).approvedSales) {
+      (approvedRows[sale.employeeId] ??= []).add(sale.rowIndex);
+    }
     return ImportChecked(
       context: context,
       selectedDate: selectedDate,
@@ -604,6 +748,16 @@ final class ImportDay {
       draft: draft,
       nextVersion: nextVersion,
       latestFinal: latestFinal,
+      reviewModel: ReviewModel.build(
+        dataRows: [
+          for (final row in day.rows)
+            if (row.kind == RowKind.data) row,
+        ],
+        rankedRows: ranking.rankedRows,
+        approvedRowsByEmployee: approvedRows,
+        roster: context.roster,
+        runDate: runDate,
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ import 'widgets/loading_view.dart';
 import 'widgets/preview_view.dart';
 import 'widgets/rating_status_views.dart';
 import 'widgets/result_view.dart';
+import 'widgets/review_view.dart';
 
 /// The Rating page (embeddable). Shows the view for the current
 /// [RatingState]; every action goes through [RatingController].

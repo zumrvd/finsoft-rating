@@ -37,3 +37,20 @@ guide does not specify and the literal reading that was taken.
 11. **Hidden pill.** `+N gizlədilib` counts hidden columns found in the file. It is not shown when there are none.
 12. **Blocked summary.** When the ranking cannot be built (blocking issues), the summary says `Reytinq bloklayan xətalar həll olunandan sonra hesablanacaq` instead of `N işçi · Cəmi …`.
 13. **Count pills.** Montserrat has no `✕` or `⚠` glyph, so the two white pills on `Sürətli yoxlama` show the `xcircle` and `warn` icons (12 px) before the number.
+
+### S23 (Sürətli yoxlama)
+
+1. **Issues first.** The guide's review knows only the comparison. Core issues (unmatched names, unknown statuses, hidden rows, …) are listed first in cards (err pair for blocking, warn pair for confirmation) with the place in the file and the allowed actions; the comparison opens once none is open (owner answer).
+2. **Progress total.** `T0` is the real queue length when the review starts, not the guide's fixed 7. Progress = `T0 − open rows`, never below 0.
+3. **Clicks.** A click on a final-file row selects it (even outside the queue); ↑/↓ move through the queue only, wrapping. After an approval the next open row is selected, searching forward and wrapping.
+4. **Group approve.** Ctrl+Enter approves every open orange row with the current row's reason and moves to the next open row.
+5. **Enter icon.** Montserrat has no `↵`; the key hints use `Icons.keyboard_return`.
+6. **Finish toast.** The guide's toast text names the saved file; no file exists before S25, so it says `Yoxlama tamamlandı`.
+7. **Excel re-read.** Red rows come only from F2 edits until S25 writes the draft file and re-reads it (A-024).
+8. **Done text colour.** `#555C66` instead of `#7A8089` so approved lines read at 4.5:1 or more.
+9. **Money.** Amounts use A-008/A-026 (`8 870,50 ₼`), not the guide's `8,870.50`.
+10. **Left rows.** Left rows without a partner in the queue stay white; only the current partner row gets the current colour.
+11. **Other-date link.** An employee with no sale on the day is linked to their other-date rows (external ID first, then name key) and shown as `Başqa tarix`; ambiguous matches have no candidate mapping (aliases removed, A-018).
+12. **Pane height.** The panes fill the card height (at least 270 px + header); rows are 27 px with half a viewport of padding above and below so the first and last rows can sit on the guide line.
+13. **Edit input.** Accepts `1234`, `1234,5`, `1234.50` (at most 13 whole digits, 2 decimals); anything else cancels the edit without a change.
+

@@ -16,6 +16,9 @@ enum AppButtonVariant {
 
   /// errText background, white text (dialogs only).
   danger,
+
+  /// White, 1 px errText border, errText text (the review's "İcazə ver").
+  outlinedDanger,
 }
 
 /// The guide's button: 34 px high (42 px and full width when [large]),
@@ -31,6 +34,9 @@ final class AppButton extends StatelessWidget {
     this.icon,
     this.large = false,
     this.autofocus = false,
+    this.trailingIcon,
+    this.height,
+    this.paddingH = AppSizes.buttonPadH,
     super.key,
   });
 
@@ -51,6 +57,15 @@ final class AppButton extends StatelessWidget {
 
   /// Takes keyboard focus when first shown.
   final bool autofocus;
+
+  /// Optional icon after the label (the review's Enter mark).
+  final IconData? trailingIcon;
+
+  /// Height other than the default or large one ("Bitir": 38).
+  final double? height;
+
+  /// Horizontal padding ("Bitir": 20).
+  final double paddingH;
 
   @override
   Widget build(BuildContext context) {
@@ -81,8 +96,15 @@ final class AppButton extends StatelessWidget {
               AppColors.white,
               BorderSide.none,
             ),
+            AppButtonVariant.outlinedDanger => (
+              AppColors.white,
+              AppColors.errText,
+              const BorderSide(color: AppColors.errText),
+            ),
           };
-    final height = large ? AppSizes.buttonLargeHeight : AppSizes.buttonHeight;
+    final height =
+        this.height ??
+        (large ? AppSizes.buttonLargeHeight : AppSizes.buttonHeight);
     final button = TextButton(
       onPressed: onPressed,
       autofocus: autofocus,
@@ -91,8 +113,8 @@ final class AppButton extends StatelessWidget {
         foregroundColor: WidgetStatePropertyAll(fg),
         overlayColor: const WidgetStatePropertyAll(AppColors.none),
         elevation: const WidgetStatePropertyAll(0),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: AppSizes.buttonPadH),
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: paddingH),
         ),
         minimumSize: WidgetStatePropertyAll(Size(0, height)),
         fixedSize: WidgetStatePropertyAll(Size.fromHeight(height)),
@@ -121,6 +143,10 @@ final class AppButton extends StatelessWidget {
               maxLines: 1,
             ),
           ),
+          if (trailingIcon != null) ...[
+            const SizedBox(width: AppSizes.buttonIconGap),
+            Icon(trailingIcon, size: AppSizes.icon, color: fg),
+          ],
         ],
       ),
     );

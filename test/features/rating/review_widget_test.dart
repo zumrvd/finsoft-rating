@@ -1,0 +1,615 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:finsoft_rating/app/app.dart';
+import 'package:finsoft_rating/app/providers.dart';
+import 'package:finsoft_rating/app/startup.dart';
+import 'package:finsoft_rating/application/ports/actor.dart';
+import 'package:finsoft_rating/application/ports/app_failure.dart';
+import 'package:finsoft_rating/application/ports/audit_recorder.dart';
+import 'package:finsoft_rating/application/ports/file_store.dart';
+import 'package:finsoft_rating/application/ports/parser_profile.dart';
+import 'package:finsoft_rating/application/ports/sales_source.dart';
+import 'package:finsoft_rating/application/review/review_session.dart';
+import 'package:finsoft_rating/features/rating/rating_controller.dart';
+import 'package:finsoft_rating/features/rating/rating_state.dart';
+import 'package:finsoft_rating/features/rating/widgets/result_view.dart';
+import 'package:finsoft_rating/features/rating/widgets/review_comparison_view.dart';
+import 'package:finsoft_rating/l10n/app_localizations.dart';
+import 'package:finsoft_rating/theme/tokens.dart';
+import 'package:finsoft_rating/widgets/app_button.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rating_core/rating_core.dart';
+
+final AppLocalizations l10n = lookupAppLocalizations(appLocale);
+
+/// The guide's mock day (DESIGN.md Step 4) in roster spelling, plus an
+/// optional unmatched name or unknown status. Fictional data only.
+final class _GuideSource implements SalesSource {
+  _GuideSource({this.extraName, this.extraStatus, this.hidden = false});
+
+  final String? extraName;
+  final String? extraStatus;
+  final bool hidden;
+
+  @override
+  Future<Result<SalesReading, AppFailure>> readDay({
+    required String sourcePath,
+    required ParserProfile profile,
+    LocalDate? selectedDate,
+    required String tempRootDir,
+  }) async {
+    RawSaleRow row(int i, String date, String name, int minor, String st) =>
+        RawSaleRow(
+          rowIndex: i + 2,
+          location: CellLocation(sheet: 'Sheet1', row: i + 2, column: 'B'),
+          kind: RowKind.data,
+          date: LocalDate.tryParse(date),
+          rawDateText: date,
+          employeeName: name,
+          status: st,
+          amount: Money.fromMinorUnits(minor),
+        );
+    final rows = [
+      row(0, '2026-12-02', 'nigar. aliyeva', 182050, 'approved'),
+      row(1, '2026-12-02', 'nigar. aliyeva', 160000, 'approved'),
+      row(2, '2026-12-02', 'elchin. huseynov', 210000, 'approved'),
+      row(3, '2026-12-02', 'gunel. gasimova', 210000, 'approved'),
+      row(4, '2026-12-02', 'ilkin. rzayev', 95000, 'approved'),
+      row(5, '2026-12-01', 'tural. guliyev', 50000, 'approved'),
+      row(6, '2026-12-02', 'aysel. mammadova', 30000, 'approved'),
+      if (extraName != null)
+        row(7, '2026-12-02', extraName!, 12500, 'approved'),
+      if (extraStatus != null)
+        row(7, '2026-12-02', 'ilkin. rzayev', 12500, extraStatus!),
+    ];
+    final sha = 'c' * 64;
+    return Ok(
+      SalesReading(
+        day: DayInput(
+          selectedDate: selectedDate ?? LocalDate(2026, 12, 2),
+          rows: rows,
+          structuralFlags: StructuralFlags(
+            hiddenColumns: hidden ? const ['E', 'F', 'G'] : const [],
+          ),
+          sourceSha256: sha,
+        ),
+        stagedPath: '$tempRootDir/staged.xlsx',
+        sha256: sha,
+        byteSize: 1000,
+        sheetName: 'Sheet1',
+        headerRow: 1,
+        columnLetters: const {
+          SalesColumn.date: 'A',
+          SalesColumn.employeeName: 'B',
+          SalesColumn.status: 'C',
+          SalesColumn.amount: 'D',
+        },
+      ),
+    );
+  }
+}
+
+final class _Files implements FileStore {
+  @override
+  Future<Result<String, AppFailure>> sha256OfFile(String path) async =>
+      Ok('c' * 64);
+
+  @override
+  Future<void> deleteTempFile(String tempPath) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}
+
+/// An audit log that refuses every write (disk full, locked database).
+final class _BrokenAudit implements AuditRecorder {
+  @override
+  Future<Result<void, AuditFailure>> record({
+    required Actor actor,
+    required String actionCode,
+    required String entityType,
+    required String entityId,
+    Map<String, Object?> metadata = const {},
+  }) async => const Err(AuditFailure(code: AuditFailureCode.writeFailed));
+}
+
+Future<StartedApp> _pump(
+  WidgetTester tester, {
+  String? extraName,
+  String? extraStatus,
+  bool hidden = false,
+  bool brokenAudit = false,
+}) async {
+  final started = await tester.runAsync(() async {
+    final dir = Directory.systemTemp.createTempSync('finsoft_review_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final result = await AppStartup(
+      dataDir: dir.path,
+      seedMockRoster: true,
+    ).run();
+    return (result as Ok<StartedApp, StartupFailure>).value;
+  });
+  addTearDown(() => tester.runAsync(started!.db.close));
+  await tester.binding.setSurfaceSize(const Size(1440, 900));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        startupProvider.overrideWith((ref) async => Ok(started!)),
+        salesSourceProvider.overrideWithValue(
+          _GuideSource(
+            extraName: extraName,
+            extraStatus: extraStatus,
+            hidden: hidden,
+          ),
+        ),
+        fileStoreProvider.overrideWithValue(_Files()),
+        pickXlsxFileProvider.overrideWithValue(
+          () async => '/mock/FinSoft_ixrac.xlsx',
+        ),
+        loadingStepPacingProvider.overrideWithValue(Duration.zero),
+        if (brokenAudit)
+          auditRecorderProvider.overrideWithValue(_BrokenAudit()),
+      ],
+      child: const FinSoftRatingApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await _tap(tester, l10n.ratingPickFile);
+  await _tap(tester, '2026-12-02');
+  await _tap(tester, l10n.previewContinue);
+  return started!;
+}
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).last);
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyEvent(key);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pumpAndSettle();
+}
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+
+ReviewSession _session(WidgetTester tester) =>
+    (_container(tester).read(ratingControllerProvider) as RatingChecked)
+        .review!;
+
+int _row(WidgetTester tester, String name) =>
+    _session(tester).model.right.indexWhere((r) => r.displayName == name);
+
+double _offset(WidgetTester tester, Key list) => tester
+    .state<ScrollableState>(
+      find.descendant(of: find.byKey(list), matching: find.byType(Scrollable)),
+    )
+    .position
+    .pixels;
+
+String _money(WidgetTester tester, int minor) => _container(
+  tester,
+).read(moneyFormatterProvider).format(Money.fromMinorUnits(minor));
+
+/// Opens the review and edits gunel. gasimova to 2,010.00 with F2.
+Future<void> _openWithRed(WidgetTester tester) async {
+  await _tap(tester, l10n.reviewTitle);
+  final g = _row(tester, 'gunel. gasimova');
+  await tester.tap(find.byKey(ValueKey('review-right-$g')));
+  await tester.pumpAndSettle();
+  await _key(tester, LogicalKeyboardKey.f2);
+  await tester.enterText(find.byKey(ReviewComparisonView.editFieldKey), '2010');
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+}
+
+Future<List<(String, Map<String, Object?>)>> _audit(
+  WidgetTester tester,
+  StartedApp app,
+) async {
+  final rows = await tester.runAsync(
+    () => app.db.select(app.db.auditLog).get(),
+  );
+  return [
+    for (final r in rows!)
+      if (r.actionCode.startsWith('review_'))
+        (r.actionCode, jsonDecode(r.metadataJson) as Map<String, Object?>),
+  ];
+}
+
+void main() {
+  testWidgets('the review opens on the first difference with both panes, '
+      'the tags and the totals', (tester) async {
+    await _pump(tester, hidden: true);
+    // Three hidden columns need a confirmation first (a yes, no reason).
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.issueHiddenStructure), findsOneWidget);
+    await _tap(tester, l10n.issueActionConfirm);
+    await tester.tap(find.byKey(const ValueKey('sure-yes')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.headerTitle(l10n.reviewTitle)), findsOneWidget);
+    expect(find.text(l10n.reviewHeading('2026-12-02')), findsOneWidget);
+    expect(find.text(l10n.reviewProgress(0, 7)), findsOneWidget);
+    expect(find.text(l10n.reviewApproveAll(7)), findsOneWidget);
+    expect(find.text(l10n.reviewTagOriginal), findsOneWidget);
+    expect(find.text(l10n.previewHidden(3)), findsOneWidget);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
+    expect(find.text(l10n.reviewFooterExpected), findsOneWidget);
+    expect(find.text(_money(tester, 887050)), findsNWidgets(2));
+    final toolbar = tester.widget<Text>(
+      find.byKey(const ValueKey('review-toolbar-text')),
+    );
+    expect(
+      toolbar.textSpan!.toPlainText(),
+      '${l10n.reviewDiff}${l10n.reviewPosition(1, 7)} · ${l10n.reasonOtherDate}',
+    );
+    expect(find.byKey(ReviewComparisonView.arrowKey), findsOneWidget);
+    expect(find.text(l10n.reviewStatusWarn(7)), findsOneWidget);
+    final finish = tester.widget<AppButton>(
+      find.byKey(const ValueKey('review-finish')),
+    );
+    expect(finish.onPressed, isNull, reason: 'locked while rows are open');
+    expect(finish.icon, AppIcons.lock);
+  });
+
+  testWidgets('a red row is centred on the guide with left row 3 and right '
+      'row 2 on one line, and a two-sided red arrow', (tester) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+
+    expect(find.text(l10n.reviewToastEdited), findsOneWidget);
+    final s = _session(tester);
+    final g = _row(tester, 'gunel. gasimova');
+    expect(s.current, g);
+    expect(s.kind(g), ReviewKind.red);
+    expect(s.queue.first, g);
+    // Right index 2, left index 3: centres at index × 27 + 13.5.
+    expect(_offset(tester, ReviewComparisonView.rightListKey), 2 * 27 + 13.5);
+    expect(_offset(tester, ReviewComparisonView.leftListKey), 3 * 27 + 13.5);
+    final arrow = tester.widget<CustomPaint>(
+      find.byKey(ReviewComparisonView.arrowKey),
+    );
+    final painter = arrow.painter! as ReviewArrowPainter;
+    expect(painter.color, AppColors.errText);
+    expect(painter.noLeft, isFalse);
+    expect(find.text(l10n.reasonRed), findsWidgets);
+    final shown = tester.widget<Text>(
+      find.byKey(const ValueKey('review-shown-total')),
+    );
+    expect(shown.data, _money(tester, 878050));
+    expect(shown.style!.color, AppColors.errText);
+    expect(find.text(l10n.reviewStatusRed(1)), findsOneWidget);
+    expect(find.text(l10n.reviewAllow), findsOneWidget);
+  });
+
+  testWidgets('Enter on the red row opens dialog A with "Ləğv et" focused; '
+      'Esc allows nothing; the danger button allows it', (tester) async {
+    final app = await _pump(tester);
+    await _openWithRed(tester);
+    final g = _row(tester, 'gunel. gasimova');
+
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text(l10n.dialogAllowTitle), findsOneWidget);
+    expect(
+      find.text(
+        l10n.dialogAllowBody(
+          'gunel. gasimova',
+          _money(tester, 210000),
+          _money(tester, 201000),
+          _money(tester, 9000),
+        ),
+      ),
+      findsOneWidget,
+    );
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      find.ancestor(
+        of: find.byElementPredicate((e) => e == focused),
+        matching: find.byKey(const ValueKey('allow-cancel')),
+      ),
+      findsOneWidget,
+      reason: '"Ləğv et" holds the focus',
+    );
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text(l10n.dialogAllowTitle), findsNothing);
+    expect(_session(tester).kind(g), ReviewKind.red);
+
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    expect(_session(tester).kind(g), ReviewKind.allowedRed);
+    expect(find.text(l10n.reviewToastAllowed), findsOneWidget);
+    expect(find.text(l10n.reviewAllowedRowPill), findsOneWidget);
+    expect(find.text(l10n.reviewAllowedPill(1)), findsOneWidget);
+    expect(_session(tester).current, _row(tester, 'tural. guliyev'));
+
+    final audit = await _audit(tester, app);
+    final allowed = audit.singleWhere((e) => e.$1 == 'review_red_row_allowed');
+    expect(allowed.$2['expected_minor'], 210000);
+    expect(allowed.$2['shown_minor'], 201000);
+    expect(audit.map((e) => e.$1), contains('review_total_edited'));
+    final edited = audit.firstWhere((e) => e.$1 == 'review_total_edited');
+    expect(edited.$2.containsKey('shown_minor'), isFalse, reason: 'no amount');
+  });
+
+  testWidgets('editing the total back to 2,100.00 makes the row ok and the '
+      'footer 8,870.50 again', (tester) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+    final g = _row(tester, 'gunel. gasimova');
+    final cell = find.byKey(ValueKey('review-total-$g'));
+    await tester.tap(cell);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(cell);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ReviewComparisonView.editFieldKey),
+      '2100,00',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final s = _session(tester);
+    expect(s.kind(g), ReviewKind.ok);
+    expect(s.queue, isNot(contains(g)));
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('review-shown-total')))
+          .data,
+      _money(tester, 887050),
+    );
+  });
+
+  testWidgets('a bad typed value or Esc cancels the edit', (tester) async {
+    await _pump(tester);
+    await _tap(tester, l10n.reviewTitle);
+    final before = _session(tester);
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(
+      find.byKey(ReviewComparisonView.editFieldKey),
+      '1.234',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(identical(_session(tester), before), isFalse);
+    expect(_session(tester).shownTotal, before.shownTotal);
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(find.byKey(ReviewComparisonView.editFieldKey), '5');
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byKey(ReviewComparisonView.editFieldKey), findsNothing);
+    expect(_session(tester).shownTotal, before.shownTotal);
+  });
+
+  testWidgets('the queue after the red row is tural, then chinare, leyla, '
+      'orkhan, ramin, shafa, ulvi; a right-only row shows the ∅ arrow and '
+      'the left pane goes to the list end', (tester) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+    final s = _session(tester);
+    expect(
+      [for (final i in s.queue) s.model.right[i].displayName],
+      [
+        'gunel. gasimova',
+        'tural. guliyev',
+        'chinare. babayeva',
+        'leyla. isgenderova',
+        'orkhan. hasanov',
+        'ramin. ahmadov',
+        'shafa. nabiyeva',
+        'ulvi. jafarov',
+      ],
+    );
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_session(tester).current, _row(tester, 'chinare. babayeva'));
+    final painter =
+        tester
+                .widget<CustomPaint>(find.byKey(ReviewComparisonView.arrowKey))
+                .painter!
+            as ReviewArrowPainter;
+    expect(painter.noLeft, isTrue);
+    expect(painter.color, AppColors.warnText);
+    expect(
+      find.text('${l10n.reasonNoSales}\n${l10n.reviewNotInOriginal}'),
+      findsOneWidget,
+    );
+    final left = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(ReviewComparisonView.leftListKey),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    expect(left.pixels, left.maxScrollExtent, reason: 'list end');
+  });
+
+  testWidgets('holding Enter approves one row only', (tester) async {
+    await _pump(tester);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(_session(tester).approved, hasLength(1));
+    expect(find.text(l10n.reviewProgress(1, 7)), findsOneWidget);
+  });
+
+  testWidgets('Ctrl+Enter on "Satış yoxdur" approves all six rows of that '
+      'reason; Ctrl+Z undoes the whole group', (tester) async {
+    final app = await _pump(tester);
+    await _tap(tester, l10n.reviewTitle);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _ctrl(tester, LogicalKeyboardKey.enter);
+    final s = _session(tester);
+    expect(s.approved, hasLength(6));
+    expect(s.unresolved, [_row(tester, 'tural. guliyev')]);
+    await _ctrl(tester, LogicalKeyboardKey.keyZ);
+    expect(_session(tester).approved, isEmpty);
+    final codes = (await _audit(tester, app)).map((e) => e.$1).toList();
+    expect(codes, ['review_rows_approved', 'review_undone']);
+    final group = (await _audit(tester, app)).first.$2;
+    expect(group['mode'], 'group');
+    expect(group['employee_ids'], hasLength(6));
+  });
+
+  testWidgets('"Hamısını təsdiqlə" never touches a red row; "Bitir" stays '
+      'locked until the red row is allowed, then dialog B asks', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    final g = _row(tester, 'gunel. gasimova');
+    expect(_session(tester).kind(g), ReviewKind.red);
+    expect(_session(tester).unresolvedWarnCount, 0);
+    expect(
+      tester
+          .widget<AppButton>(find.byKey(const ValueKey('review-finish')))
+          .onPressed,
+      isNull,
+    );
+
+    _container(tester).read(ratingControllerProvider.notifier).reviewSelect(g);
+    await tester.pumpAndSettle();
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.reviewStatusAllowed(1)), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.dialogFinishTitle), findsOneWidget);
+    expect(
+      find.textContaining(
+        l10n.dialogFinishLine(
+          'gunel. gasimova',
+          _money(tester, 210000),
+          _money(tester, 201000),
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('finish-back')));
+    await tester.pumpAndSettle();
+    expect(_session(tester).finished, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+
+    // Back on the result: review finished, allowed pill kept; the file is
+    // written and approved only by the export (S25).
+    expect(find.text(l10n.reviewToastFinished), findsOneWidget);
+    expect(find.text(l10n.resultViewReview), findsOneWidget);
+    expect(find.byKey(ResultView.allowedPillKey), findsOneWidget);
+    expect(find.text(l10n.resultAllowedPill(1)), findsOneWidget);
+    expect(find.text(l10n.statusNotApproved), findsOneWidget);
+    expect(
+      tester
+          .widget<AppButton>(
+            find.widgetWithText(AppButton, l10n.resultShareLocked),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('"İcazəni ləğv et" takes back an allowance', (tester) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    expect(find.byKey(const ValueKey('review-revoke')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('review-revoke')));
+    await tester.pumpAndSettle();
+    expect(
+      _session(tester).kind(_row(tester, 'gunel. gasimova')),
+      ReviewKind.red,
+    );
+    expect(find.text(l10n.reviewAllowedRowPill), findsNothing);
+  });
+
+  testWidgets('an unmatched name blocks: the review lists it first and the '
+      'row is excluded after a yes, then the comparison opens', (tester) async {
+    await _pump(tester, extraName: 'Aysel M.');
+    expect(
+      find.descendant(
+        of: find.byKey(ResultView.blockingPillKey),
+        matching: find.text(l10n.resultBlockingCount(1)),
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.issueUnresolvedEmployee), findsOneWidget);
+    expect(find.text(l10n.issuesBlockingHeading(1)), findsOneWidget);
+    expect(
+      find.text(l10n.issueLocationColumn('Sheet1', 9, 'B')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.issueDetailName('Aysel M.')), findsOneWidget);
+    expect(
+      find.text(l10n.issueActionConfirm),
+      findsNothing,
+      reason: 'blocking',
+    );
+
+    await _tap(tester, l10n.issueActionExclude);
+    expect(find.text(l10n.sureExcludeBody(9)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sure-yes')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.issueUnresolvedEmployee), findsNothing);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
+  });
+
+  testWidgets('an unknown status is added to the excluded list after a yes; '
+      'a new profile version is saved', (tester) async {
+    final app = await _pump(tester, extraStatus: 'pending');
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.issueUnknownStatus), findsOneWidget);
+    expect(find.text(l10n.issueDetailStatus('pending', 1)), findsOneWidget);
+    await _tap(tester, l10n.issueActionAddExcluded);
+    expect(find.text(l10n.sureAddExcludedBody('pending', 1)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sure-yes')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.issueUnknownStatus), findsNothing);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
+    final profiles = await tester.runAsync(
+      () => app.db.select(app.db.parserProfiles).get(),
+    );
+    expect(profiles, hasLength(2));
+  });
+
+  testWidgets('a failed audit write changes nothing and says why', (
+    tester,
+  ) async {
+    await _pump(tester, brokenAudit: true);
+    await _tap(tester, l10n.reviewTitle);
+    final before = _session(tester);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(identical(_session(tester), before), isTrue);
+    expect(_session(tester).approved, isEmpty);
+    expect(find.text(l10n.failureAuditWrite), findsOneWidget);
+  });
+}

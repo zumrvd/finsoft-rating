@@ -178,6 +178,7 @@ final class AppShell extends ConsumerWidget {
                       StepStrip(statuses: stepStatusesFor(rating)),
                     Expanded(
                       child: _ContentCard(
+                        fill: inReview,
                         child: switch (page) {
                           AppPage.rating => const RatingPage(),
                           AppPage.employees => const EmployeesPage(),
@@ -197,10 +198,13 @@ final class AppShell extends ConsumerWidget {
 }
 
 /// White card, radius 8, padding 14, scrolling vertically when needed.
+/// The review ([fill]) gets the card's full height and scrolls its own
+/// panes instead.
 final class _ContentCard extends StatelessWidget {
-  const _ContentCard({required this.child});
+  const _ContentCard({required this.child, this.fill = false});
 
   final Widget child;
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -209,10 +213,12 @@ final class _ContentCard extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.s14),
-        child: Align(alignment: Alignment.topLeft, child: child),
-      ),
+      child: fill
+          ? Padding(padding: const EdgeInsets.all(AppSpacing.s14), child: child)
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.s14),
+              child: Align(alignment: Alignment.topLeft, child: child),
+            ),
     );
   }
 }

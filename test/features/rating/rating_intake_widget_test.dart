@@ -343,8 +343,10 @@ void main() {
       _inPill(ResultView.blockingPillKey, l10n.resultBlockingCount(0)),
       findsOneWidget,
     );
+    // A ready day counts the review's open rows: nigar. aliyeva has only
+    // another date, the other 10 employees have no sales.
     expect(
-      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(0)),
+      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(11)),
       findsOneWidget,
     );
     for (final locked in [
@@ -358,15 +360,14 @@ void main() {
       expect(button.onPressed, isNull, reason: locked);
     }
 
-    // Review (interim until S23): the checked day, Bugün stays active,
-    // no strip, header names the review.
+    // Review: the two-file comparison, Bugün stays active, no strip,
+    // header names the review.
     await _tapText(tester, l10n.reviewTitle);
     expect(find.text(l10n.headerTitle(l10n.reviewTitle)), findsOneWidget);
     expect(find.byType(StepStrip), findsNothing);
     expect(find.text(l10n.reviewHeading('2026-12-02')), findsOneWidget);
-    expect(find.text(l10n.ratingRunDate('2026-12-02')), findsOneWidget);
-    expect(find.text(l10n.ratingDraftSaved('2026-12-02')), findsOneWidget);
-    expect(find.text(l10n.stageReady), findsOneWidget);
+    expect(find.text(l10n.reviewTagOriginal), findsOneWidget);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
 
     await _tapText(tester, l10n.reviewBack);
     expect(find.text(l10n.resultFileLabel), findsOneWidget);
@@ -519,9 +520,8 @@ void main() {
     expect(versions!.where((v) => v.isActive == 1).single.versionNo, 3);
   });
 
-  testWidgets('a missing status column asks for a reasoned confirmation', (
-    tester,
-  ) async {
+  testWidgets('a missing status column is listed in the review and is '
+      'confirmed with a yes in a pop-up, no reason (A-028)', (tester) async {
     await _pump(tester, mode: 'noStatus');
     await _tapText(tester, l10n.ratingPickFile);
     await _tapText(tester, l10n.previewContinue);
@@ -531,27 +531,29 @@ void main() {
     );
     await _tapText(tester, l10n.reviewTitle);
 
-    expect(find.text(l10n.missingStatusTitle), findsOneWidget);
-    expect(find.text(l10n.missingStatusBody), findsOneWidget);
-    expect(find.text(l10n.stageNeedsConfirmation), findsOneWidget);
+    final title = l10n.issueMissingStatusColumn;
+    expect(find.text(title), findsOneWidget);
+    expect(find.text(l10n.issuesConfirmHeading(1)), findsOneWidget);
+    expect(find.byType(TextField), findsNothing, reason: 'no reason field');
 
-    await _tapText(tester, l10n.actionConfirm);
-    expect(find.text(l10n.reasonRequired), findsOneWidget);
-    expect(find.text(l10n.stageNeedsConfirmation), findsOneWidget);
+    // "Ləğv et" answers no: nothing changes.
+    await _tapText(tester, l10n.issueActionConfirm);
+    expect(find.text(l10n.sureTitle), findsOneWidget);
+    expect(find.text(l10n.sureConfirmBody(title)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sure-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextField, l10n.reasonLabel),
-      'Bu hesabatda status sütunu olmur',
-    );
-    await _tapText(tester, l10n.actionConfirm);
-    expect(find.text(l10n.missingStatusTitle), findsNothing);
-    expect(find.text(l10n.stageReady), findsOneWidget);
+    await _tapText(tester, l10n.issueActionConfirm);
+    await tester.tap(find.byKey(const ValueKey('sure-yes')));
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
+    final state = _container(tester).read(ratingControllerProvider);
+    expect((state as RatingChecked).checked.stage, ImportStage.ready);
+    expect(state.review, isNotNull);
+    expect(state.checked.resolutions.single.reason, userConfirmedReason);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
     expect(find.text(l10n.headerTitle(l10n.reviewTitle)), findsOneWidget);
-    await _tapText(tester, l10n.reviewBack);
-    expect(
-      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(0)),
-      findsOneWidget,
-    );
   });
 
   testWidgets('a refused file shows its localized reason and another file '

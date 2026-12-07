@@ -15,7 +15,7 @@ These rules are **always active** for every agent, chat, and `/teamwork` session
 ## 2. Non-Negotiables (Reliability Above Everything)
 
 1. **Fail closed:** Any validation, format, parsing, or reconciliation failure blocks export with an exact location (sheet, row, column) and clear Azerbaijani explanation. Never produce partial files.
-2. **No silent guessing:** Unrecognized layouts, unresolved names, fuzzy matches, duplicate-looking rows, negative/over-ceiling amounts, hidden rows/columns/sheets, missing status columns, and multiple dates are surfaced to the user, who decides and records a reason. Every decision is audit-logged.
+2. **No silent guessing:** Unrecognized layouts, unresolved names, fuzzy matches, duplicate-looking rows, negative/over-ceiling amounts, hidden rows/columns/sheets, missing status columns, and multiple dates are surfaced to the user, who decides. A decision needs no typed reason: the user confirms it in a pop-up that asks whether to continue (A-028). Every decision is audit-logged.
 3. **Exact integer money:** Store and sum all monetary amounts as `int` minor units (cents, e.g. `1250.50` -> `125050`). **Zero `double` arithmetic** anywhere in `rating_core`. Excel numeric doubles must convert via shortest decimal text and reject `> 2` decimal places. Formatting occurs only at UI/export edges.
 4. **Everything reconciles:** Before finalizing any run, all checks must agree:
    - Row accounting (`read = approved + excluded_status + excluded_date + blank + rejected`)
@@ -83,5 +83,6 @@ Strict one-way dependencies across three layers plus adapters:
   - `packages/rating_core` stays pure: no Flutter, no `dart:io`, no UI or data code, and no user-facing text (issue codes and parameters only).
   - Language policy: all user-facing text is Azerbaijani and comes only from `lib/l10n/app_az.arb` (from S21 on). Tests use the generated ARB getters, not typed strings. Code, comments, identifiers, and commit messages are English. A step is not done if it added any English user-facing text.
   - Keep code small and readable. Comments explain why, not what. Every public core function has a doc comment.
+- **Git (A-029):** commit straight to `main` and push with `git push origin main`, as GitHub user `zumrvd` (`git -c user.name=zumrvd -c user.email=zverdiyevaa9@gmail.com commit`). This email is for this project only.
 - **Before finishing:** Run the analyzer and all tests with zero warnings. Also run `dart run tool/guard_no_network.dart` and `dart run tool/guard_data_files.dart`; both must exit 0. Update `PROGRESS.md` (tick the step only if every acceptance check passed) and `DECISIONS.md`. Explain each new file in 2 to 3 plain sentences, because the owner must understand all code. Commit with the message `"Sxx: short title"`. Then write the report in the format below and STOP.
 - **Report format:** 1) Done 2) Files created or changed 3) Commands run and their results 4) Decisions made 5) Open questions 6) Next step (name only, do not start it).

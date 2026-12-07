@@ -428,7 +428,8 @@ void main() {
     expect(await _drafts(env), isEmpty);
   });
 
-  test('confirming the missing status column needs a reason', () async {
+  test('confirming the missing status column asks no reason (A-028): the '
+      'fixed code is stored, and a second confirmation is refused', () async {
     final env = await _env();
     final checked = _as<ImportChecked>(
       await _readAndCheck(
@@ -436,29 +437,163 @@ void main() {
         sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
       ),
     );
-    final blank = _as<ImportFailed>(
-      await env.importDay.confirmMissingStatusColumn(checked, '   '),
-    );
-    expect(
-      (blank.failure as ImportFailure).code,
-      ImportFailureCode.reasonRequired,
-    );
-    expect(failureMessage(l10n, blank.failure), l10n.reasonRequired);
-
+    final issueId = checked.pendingMissingStatus!.id;
     final ok = _as<ImportChecked>(
-      await env.importDay.confirmMissingStatusColumn(checked, '  Statussuz  '),
+      await env.importDay.confirmIssue(checked, issueId),
     );
     expect(ok.stage, ImportStage.ready);
-    expect(ok.resolutions.single.reason, 'Statussuz');
+    expect(ok.resolutions.single.reason, userConfirmedReason);
+    expect(ok.resolutions.single.confirmed, isTrue);
+    final detail =
+        (await env.runs.getRunDetail(ok.draft!.id) as Ok<RunDetail, AppFailure>)
+            .value;
+    expect(
+      detail.issues
+          .singleWhere(
+            (i) => i.code == ValidationIssueCode.missingStatusColumn.name,
+          )
+          .resolutionReason,
+      userConfirmedReason,
+    );
 
     final again = _as<ImportFailed>(
-      await env.importDay.confirmMissingStatusColumn(ok, 'Yenə'),
+      await env.importDay.confirmIssue(ok, issueId),
     );
     expect(
       (again.failure as ImportFailure).code,
       ImportFailureCode.nothingToConfirm,
     );
+    expect(
+      failureMessage(l10n, again.failure),
+      l10n.failureImportNothingToConfirm,
+    );
   });
+
+  test('a ready day carries both review panes: every roster row and the '
+      'original data rows', () async {
+    final env = await _env();
+    final pending = _as<ImportNeedsDateSelection>(
+      await env.importDay.read(sourcePath: _fixture('finsoft_mock_basic.xlsx')),
+    );
+    final preview = _as<ImportPreview>(
+      await env.importDay.selectDate(pending, _d2),
+    );
+    final checked = _as<ImportChecked>(await env.importDay.check(preview));
+    expect(checked.stage, ImportStage.ready);
+    final model = checked.reviewModel!;
+    expect(model.right, hasLength(mockRosterNames.length));
+    expect(model.expectedTotal, Money.fromMinorUnits(887050));
+    expect(model.left, hasLength(9));
+    final linked = model.right.expand((r) => r.leftRows).toSet();
+    expect(linked, hasLength(8), reason: '7 approved + 1 other-date row');
+  });
+
+  test('a day that is not ready has no review panes', () async {
+    final env = await _env();
+    final checked = _as<ImportChecked>(
+      await _readAndCheck(
+        env,
+        sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+      ),
+    );
+    expect(checked.reviewModel, isNull);
+  });
+
+  test('an unmatched name\'s row can be excluded after a yes (no reason); '
+      'other issues cannot be excluded', () async {
+    final env = await _env();
+    final checked = _as<ImportChecked>(
+      await _readAndCheck(
+        env,
+        sourcePath: _fixture('finsoft_mock_formula_injection.xlsx'),
+      ),
+    );
+    final unresolved = checked.ranking.issues
+        .where((i) => i.code == ValidationIssueCode.unresolvedEmployee)
+        .toList();
+    expect(unresolved, isNotEmpty);
+    expect(isExcludable(unresolved.first), isTrue);
+
+    final after = _as<ImportChecked>(
+      await env.importDay.excludeRow(checked, unresolved.first.id),
+    );
+    expect(
+      after.ranking.issues.where((i) => i.id == unresolved.first.id),
+      isEmpty,
+    );
+    expect(
+      after.ranking.issues.any(
+        (i) =>
+            i.code == ValidationIssueCode.userExcludedRow &&
+            i.params['sourceIssueId'] == unresolved.first.id,
+      ),
+      isTrue,
+    );
+    final resolution = after.resolutions.single;
+    expect(resolution.excludeRow, isTrue);
+    expect(resolution.reason, userConfirmedReason);
+
+    final refused = _as<ImportFailed>(
+      await env.importDay.excludeRow(after, 'missingStatusColumn:global'),
+    );
+    expect(
+      (refused.failure as ImportFailure).code,
+      ImportFailureCode.notExcludable,
+    );
+    expect(
+      failureMessage(l10n, refused.failure),
+      l10n.failureImportNotExcludable,
+    );
+  });
+
+  test(
+    'an unknown status is added to the excluded list as a new profile '
+    'version and the same file is checked again; blank cannot be added',
+    () async {
+      final env = await _env();
+      final checked = _as<ImportChecked>(
+        await _readAndCheck(
+          env,
+          sourcePath: _fixture('finsoft_mock_status_variants.xlsx'),
+        ),
+      );
+      bool open(ImportChecked c, String key) => c.ranking.issues.any(
+        (i) =>
+            i.code == ValidationIssueCode.unknownStatus &&
+            i.params['status'] == key,
+      );
+      expect(open(checked, 'pending'), isTrue);
+      final before = await _profileVersions(env);
+
+      final after = _as<ImportChecked>(
+        await env.importDay.addStatus(checked, 'pending', approved: false),
+      );
+      expect(open(after, 'pending'), isFalse);
+      expect(await _profileVersions(env), before + 1);
+      expect(after.context.profile.excludedStatuses, contains('pending'));
+      expect(
+        after.context.profileRecord.id,
+        isNot(checked.context.profileRecord.id),
+      );
+      expect(after.context.reading.sha256, checked.context.reading.sha256);
+
+      final blank = _as<ImportFailed>(
+        await env.importDay.addStatus(after, '', approved: true),
+      );
+      expect(
+        (blank.failure as ImportFailure).code,
+        ImportFailureCode.statusNotAddable,
+      );
+      final gone = _as<ImportFailed>(
+        await env.importDay.addStatus(after, 'pending', approved: true),
+      );
+      expect(
+        failureMessage(l10n, gone.failure),
+        l10n.failureImportStatusNotAddable,
+      );
+    },
+  );
+
   test('reading shows a preview and saves nothing; a wrong file is '
       'discarded with its staged copy and leaves no run', () async {
     final env = await _env();
@@ -547,4 +682,23 @@ void main() {
       expect(await _drafts(env), isEmpty);
     },
   );
+
+  test('only row issues of an excludable code offer "Sətri çıxar"; a '
+      'file-content issue on a row must be fixed in the file', () {
+    ValidationIssue issue(ValidationIssueCode code, {bool resolved = false}) =>
+        ValidationIssue(
+          id: '${code.name}:row:7',
+          code: code,
+          severity: IssueSeverity.blocking,
+          rowIndex: 7,
+          isResolved: resolved,
+        );
+    expect(isExcludable(issue(ValidationIssueCode.unresolvedEmployee)), isTrue);
+    expect(isExcludable(issue(ValidationIssueCode.unparseableAmount)), isFalse);
+    expect(isExcludable(issue(ValidationIssueCode.unparseableDate)), isFalse);
+    expect(
+      isExcludable(issue(ValidationIssueCode.negativeAmount, resolved: true)),
+      isFalse,
+    );
+  });
 }

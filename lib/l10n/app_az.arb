@@ -70,7 +70,6 @@
   "historyPagePlaceholder": "Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.",
   "actionClose": "Bağla",
   "actionCancel": "Ləğv et",
-  "actionConfirm": "Təsdiqlə",
   "actionRetry": "Yenidən cəhd et",
   "severityBlocking": "Bloklayır",
   "severityNeedsConfirmation": "Təsdiq tələb edir",
@@ -415,44 +414,6 @@
   },
   "mappingHint": "Hər sütun üçün fayldakı uyğun başlığı seçin. Seçiminiz fayl profilinin yeni versiyası kimi saxlanılacaq və fayl yenidən yoxlanılacaq.",
   "mappingSave": "Yadda saxla və yenidən yoxla",
-  "missingStatusTitle": "Status sütunu tapılmadı",
-  "missingStatusBody": "Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.",
-  "reasonLabel": "Səbəb (mütləq)",
-  "reasonRequired": "Səbəb yazılmalıdır.",
-  "stageBlocked": "Bloklanıb: problemlər həll edilməlidir",
-  "stageNeedsConfirmation": "Təsdiq tələb olunur",
-  "stageReady": "İxraca hazırdır",
-  "ratingIssueCounts": "Bloklayan: {blocking}, təsdiq tələb edən: {confirm}, məlumat: {info}",
-  "@ratingIssueCounts": {
-    "placeholders": {
-      "blocking": {
-        "type": "int"
-      },
-      "confirm": {
-        "type": "int"
-      },
-      "info": {
-        "type": "int"
-      }
-    }
-  },
-  "ratingDraftSaved": "Qaralama yadda saxlanıldı: {date}.",
-  "@ratingDraftSaved": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingRunDate": "Reytinq tarixi: {date}",
-  "@ratingRunDate": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingNoRunDate": "Reytinq tarixi müəyyən edilmədi.",
   "ratingExistingFinal": "{date} üçün artıq yekun reytinq var (versiya {version}). Yeni hesablama düzəliş edilmiş versiya kimi saxlanılacaq.",
   "@ratingExistingFinal": {
     "placeholders": {
@@ -465,5 +426,309 @@
     }
   },
   "ratingNewFile": "Yeni fayl",
-  "failureImportNothingToConfirm": "Təsdiq ediləcək problem qalmayıb."
+  "failureImportNothingToConfirm": "Təsdiq ediləcək problem qalmayıb.",
+  "failureImportNotExcludable": "Bu sətri reytinqdən çıxarmaq olmur.",
+  "failureImportStatusNotAddable": "Bu status siyahıya əlavə edilə bilmir.",
+  "failureAuditWrite": "Qərar jurnala yazıla bilmədi, ona görə tətbiq olunmadı. Yenidən cəhd edin.",
+  "issuesIntro": "Müqayisədən əvvəl bu məsələlər həll olunmalıdır.",
+  "issuesBlockingHeading": "Bloklayan problemlər ({count})",
+  "@issuesBlockingHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issuesConfirmHeading": "Təsdiq tələb edənlər ({count})",
+  "@issuesConfirmHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issueLocation": "Səhifə: {sheet} · Sətir: {row}",
+  "@issueLocation": {
+    "placeholders": {
+      "sheet": {
+        "type": "String"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "issueLocationColumn": "Səhifə: {sheet} · Sətir: {row} · Sütun: {column}",
+  "@issueLocationColumn": {
+    "placeholders": {
+      "sheet": {
+        "type": "String"
+      },
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "issueDetailName": "Ad: {name}",
+  "@issueDetailName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "issueDetailAmount": "Məbləğ: {amount}",
+  "@issueDetailAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "issueDetailStatus": "Status: “{status}” · {count} sətir",
+  "@issueDetailStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issueDetailBlankStatus": "Status boşdur · {count} sətir",
+  "@issueDetailBlankStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issueFixFile": "Faylı düzəldib yenidən yükləyin.",
+  "issueExcludeHint": "Sətri çıxarmaqla davam etmək olar.",
+  "issueActionConfirm": "Təsdiqlə",
+  "issueActionExclude": "Sətri çıxar",
+  "issueActionAddApproved": "Təsdiqlənmiş statuslara əlavə et",
+  "issueActionAddExcluded": "Xaric edilən statuslara əlavə et",
+  "sureTitle": "Əminsiniz?",
+  "sureContinue": "Bəli, davam et",
+  "sureConfirmBody": "“{title}” təsdiqlənəcək və yoxlama davam edəcək. Davam edilsin?",
+  "@sureConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sureExcludeBody": "Sətir {row} reytinqdən çıxarılacaq. Davam edilsin?",
+  "@sureExcludeBody": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "sureAddApprovedBody": "“{status}” statusu ({count} sətir) təsdiqlənmiş statuslara əlavə olunacaq. Davam edilsin?",
+  "@sureAddApprovedBody": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sureAddExcludedBody": "“{status}” statusu ({count} sətir) xaric edilən statuslara əlavə olunacaq. Davam edilsin?",
+  "@sureAddExcludedBody": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "issueUnreadableFile": "Fayl oxuna bilmədi",
+  "issueMissingRequiredColumn": "Vacib sütun tapılmadı",
+  "issueMissingDateSelection": "Tarix seçilməyib",
+  "issueMultipleDatesPresent": "Faylda bir neçə tarix var",
+  "issueUnparseableAmount": "Məbləğ oxuna bilmədi",
+  "issueUnparseableDate": "Tarix oxuna bilmədi",
+  "issueUncachedFormula": "Düsturun hesablanmış dəyəri yoxdur",
+  "issueInvalidRowStructure": "Sətrin quruluşu oxuna bilmir",
+  "issueMissingEmployeeName": "İşçinin adı boşdur",
+  "issueEmployeeNameTooLong": "İşçinin adı çox uzundur",
+  "issueUnresolvedEmployee": "Ad işçi siyahısında tapılmadı",
+  "issueAmbiguousEmployeeMatch": "Ad bir neçə işçiyə uyğun gəlir",
+  "issueRepeatedSaleId": "Satış nömrəsi təkrarlanır",
+  "issueReconciliationMismatch": "Yoxlama hesablamaları uyğun gəlmir",
+  "issueTotalRowMismatch": "Faylın “Cəmi” sətri detallarla uyğun gəlmir",
+  "issueUnknownStatus": "Naməlum status",
+  "issueNoRowsForSelectedDate": "Seçilmiş tarix üçün sətir yoxdur",
+  "issueNegativeEmployeeTotal": "İşçinin cəmi mənfidir",
+  "issueNegativeAmount": "Mənfi məbləğ",
+  "issueZeroAmount": "Sıfır məbləğ",
+  "issueOverRowCeiling": "Məbləğ icazə verilən həddən böyükdür",
+  "issuePossibleDuplicateRow": "Təkrar sətir ola bilər",
+  "issueHiddenStructure": "Faylda gizlədilmiş sətir, sütun və ya səhifə var",
+  "issueActiveFilterOrMergedCells": "Faylda filtr və ya birləşdirilmiş xanalar var",
+  "issueEmptyDataFile": "Faylda məlumat sətri yoxdur",
+  "issueMissingStatusColumn": "Status sütunu tapılmadı",
+  "issueNoApprovedRows": "Seçilmiş tarixdə təsdiqlənmiş satış yoxdur",
+  "issueInactiveEmployeeWithSales": "Aktiv olmayan işçinin satışı var",
+  "issueUserExcludedRow": "Sətir istifadəçi tərəfindən çıxarılıb",
+  "issueExcludedByStatus": "Statusa görə çıxarılan sətirlər",
+  "issueExcludedByDate": "Başqa tarixli sətirlər",
+  "issueBlankRowsIgnored": "Boş sətirlər",
+  "issueTotalRowsExcluded": "Cəmi sətirləri",
+  "reviewProgress": "{done} / {total} yoxlanılıb",
+  "@reviewProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewAllowedPill": "{count} icazəli",
+  "@reviewAllowedPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewApproveAll": "Hamısını təsdiqlə ({count})",
+  "@reviewApproveAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewDiff": "Fərq ",
+  "reviewPosition": "{position} / {total}",
+  "@reviewPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewNoDiff": "Fərq yoxdur",
+  "reasonRed": "Rəqəm uyğunsuzluğu",
+  "reasonAllowedRed": "Rəqəm uyğunsuzluğu · icazə verilib",
+  "reasonNoSales": "Satış yoxdur",
+  "reasonOtherDate": "Digər tarix",
+  "reviewApprove": "Təsdiqlə",
+  "reviewAllow": "İcazə ver",
+  "reviewApproveGroup": "Qrupu təsdiqlə Ctrl",
+  "reviewRevoke": "İcazəni ləğv et",
+  "reviewPrevious": "Əvvəlki fərq",
+  "reviewNext": "Növbəti fərq",
+  "reviewTagOriginal": "Orijinal · yalnız oxu",
+  "reviewTagFinal": "Yekun · redaktə olunur",
+  "reviewColRank": "Sıra",
+  "reviewColTotal": "Cəmi",
+  "reviewFooterExpected": "Cəmi (təsdiqlənmiş satışlar)",
+  "reviewFooterShown": "Cəmi",
+  "reviewAllowedRowPill": "İCAZƏ VERİLİB",
+  "reviewNotInOriginal": "Orijinalda yoxdur ∅",
+  "dialogAllowTitle": "Qırmızı sətrə icazə verilsin?",
+  "dialogAllowBody": "{name}: orijinal fayl {expected}, yekun fayl {shown}, fərq {diff}. Rəqəmlər uyğun gəlmir. Əmin deyilsinizsə, əvvəlcə F2 ilə düzəldin.",
+  "@dialogAllowBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "shown": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogAllowYes": "Bəli, icazə verirəm",
+  "reviewToastAllowed": "Qırmızı sətrə icazə verildi",
+  "reviewToastEdited": "Xana dəyişdirildi — yoxlama yeniləndi",
+  "reviewToastFinished": "Yoxlama tamamlandı",
+  "reviewKeyEnter": "Enter",
+  "reviewKeyEnterHint": "Təsdiqlə",
+  "reviewKeyCtrlEnter": "Ctrl+Enter",
+  "reviewKeyCtrlEnterHint": "Qrupu təsdiqlə",
+  "reviewKeyArrows": "↑ ↓",
+  "reviewKeyArrowsHint": "Fərqlər arasında",
+  "reviewKeyF2": "F2",
+  "reviewKeyF2Hint": "Xananı redaktə et",
+  "reviewKeyUndo": "Ctrl+Z",
+  "reviewKeyUndoHint": "Geri al",
+  "reviewKeySpace": "Space",
+  "reviewKeySpaceHint": "Mərkəzə qaytar",
+  "reviewStatusRed": "Həll olunmamış {count} qırmızı sətir var — F2 ilə düzəldin və ya icazə verin",
+  "@reviewStatusRed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewStatusWarn": "{count} sətir gözləyir",
+  "@reviewStatusWarn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewStatusAllowed": "{count} icazəli qırmızı sətir",
+  "@reviewStatusAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewStatusDone": "Hamısı yoxlanılıb",
+  "reviewFinish": "Bitir",
+  "dialogFinishTitle": "İcazə verilmiş qırmızı sətirlər var",
+  "dialogFinishBody": "Aşağıdakı sətirlərdə rəqəmlər uyğun gəlmir, amma sizin icazənizlə davam edir:",
+  "dialogFinishLine": "• {name}: {expected} → {shown}",
+  "@dialogFinishLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "shown": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogFinishBack": "Geri qayıt",
+  "dialogFinishContinue": "Davam et",
+  "resultViewReview": "Yoxlamaya bax",
+  "resultAllowedPill": "{count} icazəli qırmızı sətir",
+  "@resultAllowedPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

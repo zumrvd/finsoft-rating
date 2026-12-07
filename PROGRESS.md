@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S23
+Current step: S24
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -40,7 +40,7 @@ Current step: S23
 - [x] S22B Remove aliases completely (core, database, repositories, tests, reference oracle) and enforce the `ad. soyad` lower-case English name format (A-018, A-020)
 - [x] S22C Design foundation per `documents/DESIGN.md`: tokens, Montserrat, Material 2 theme, shell (sidebar `Bugün`/`Tarixçə`/`İşçilər`, header bar, step strip), shared widgets (buttons, pills, toast, dialog, read-only grid) (D-040, A-027)
 - [x] S22D Bugün stages on the real engine: drop, preview (file check), loading (real steps), result card
-- [ ] S23 Issues panel and resolutions — to be re-scoped as the `Sürətli yoxlama` review screen (DESIGN §10, A-017)
+- [x] S23 `Sürətli yoxlama` review screen: issue list with pop-up decisions (A-028), two-file comparison, F2 edit, dialogs A/B, audit (D-042)
 - [ ] S24 Preview and control summary — to be re-scoped (DESIGN §9–10)
 - [ ] S25 Confirm, safe export, startup recovery
 - [ ] S26 Done state and Share menu — re-scope to DESIGN §9 result stage (A-005 still applies: no email draft)

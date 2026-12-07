@@ -232,12 +232,6 @@ abstract class AppLocalizations {
   /// **'Ləğv et'**
   String get actionCancel;
 
-  /// No description provided for @actionConfirm.
-  ///
-  /// In az, this message translates to:
-  /// **'Təsdiqlə'**
-  String get actionConfirm;
-
   /// No description provided for @actionRetry.
   ///
   /// In az, this message translates to:
@@ -1246,72 +1240,6 @@ abstract class AppLocalizations {
   /// **'Yadda saxla və yenidən yoxla'**
   String get mappingSave;
 
-  /// No description provided for @missingStatusTitle.
-  ///
-  /// In az, this message translates to:
-  /// **'Status sütunu tapılmadı'**
-  String get missingStatusTitle;
-
-  /// No description provided for @missingStatusBody.
-  ///
-  /// In az, this message translates to:
-  /// **'Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.'**
-  String get missingStatusBody;
-
-  /// No description provided for @reasonLabel.
-  ///
-  /// In az, this message translates to:
-  /// **'Səbəb (mütləq)'**
-  String get reasonLabel;
-
-  /// No description provided for @reasonRequired.
-  ///
-  /// In az, this message translates to:
-  /// **'Səbəb yazılmalıdır.'**
-  String get reasonRequired;
-
-  /// No description provided for @stageBlocked.
-  ///
-  /// In az, this message translates to:
-  /// **'Bloklanıb: problemlər həll edilməlidir'**
-  String get stageBlocked;
-
-  /// No description provided for @stageNeedsConfirmation.
-  ///
-  /// In az, this message translates to:
-  /// **'Təsdiq tələb olunur'**
-  String get stageNeedsConfirmation;
-
-  /// No description provided for @stageReady.
-  ///
-  /// In az, this message translates to:
-  /// **'İxraca hazırdır'**
-  String get stageReady;
-
-  /// No description provided for @ratingIssueCounts.
-  ///
-  /// In az, this message translates to:
-  /// **'Bloklayan: {blocking}, təsdiq tələb edən: {confirm}, məlumat: {info}'**
-  String ratingIssueCounts(int blocking, int confirm, int info);
-
-  /// No description provided for @ratingDraftSaved.
-  ///
-  /// In az, this message translates to:
-  /// **'Qaralama yadda saxlanıldı: {date}.'**
-  String ratingDraftSaved(String date);
-
-  /// No description provided for @ratingRunDate.
-  ///
-  /// In az, this message translates to:
-  /// **'Reytinq tarixi: {date}'**
-  String ratingRunDate(String date);
-
-  /// No description provided for @ratingNoRunDate.
-  ///
-  /// In az, this message translates to:
-  /// **'Reytinq tarixi müəyyən edilmədi.'**
-  String get ratingNoRunDate;
-
   /// No description provided for @ratingExistingFinal.
   ///
   /// In az, this message translates to:
@@ -1329,6 +1257,677 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Təsdiq ediləcək problem qalmayıb.'**
   String get failureImportNothingToConfirm;
+
+  /// No description provided for @failureImportNotExcludable.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu sətri reytinqdən çıxarmaq olmur.'**
+  String get failureImportNotExcludable;
+
+  /// No description provided for @failureImportStatusNotAddable.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu status siyahıya əlavə edilə bilmir.'**
+  String get failureImportStatusNotAddable;
+
+  /// No description provided for @failureAuditWrite.
+  ///
+  /// In az, this message translates to:
+  /// **'Qərar jurnala yazıla bilmədi, ona görə tətbiq olunmadı. Yenidən cəhd edin.'**
+  String get failureAuditWrite;
+
+  /// No description provided for @issuesIntro.
+  ///
+  /// In az, this message translates to:
+  /// **'Müqayisədən əvvəl bu məsələlər həll olunmalıdır.'**
+  String get issuesIntro;
+
+  /// No description provided for @issuesBlockingHeading.
+  ///
+  /// In az, this message translates to:
+  /// **'Bloklayan problemlər ({count})'**
+  String issuesBlockingHeading(int count);
+
+  /// No description provided for @issuesConfirmHeading.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiq tələb edənlər ({count})'**
+  String issuesConfirmHeading(int count);
+
+  /// No description provided for @issueLocation.
+  ///
+  /// In az, this message translates to:
+  /// **'Səhifə: {sheet} · Sətir: {row}'**
+  String issueLocation(String sheet, int row);
+
+  /// No description provided for @issueLocationColumn.
+  ///
+  /// In az, this message translates to:
+  /// **'Səhifə: {sheet} · Sətir: {row} · Sütun: {column}'**
+  String issueLocationColumn(String sheet, int row, String column);
+
+  /// No description provided for @issueDetailName.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad: {name}'**
+  String issueDetailName(String name);
+
+  /// No description provided for @issueDetailAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ: {amount}'**
+  String issueDetailAmount(String amount);
+
+  /// No description provided for @issueDetailStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Status: “{status}” · {count} sətir'**
+  String issueDetailStatus(String status, int count);
+
+  /// No description provided for @issueDetailBlankStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Status boşdur · {count} sətir'**
+  String issueDetailBlankStatus(int count);
+
+  /// No description provided for @issueFixFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylı düzəldib yenidən yükləyin.'**
+  String get issueFixFile;
+
+  /// No description provided for @issueExcludeHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətri çıxarmaqla davam etmək olar.'**
+  String get issueExcludeHint;
+
+  /// No description provided for @issueActionConfirm.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlə'**
+  String get issueActionConfirm;
+
+  /// No description provided for @issueActionExclude.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətri çıxar'**
+  String get issueActionExclude;
+
+  /// No description provided for @issueActionAddApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənmiş statuslara əlavə et'**
+  String get issueActionAddApproved;
+
+  /// No description provided for @issueActionAddExcluded.
+  ///
+  /// In az, this message translates to:
+  /// **'Xaric edilən statuslara əlavə et'**
+  String get issueActionAddExcluded;
+
+  /// No description provided for @sureTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Əminsiniz?'**
+  String get sureTitle;
+
+  /// No description provided for @sureContinue.
+  ///
+  /// In az, this message translates to:
+  /// **'Bəli, davam et'**
+  String get sureContinue;
+
+  /// No description provided for @sureConfirmBody.
+  ///
+  /// In az, this message translates to:
+  /// **'“{title}” təsdiqlənəcək və yoxlama davam edəcək. Davam edilsin?'**
+  String sureConfirmBody(String title);
+
+  /// No description provided for @sureExcludeBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir {row} reytinqdən çıxarılacaq. Davam edilsin?'**
+  String sureExcludeBody(int row);
+
+  /// No description provided for @sureAddApprovedBody.
+  ///
+  /// In az, this message translates to:
+  /// **'“{status}” statusu ({count} sətir) təsdiqlənmiş statuslara əlavə olunacaq. Davam edilsin?'**
+  String sureAddApprovedBody(String status, int count);
+
+  /// No description provided for @sureAddExcludedBody.
+  ///
+  /// In az, this message translates to:
+  /// **'“{status}” statusu ({count} sətir) xaric edilən statuslara əlavə olunacaq. Davam edilsin?'**
+  String sureAddExcludedBody(String status, int count);
+
+  /// No description provided for @issueUnreadableFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl oxuna bilmədi'**
+  String get issueUnreadableFile;
+
+  /// No description provided for @issueMissingRequiredColumn.
+  ///
+  /// In az, this message translates to:
+  /// **'Vacib sütun tapılmadı'**
+  String get issueMissingRequiredColumn;
+
+  /// No description provided for @issueMissingDateSelection.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix seçilməyib'**
+  String get issueMissingDateSelection;
+
+  /// No description provided for @issueMultipleDatesPresent.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda bir neçə tarix var'**
+  String get issueMultipleDatesPresent;
+
+  /// No description provided for @issueUnparseableAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ oxuna bilmədi'**
+  String get issueUnparseableAmount;
+
+  /// No description provided for @issueUnparseableDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix oxuna bilmədi'**
+  String get issueUnparseableDate;
+
+  /// No description provided for @issueUncachedFormula.
+  ///
+  /// In az, this message translates to:
+  /// **'Düsturun hesablanmış dəyəri yoxdur'**
+  String get issueUncachedFormula;
+
+  /// No description provided for @issueInvalidRowStructure.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətrin quruluşu oxuna bilmir'**
+  String get issueInvalidRowStructure;
+
+  /// No description provided for @issueMissingEmployeeName.
+  ///
+  /// In az, this message translates to:
+  /// **'İşçinin adı boşdur'**
+  String get issueMissingEmployeeName;
+
+  /// No description provided for @issueEmployeeNameTooLong.
+  ///
+  /// In az, this message translates to:
+  /// **'İşçinin adı çox uzundur'**
+  String get issueEmployeeNameTooLong;
+
+  /// No description provided for @issueUnresolvedEmployee.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad işçi siyahısında tapılmadı'**
+  String get issueUnresolvedEmployee;
+
+  /// No description provided for @issueAmbiguousEmployeeMatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad bir neçə işçiyə uyğun gəlir'**
+  String get issueAmbiguousEmployeeMatch;
+
+  /// No description provided for @issueRepeatedSaleId.
+  ///
+  /// In az, this message translates to:
+  /// **'Satış nömrəsi təkrarlanır'**
+  String get issueRepeatedSaleId;
+
+  /// No description provided for @issueReconciliationMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlama hesablamaları uyğun gəlmir'**
+  String get issueReconciliationMismatch;
+
+  /// No description provided for @issueTotalRowMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın “Cəmi” sətri detallarla uyğun gəlmir'**
+  String get issueTotalRowMismatch;
+
+  /// No description provided for @issueUnknownStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Naməlum status'**
+  String get issueUnknownStatus;
+
+  /// No description provided for @issueNoRowsForSelectedDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Seçilmiş tarix üçün sətir yoxdur'**
+  String get issueNoRowsForSelectedDate;
+
+  /// No description provided for @issueNegativeEmployeeTotal.
+  ///
+  /// In az, this message translates to:
+  /// **'İşçinin cəmi mənfidir'**
+  String get issueNegativeEmployeeTotal;
+
+  /// No description provided for @issueNegativeAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Mənfi məbləğ'**
+  String get issueNegativeAmount;
+
+  /// No description provided for @issueZeroAmount.
+  ///
+  /// In az, this message translates to:
+  /// **'Sıfır məbləğ'**
+  String get issueZeroAmount;
+
+  /// No description provided for @issueOverRowCeiling.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ icazə verilən həddən böyükdür'**
+  String get issueOverRowCeiling;
+
+  /// No description provided for @issuePossibleDuplicateRow.
+  ///
+  /// In az, this message translates to:
+  /// **'Təkrar sətir ola bilər'**
+  String get issuePossibleDuplicateRow;
+
+  /// No description provided for @issueHiddenStructure.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda gizlədilmiş sətir, sütun və ya səhifə var'**
+  String get issueHiddenStructure;
+
+  /// No description provided for @issueActiveFilterOrMergedCells.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda filtr və ya birləşdirilmiş xanalar var'**
+  String get issueActiveFilterOrMergedCells;
+
+  /// No description provided for @issueEmptyDataFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda məlumat sətri yoxdur'**
+  String get issueEmptyDataFile;
+
+  /// No description provided for @issueMissingStatusColumn.
+  ///
+  /// In az, this message translates to:
+  /// **'Status sütunu tapılmadı'**
+  String get issueMissingStatusColumn;
+
+  /// No description provided for @issueNoApprovedRows.
+  ///
+  /// In az, this message translates to:
+  /// **'Seçilmiş tarixdə təsdiqlənmiş satış yoxdur'**
+  String get issueNoApprovedRows;
+
+  /// No description provided for @issueInactiveEmployeeWithSales.
+  ///
+  /// In az, this message translates to:
+  /// **'Aktiv olmayan işçinin satışı var'**
+  String get issueInactiveEmployeeWithSales;
+
+  /// No description provided for @issueUserExcludedRow.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir istifadəçi tərəfindən çıxarılıb'**
+  String get issueUserExcludedRow;
+
+  /// No description provided for @issueExcludedByStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Statusa görə çıxarılan sətirlər'**
+  String get issueExcludedByStatus;
+
+  /// No description provided for @issueExcludedByDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Başqa tarixli sətirlər'**
+  String get issueExcludedByDate;
+
+  /// No description provided for @issueBlankRowsIgnored.
+  ///
+  /// In az, this message translates to:
+  /// **'Boş sətirlər'**
+  String get issueBlankRowsIgnored;
+
+  /// No description provided for @issueTotalRowsExcluded.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi sətirləri'**
+  String get issueTotalRowsExcluded;
+
+  /// No description provided for @reviewProgress.
+  ///
+  /// In az, this message translates to:
+  /// **'{done} / {total} yoxlanılıb'**
+  String reviewProgress(int done, int total);
+
+  /// No description provided for @reviewAllowedPill.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} icazəli'**
+  String reviewAllowedPill(int count);
+
+  /// No description provided for @reviewApproveAll.
+  ///
+  /// In az, this message translates to:
+  /// **'Hamısını təsdiqlə ({count})'**
+  String reviewApproveAll(int count);
+
+  /// No description provided for @reviewDiff.
+  ///
+  /// In az, this message translates to:
+  /// **'Fərq '**
+  String get reviewDiff;
+
+  /// No description provided for @reviewPosition.
+  ///
+  /// In az, this message translates to:
+  /// **'{position} / {total}'**
+  String reviewPosition(int position, int total);
+
+  /// No description provided for @reviewNoDiff.
+  ///
+  /// In az, this message translates to:
+  /// **'Fərq yoxdur'**
+  String get reviewNoDiff;
+
+  /// No description provided for @reasonRed.
+  ///
+  /// In az, this message translates to:
+  /// **'Rəqəm uyğunsuzluğu'**
+  String get reasonRed;
+
+  /// No description provided for @reasonAllowedRed.
+  ///
+  /// In az, this message translates to:
+  /// **'Rəqəm uyğunsuzluğu · icazə verilib'**
+  String get reasonAllowedRed;
+
+  /// No description provided for @reasonNoSales.
+  ///
+  /// In az, this message translates to:
+  /// **'Satış yoxdur'**
+  String get reasonNoSales;
+
+  /// No description provided for @reasonOtherDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Digər tarix'**
+  String get reasonOtherDate;
+
+  /// No description provided for @reviewApprove.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlə'**
+  String get reviewApprove;
+
+  /// No description provided for @reviewAllow.
+  ///
+  /// In az, this message translates to:
+  /// **'İcazə ver'**
+  String get reviewAllow;
+
+  /// No description provided for @reviewApproveGroup.
+  ///
+  /// In az, this message translates to:
+  /// **'Qrupu təsdiqlə Ctrl'**
+  String get reviewApproveGroup;
+
+  /// No description provided for @reviewRevoke.
+  ///
+  /// In az, this message translates to:
+  /// **'İcazəni ləğv et'**
+  String get reviewRevoke;
+
+  /// No description provided for @reviewPrevious.
+  ///
+  /// In az, this message translates to:
+  /// **'Əvvəlki fərq'**
+  String get reviewPrevious;
+
+  /// No description provided for @reviewNext.
+  ///
+  /// In az, this message translates to:
+  /// **'Növbəti fərq'**
+  String get reviewNext;
+
+  /// No description provided for @reviewTagOriginal.
+  ///
+  /// In az, this message translates to:
+  /// **'Orijinal · yalnız oxu'**
+  String get reviewTagOriginal;
+
+  /// No description provided for @reviewTagFinal.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun · redaktə olunur'**
+  String get reviewTagFinal;
+
+  /// No description provided for @reviewColRank.
+  ///
+  /// In az, this message translates to:
+  /// **'Sıra'**
+  String get reviewColRank;
+
+  /// No description provided for @reviewColTotal.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi'**
+  String get reviewColTotal;
+
+  /// No description provided for @reviewFooterExpected.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi (təsdiqlənmiş satışlar)'**
+  String get reviewFooterExpected;
+
+  /// No description provided for @reviewFooterShown.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi'**
+  String get reviewFooterShown;
+
+  /// No description provided for @reviewAllowedRowPill.
+  ///
+  /// In az, this message translates to:
+  /// **'İCAZƏ VERİLİB'**
+  String get reviewAllowedRowPill;
+
+  /// No description provided for @reviewNotInOriginal.
+  ///
+  /// In az, this message translates to:
+  /// **'Orijinalda yoxdur ∅'**
+  String get reviewNotInOriginal;
+
+  /// No description provided for @dialogAllowTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Qırmızı sətrə icazə verilsin?'**
+  String get dialogAllowTitle;
+
+  /// No description provided for @dialogAllowBody.
+  ///
+  /// In az, this message translates to:
+  /// **'{name}: orijinal fayl {expected}, yekun fayl {shown}, fərq {diff}. Rəqəmlər uyğun gəlmir. Əmin deyilsinizsə, əvvəlcə F2 ilə düzəldin.'**
+  String dialogAllowBody(
+    String name,
+    String expected,
+    String shown,
+    String diff,
+  );
+
+  /// No description provided for @dialogAllowYes.
+  ///
+  /// In az, this message translates to:
+  /// **'Bəli, icazə verirəm'**
+  String get dialogAllowYes;
+
+  /// No description provided for @reviewToastAllowed.
+  ///
+  /// In az, this message translates to:
+  /// **'Qırmızı sətrə icazə verildi'**
+  String get reviewToastAllowed;
+
+  /// No description provided for @reviewToastEdited.
+  ///
+  /// In az, this message translates to:
+  /// **'Xana dəyişdirildi — yoxlama yeniləndi'**
+  String get reviewToastEdited;
+
+  /// No description provided for @reviewToastFinished.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlama tamamlandı'**
+  String get reviewToastFinished;
+
+  /// No description provided for @reviewKeyEnter.
+  ///
+  /// In az, this message translates to:
+  /// **'Enter'**
+  String get reviewKeyEnter;
+
+  /// No description provided for @reviewKeyEnterHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlə'**
+  String get reviewKeyEnterHint;
+
+  /// No description provided for @reviewKeyCtrlEnter.
+  ///
+  /// In az, this message translates to:
+  /// **'Ctrl+Enter'**
+  String get reviewKeyCtrlEnter;
+
+  /// No description provided for @reviewKeyCtrlEnterHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Qrupu təsdiqlə'**
+  String get reviewKeyCtrlEnterHint;
+
+  /// No description provided for @reviewKeyArrows.
+  ///
+  /// In az, this message translates to:
+  /// **'↑ ↓'**
+  String get reviewKeyArrows;
+
+  /// No description provided for @reviewKeyArrowsHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Fərqlər arasında'**
+  String get reviewKeyArrowsHint;
+
+  /// No description provided for @reviewKeyF2.
+  ///
+  /// In az, this message translates to:
+  /// **'F2'**
+  String get reviewKeyF2;
+
+  /// No description provided for @reviewKeyF2Hint.
+  ///
+  /// In az, this message translates to:
+  /// **'Xananı redaktə et'**
+  String get reviewKeyF2Hint;
+
+  /// No description provided for @reviewKeyUndo.
+  ///
+  /// In az, this message translates to:
+  /// **'Ctrl+Z'**
+  String get reviewKeyUndo;
+
+  /// No description provided for @reviewKeyUndoHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Geri al'**
+  String get reviewKeyUndoHint;
+
+  /// No description provided for @reviewKeySpace.
+  ///
+  /// In az, this message translates to:
+  /// **'Space'**
+  String get reviewKeySpace;
+
+  /// No description provided for @reviewKeySpaceHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Mərkəzə qaytar'**
+  String get reviewKeySpaceHint;
+
+  /// No description provided for @reviewStatusRed.
+  ///
+  /// In az, this message translates to:
+  /// **'Həll olunmamış {count} qırmızı sətir var — F2 ilə düzəldin və ya icazə verin'**
+  String reviewStatusRed(int count);
+
+  /// No description provided for @reviewStatusWarn.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} sətir gözləyir'**
+  String reviewStatusWarn(int count);
+
+  /// No description provided for @reviewStatusAllowed.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} icazəli qırmızı sətir'**
+  String reviewStatusAllowed(int count);
+
+  /// No description provided for @reviewStatusDone.
+  ///
+  /// In az, this message translates to:
+  /// **'Hamısı yoxlanılıb'**
+  String get reviewStatusDone;
+
+  /// No description provided for @reviewFinish.
+  ///
+  /// In az, this message translates to:
+  /// **'Bitir'**
+  String get reviewFinish;
+
+  /// No description provided for @dialogFinishTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'İcazə verilmiş qırmızı sətirlər var'**
+  String get dialogFinishTitle;
+
+  /// No description provided for @dialogFinishBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Aşağıdakı sətirlərdə rəqəmlər uyğun gəlmir, amma sizin icazənizlə davam edir:'**
+  String get dialogFinishBody;
+
+  /// No description provided for @dialogFinishLine.
+  ///
+  /// In az, this message translates to:
+  /// **'• {name}: {expected} → {shown}'**
+  String dialogFinishLine(String name, String expected, String shown);
+
+  /// No description provided for @dialogFinishBack.
+  ///
+  /// In az, this message translates to:
+  /// **'Geri qayıt'**
+  String get dialogFinishBack;
+
+  /// No description provided for @dialogFinishContinue.
+  ///
+  /// In az, this message translates to:
+  /// **'Davam et'**
+  String get dialogFinishContinue;
+
+  /// No description provided for @resultViewReview.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlamaya bax'**
+  String get resultViewReview;
+
+  /// No description provided for @resultAllowedPill.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} icazəli qırmızı sətir'**
+  String resultAllowedPill(int count);
 }
 
 class _AppLocalizationsDelegate

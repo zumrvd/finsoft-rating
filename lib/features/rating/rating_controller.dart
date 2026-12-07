@@ -3,12 +3,25 @@ import 'package:path/path.dart' as p;
 import 'package:rating_core/rating_core.dart';
 
 import '../../app/error_boundary.dart';
+import '../../app/failure_l10n.dart';
 import '../../app/providers.dart';
 import '../../application/output_file_name.dart';
 import '../../application/ports/app_failure.dart';
+import '../../application/review/review_session.dart';
 import '../../application/use_cases/import_day.dart';
+import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/app_toast.dart';
 import 'rating_state.dart';
+
+/// What the review screen must do after an approval key or button.
+enum ReviewNext {
+  /// Nothing more (the step was applied, or nothing changed).
+  done,
+
+  /// The current row is red: dialog A must ask first (A-023).
+  askAllow,
+}
 
 /// The shortest time each loading step stays on screen (DESIGN.md: one
 /// step every 750 ms). A step is never shown done before its work is.
@@ -139,27 +152,168 @@ final class RatingController extends Notifier<RatingState> {
     }
   }
 
-  /// Confirms the missing status column with [reason]. Returns the refusal
-  /// (for example a blank reason), or `null` on success.
-  Future<AppFailure?> confirmMissingStatus(String reason) async {
+  /// Confirms the open issue [issueId] after the user's yes in a pop-up
+  /// (A-028). Returns the refusal to show, or `null` on success.
+  Future<AppFailure?> confirmIssue(String issueId) =>
+      _decide((checked) => _importDay.confirmIssue(checked, issueId));
+
+  /// Excludes the row of issue [issueId] after the user's yes (A-028).
+  Future<AppFailure?> excludeRow(String issueId) =>
+      _decide((checked) => _importDay.excludeRow(checked, issueId));
+
+  /// Adds the unknown status [statusKey] to the approved or the excluded
+  /// list (a new parser profile version) and checks the file again.
+  Future<AppFailure?> addStatus(String statusKey, {required bool approved}) =>
+      _decide(
+        (checked) =>
+            _importDay.addStatus(checked, statusKey, approved: approved),
+      );
+
+  bool _deciding = false;
+
+  Future<AppFailure?> _decide(
+    Future<ImportOutcome> Function(ImportChecked checked) body,
+  ) async {
     final current = state;
-    if (current is! RatingChecked) return null;
-    final outcome = await _guard(
-      () => _importDay.confirmMissingStatusColumn(current.checked, reason),
-    );
-    // A refused confirmation keeps the checked day on screen.
-    if (outcome case ImportFailed(
-      :final failure,
-    ) when failure is ImportFailure) {
-      return failure;
+    if (current is! RatingChecked || _deciding) return null;
+    _deciding = true;
+    try {
+      final outcome = await _guard(() => body(current.checked));
+      // A refused decision keeps the checked day on screen.
+      if (outcome case ImportFailed(
+        :final failure,
+      ) when failure is ImportFailure) {
+        return failure;
+      }
+      state = switch (outcome) {
+        // A new check of the same file keeps the chosen name and screen.
+        ImportChecked() => current.copyWith(checked: outcome),
+        _ => _toState(current.fileName, outcome),
+      };
+      return null;
+    } finally {
+      _deciding = false;
     }
-    state = switch (outcome) {
-      // A new check of the same file keeps the chosen name and screen.
-      ImportChecked() => current.copyWith(checked: outcome),
-      _ => _toState(current.fileName, outcome),
-    };
-    return null;
   }
+
+  /// Enter / "Təsdiqlə": approves the current orange row, or asks for
+  /// dialog A on a red row.
+  Future<ReviewNext> reviewApproveCurrent() =>
+      _review((s) => s.approveCurrent());
+
+  /// Ctrl+Enter / "Qrupu təsdiqlə".
+  Future<ReviewNext> reviewApproveGroup() => _review((s) => s.approveGroup());
+
+  /// "Hamısını təsdiqlə": every orange row, never a red one.
+  Future<void> reviewApproveAll() => _review((s) => s.approveAll());
+
+  /// Dialog A's "Bəli, icazə verirəm": allows the current red row.
+  Future<void> reviewAllowRed() async {
+    final before = _session;
+    await _review((s) => s.allowCurrentRed());
+    if (!identical(before, _session)) {
+      _toast((l10n) => l10n.reviewToastAllowed);
+    }
+  }
+
+  /// "İcazəni ləğv et".
+  Future<void> reviewRevokeAllowance() =>
+      _review((s) => s.revokeCurrentAllowance());
+
+  /// F2 edit of row [index]'s total. Returns whether it was applied.
+  Future<bool> reviewEditTotal(int index, Money value) async {
+    final before = _session;
+    await _review((s) => s.editShown(index, value));
+    final changed = !identical(before, _session);
+    if (changed) _toast((l10n) => l10n.reviewToastEdited);
+    return changed;
+  }
+
+  /// Ctrl+Z.
+  Future<void> reviewUndo() => _review((s) => s.undo());
+
+  /// ↑ / ↓ (no audit: moving decides nothing).
+  void reviewMove(int delta) => _setSession(_session?.move(delta));
+
+  /// A click on a final-file row.
+  void reviewSelect(int index) => _setSession(_session?.select(index));
+
+  /// "Bitir" (after dialog B when rows were allowed): marks the review
+  /// finished and returns to the result. Finalizing and writing the file
+  /// come with the export (S25).
+  Future<void> reviewFinish() async {
+    await _review((s) => s.finish());
+    final current = state;
+    if (current is RatingChecked && current.review?.finished == true) {
+      state = current.copyWith(reviewOpen: false);
+      _toast((l10n) => l10n.reviewToastFinished);
+    }
+  }
+
+  ReviewSession? get _session => switch (state) {
+    RatingChecked(:final review) => review,
+    _ => null,
+  };
+
+  void _setSession(ReviewSession? next) {
+    final current = state;
+    if (next != null && current is RatingChecked) {
+      state = current.copyWith(review: next);
+    }
+  }
+
+  bool _reviewing = false;
+
+  /// Applies a review step: its event is audit-logged first, and only a
+  /// recorded step changes the screen (a failed write keeps the old state
+  /// and shows the reason).
+  Future<ReviewNext> _review(
+    ReviewStep Function(ReviewSession s) action,
+  ) async {
+    final current = state;
+    final session = _session;
+    if (current is! RatingChecked || session == null || _reviewing) {
+      return ReviewNext.done;
+    }
+    final step = action(session);
+    if (step.needsAllowDialog) return ReviewNext.askAllow;
+    final event = step.event;
+    if (event != null) {
+      _reviewing = true;
+      try {
+        final draft = current.checked.draft;
+        final runDate = current.checked.ranking.runDate;
+        final recorded = await ref
+            .read(auditRecorderProvider)
+            .record(
+              actor: ref.read(actorProvider),
+              actionCode: reviewAuditCode(event.code),
+              entityType: draft == null ? 'run_date' : 'run',
+              entityId: draft?.id ?? runDate?.toIsoString() ?? '',
+              metadata: reviewAuditMetadata(event),
+            );
+        if (recorded case Err(:final error)) {
+          _toast((l10n) => failureMessage(l10n, error));
+          return ReviewNext.done;
+        }
+      } on Object catch (e) {
+        ref.read(unexpectedErrorProvider.notifier).report(e);
+        return ReviewNext.done;
+      } finally {
+        _reviewing = false;
+      }
+    }
+    // The state may have moved on while the entry was written.
+    final latest = state;
+    if (latest is RatingChecked && identical(latest.review, session)) {
+      state = latest.copyWith(review: step.session);
+    }
+    return ReviewNext.done;
+  }
+
+  void _toast(String Function(AppLocalizations l10n) text) => ref
+      .read(toastProvider.notifier)
+      .show(text(ref.read(appLocalizationsProvider)));
 
   /// Drops the current file and returns to idle ("Yanlış fayl", "Yeni
   /// fayl").
@@ -221,3 +375,23 @@ final class RatingController extends Notifier<RatingState> {
 /// The Rating page controller.
 final ratingControllerProvider =
     NotifierProvider<RatingController, RatingState>(RatingController.new);
+
+/// Audit action code of a review event (codes only, never names).
+String reviewAuditCode(ReviewEventCode code) => switch (code) {
+  ReviewEventCode.approved => 'review_rows_approved',
+  ReviewEventCode.redAllowed => 'review_red_row_allowed',
+  ReviewEventCode.allowanceRevoked => 'review_red_allowance_revoked',
+  ReviewEventCode.cellEdited => 'review_total_edited',
+  ReviewEventCode.undone => 'review_undone',
+  ReviewEventCode.finished => 'review_finished',
+};
+
+/// Audit metadata of a review event: employee IDs, the approval mode and
+/// counts; the two amounts only for an allowed red row (A-023).
+Map<String, Object?> reviewAuditMetadata(ReviewEvent event) => {
+  'employee_ids': event.employeeIds,
+  'mode': ?event.mode?.name,
+  'count': ?event.count,
+  'expected_minor': ?event.expectedMinor,
+  'shown_minor': ?event.shownMinor,
+};

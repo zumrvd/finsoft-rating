@@ -88,8 +88,9 @@ abstract final class AppColors {
   /// Approved line background.
   static const Color doneRow = Color(0xFFEFEFEF);
 
-  /// Approved line text.
-  static const Color doneText = Color(0xFF7A8089);
+  /// Approved line text. Darker than the guide's #7A8089, which reads
+  /// at 3.5:1 only (NOTES.md S23).
+  static const Color doneText = Color(0xFF555C66);
 
   /// Current approved line.
   static const Color doneCurrent = Color(0xFFD5D8DD);
@@ -123,6 +124,21 @@ abstract final class AppColors {
 
   /// Ripple, highlight and hover colour: none.
   static const Color none = Color(0x00000000);
+
+  /// Review pane border (DESIGN.md Step 9).
+  static const Color paneBorder = Color(0xFFD9D9D9);
+
+  /// Review footer and bottom-bar top border.
+  static const Color footerBorder = Color(0xFFE5E5E5);
+
+  /// Review pane footer background.
+  static const Color footerBg = Color(0xFFFBFBFB);
+
+  /// Review progress bar track.
+  static const Color progressTrack = Color(0xFFDDE3EE);
+
+  /// Centre guide line: primary at 40%.
+  static const Color guideLine = Color.fromRGBO(1, 63, 124, 0.4);
 }
 
 /// Font family and fallback (DESIGN.md Step 1).
@@ -292,6 +308,30 @@ abstract final class AppText {
     color: AppColors.primary2,
   );
 
+  /// Review toolbar and bottom-bar text (12 px, muted).
+  static const TextStyle reviewToolbar = TextStyle(
+    fontSize: 12,
+    fontWeight: _n,
+    color: AppColors.muted,
+  );
+
+  /// Review pane file name, footer and status text (12 px bold).
+  static const TextStyle reviewBold12 = TextStyle(
+    fontSize: 12,
+    fontWeight: _b,
+    color: AppColors.gridText,
+  );
+
+  /// Review pane tag pills and gutter label (11 px bold).
+  static const TextStyle reviewTag = TextStyle(fontSize: 11, fontWeight: _b);
+
+  /// "İCAZƏ VERİLİB" row pill (10 px bold white).
+  static const TextStyle allowedPill = TextStyle(
+    fontSize: 10,
+    fontWeight: _b,
+    color: AppColors.white,
+  );
+
   /// Every style above, for the two-weights check.
   static const List<TextStyle> all = [
     body,
@@ -317,6 +357,10 @@ abstract final class AppText {
     sectionTitle,
     fileName,
     reviewBar,
+    reviewToolbar,
+    reviewBold12,
+    reviewTag,
+    allowedPill,
   ];
 }
 
@@ -597,6 +641,124 @@ abstract final class AppSizes {
 
   /// Scrollbar thickness.
   static const double scrollbarThickness = 8;
+
+  /// Review toolbar height (Row B).
+  static const double reviewToolbarHeight = 40;
+
+  /// Review progress bar.
+  static const Size reviewProgress = Size(110, 8);
+
+  /// Review progress bar radius.
+  static const double reviewProgressRadius = 4;
+
+  /// Up / down icon buttons.
+  static const double reviewIconButton = 34;
+
+  /// Gutter between the panes.
+  static const double reviewGutter = 130;
+
+  /// Pane radius.
+  static const double reviewPaneRadius = 6;
+
+  /// Pane head height.
+  static const double reviewPaneHead = 34;
+
+  /// Pane column header and footer height.
+  static const double reviewPaneBar = 28;
+
+  /// Smallest viewport height.
+  static const double reviewViewportMin = 270;
+
+  /// Left columns: Tarix, Məbləğ, Status.
+  static const double reviewLeftDate = 90;
+
+  /// Left amount column.
+  static const double reviewLeftAmount = 90;
+
+  /// Left status column.
+  static const double reviewLeftStatus = 60;
+
+  /// Right columns: Sıra, Cəmi.
+  static const double reviewRightRank = 44;
+
+  /// Right total column.
+  static const double reviewRightTotal = 100;
+
+  /// Gutter arrow painter.
+  static const Size reviewArrow = Size(100, 24);
+
+  /// Arrow stroke.
+  static const double reviewArrowStroke = 2;
+
+  /// Arrowhead stroke length.
+  static const double reviewArrowHead = 7;
+
+  /// Allowed-red inset border.
+  static const double reviewAllowedBorder = 2;
+
+  /// Gutter label padding.
+  static const EdgeInsets reviewGutterLabel = EdgeInsets.symmetric(
+    vertical: 2,
+    horizontal: 4,
+  );
+
+  /// "İCAZƏ VERİLİB" pill padding.
+  static const EdgeInsets reviewAllowedPill = EdgeInsets.symmetric(
+    vertical: 1,
+    horizontal: 6,
+  );
+
+  /// Pane tag pill padding.
+  static const EdgeInsets reviewTag = EdgeInsets.symmetric(horizontal: 8);
+
+  /// kbd box padding.
+  static const EdgeInsets kbdPadding = EdgeInsets.symmetric(
+    vertical: 1,
+    horizontal: 5,
+  );
+
+  /// Bottom bar top padding.
+  static const double reviewBottomTop = 10;
+
+  /// "Bitir" height.
+  static const double finishHeight = 38;
+
+  /// "Bitir" horizontal padding.
+  static const double finishPadH = 20;
+
+  /// F2 edit field height.
+  static const double editFieldHeight = 21;
+
+  /// F2 edit field border.
+  static const double editFieldBorder = 2;
+}
+
+/// The review gutter arrow's geometry (DESIGN.md Step 9), in the
+/// painter's 100 × 24 box.
+abstract final class ArrowGeometry {
+  /// Line height.
+  static const double y = 12;
+
+  /// Left end of the line.
+  static const double start = 8;
+
+  /// Right end of the line.
+  static const double end = 92;
+
+  /// Left end when the row has no original rows.
+  static const double noLeftStart = 15;
+
+  /// "∅" circle centre.
+  static const Offset circleCentre = Offset(9, 12);
+
+  /// "∅" circle radius.
+  static const double circleRadius = 6;
+
+  /// "∅" slash start.
+  static const Offset slashFrom = Offset(5, 16);
+
+  /// "∅" slash end.
+  static const Offset slashTo = Offset(13, 8);
 }
 
 /// Durations.
@@ -609,6 +771,9 @@ abstract final class AppDurations {
 
   /// How long a toast stays after fading in.
   static const Duration toastStay = Duration(milliseconds: 2200);
+
+  /// Review pane alignment (DESIGN.md Step 9: 250 ms, ease-out).
+  static const Duration reviewAlign = Duration(milliseconds: 250);
 }
 
 /// The only two shadows (DESIGN.md Step 2).
@@ -684,4 +849,7 @@ abstract final class AppIcons {
 
   /// Information (not in the guide's list; see NOTES.md).
   static const IconData info = Icons.info_outline;
+
+  /// Enter key mark: Montserrat has no `↵` glyph.
+  static const IconData enter = Icons.keyboard_return;
 }

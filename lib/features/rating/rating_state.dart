@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../../application/ports/app_failure.dart';
+import '../../application/review/review_session.dart';
 import '../../application/use_cases/import_day.dart';
 
 /// The Rating page states, mapped to the guide's Bugün stages (DESIGN.md
 /// Step 8): drop = `idle`, `checking` (reading), `failed` and the two
 /// intake questions (date, column mapping); preview = [RatingPreview];
-/// loading = [RatingLoading]; result = [RatingChecked] (with the interim
-/// review screen when `reviewOpen`). `exporting` and `done` arrive in
+/// loading = [RatingLoading]; result = [RatingChecked] (with the review
+/// screen "Sürətli yoxlama" when `reviewOpen`). `exporting` and `done` arrive in
 /// S25–S26.
 @immutable
 sealed class RatingState {
@@ -115,34 +116,48 @@ sealed class RatingChecked extends RatingState {
     required this.checked,
     required this.outputBaseName,
     required this.reviewOpen,
+    required this.review,
   });
 
-  /// The state for [checked]'s stage.
+  /// The state for [checked]'s stage. A ready day gets a fresh review
+  /// session unless [review] is given.
   factory RatingChecked.of(
     String fileName,
     ImportChecked checked, {
     required String outputBaseName,
     bool reviewOpen = false,
-  }) => switch (checked.stage) {
-    ImportStage.blocked => RatingBlocked(
-      fileName: fileName,
-      checked: checked,
-      outputBaseName: outputBaseName,
-      reviewOpen: reviewOpen,
-    ),
-    ImportStage.needsConfirmation => RatingNeedsConfirmation(
-      fileName: fileName,
-      checked: checked,
-      outputBaseName: outputBaseName,
-      reviewOpen: reviewOpen,
-    ),
-    ImportStage.ready => RatingReady(
-      fileName: fileName,
-      checked: checked,
-      outputBaseName: outputBaseName,
-      reviewOpen: reviewOpen,
-    ),
-  };
+    ReviewSession? review,
+  }) {
+    final session =
+        review ??
+        switch (checked.reviewModel) {
+          final model? => ReviewSession.start(model),
+          null => null,
+        };
+    return switch (checked.stage) {
+      ImportStage.blocked => RatingBlocked(
+        fileName: fileName,
+        checked: checked,
+        outputBaseName: outputBaseName,
+        reviewOpen: reviewOpen,
+        review: null,
+      ),
+      ImportStage.needsConfirmation => RatingNeedsConfirmation(
+        fileName: fileName,
+        checked: checked,
+        outputBaseName: outputBaseName,
+        reviewOpen: reviewOpen,
+        review: null,
+      ),
+      ImportStage.ready => RatingReady(
+        fileName: fileName,
+        checked: checked,
+        outputBaseName: outputBaseName,
+        reviewOpen: reviewOpen,
+        review: session,
+      ),
+    };
+  }
 
   /// Name of the file.
   final String fileName;
@@ -156,20 +171,26 @@ sealed class RatingChecked extends RatingState {
   /// Whether the review screen ("Sürətli yoxlama") is open.
   final bool reviewOpen;
 
-  /// A copy with [checked], [outputBaseName] or [reviewOpen] replaced.
+  /// The two-file review of a ready day; `null` while issues remain (the
+  /// review then lists them first).
+  final ReviewSession? review;
+
+  /// A copy with fields replaced. A new [checked] starts a new review.
   RatingChecked copyWith({
     ImportChecked? checked,
     String? outputBaseName,
     bool? reviewOpen,
+    ReviewSession? review,
   }) => RatingChecked.of(
     fileName,
     checked ?? this.checked,
     outputBaseName: outputBaseName ?? this.outputBaseName,
     reviewOpen: reviewOpen ?? this.reviewOpen,
+    review: review ?? (checked == null ? this.review : null),
   );
 }
 
-/// At least one blocking issue (S23 shows and resolves them).
+/// At least one blocking issue (the review lists and resolves them).
 final class RatingBlocked extends RatingChecked {
   /// Creates a [RatingBlocked].
   const RatingBlocked({
@@ -177,10 +198,11 @@ final class RatingBlocked extends RatingChecked {
     required super.checked,
     required super.outputBaseName,
     required super.reviewOpen,
+    required super.review,
   });
 }
 
-/// Waiting for confirmations (S23).
+/// Waiting for confirmations (the review lists them).
 final class RatingNeedsConfirmation extends RatingChecked {
   /// Creates a [RatingNeedsConfirmation].
   const RatingNeedsConfirmation({
@@ -188,10 +210,11 @@ final class RatingNeedsConfirmation extends RatingChecked {
     required super.checked,
     required super.outputBaseName,
     required super.reviewOpen,
+    required super.review,
   });
 }
 
-/// Every check passed (S24 shows the control summary).
+/// Every check passed; the two-file review runs on [review].
 final class RatingReady extends RatingChecked {
   /// Creates a [RatingReady].
   const RatingReady({
@@ -199,6 +222,7 @@ final class RatingReady extends RatingChecked {
     required super.checked,
     required super.outputBaseName,
     required super.reviewOpen,
+    required super.review,
   });
 }
 

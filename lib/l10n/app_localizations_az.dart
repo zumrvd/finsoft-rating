@@ -95,9 +95,6 @@ class AppLocalizationsAz extends AppLocalizations {
   String get actionCancel => 'Ləğv et';
 
   @override
-  String get actionConfirm => 'Təsdiqlə';
-
-  @override
   String get actionRetry => 'Yenidən cəhd et';
 
   @override
@@ -694,46 +691,6 @@ class AppLocalizationsAz extends AppLocalizations {
   String get mappingSave => 'Yadda saxla və yenidən yoxla';
 
   @override
-  String get missingStatusTitle => 'Status sütunu tapılmadı';
-
-  @override
-  String get missingStatusBody =>
-      'Faylda status sütunu yoxdur. Təsdiq etsəniz, seçilmiş tarixin bütün sətirləri təsdiqlənmiş satış sayılacaq.';
-
-  @override
-  String get reasonLabel => 'Səbəb (mütləq)';
-
-  @override
-  String get reasonRequired => 'Səbəb yazılmalıdır.';
-
-  @override
-  String get stageBlocked => 'Bloklanıb: problemlər həll edilməlidir';
-
-  @override
-  String get stageNeedsConfirmation => 'Təsdiq tələb olunur';
-
-  @override
-  String get stageReady => 'İxraca hazırdır';
-
-  @override
-  String ratingIssueCounts(int blocking, int confirm, int info) {
-    return 'Bloklayan: $blocking, təsdiq tələb edən: $confirm, məlumat: $info';
-  }
-
-  @override
-  String ratingDraftSaved(String date) {
-    return 'Qaralama yadda saxlanıldı: $date.';
-  }
-
-  @override
-  String ratingRunDate(String date) {
-    return 'Reytinq tarixi: $date';
-  }
-
-  @override
-  String get ratingNoRunDate => 'Reytinq tarixi müəyyən edilmədi.';
-
-  @override
   String ratingExistingFinal(String date, int version) {
     return '$date üçün artıq yekun reytinq var (versiya $version). Yeni hesablama düzəliş edilmiş versiya kimi saxlanılacaq.';
   }
@@ -744,4 +701,396 @@ class AppLocalizationsAz extends AppLocalizations {
   @override
   String get failureImportNothingToConfirm =>
       'Təsdiq ediləcək problem qalmayıb.';
+
+  @override
+  String get failureImportNotExcludable =>
+      'Bu sətri reytinqdən çıxarmaq olmur.';
+
+  @override
+  String get failureImportStatusNotAddable =>
+      'Bu status siyahıya əlavə edilə bilmir.';
+
+  @override
+  String get failureAuditWrite =>
+      'Qərar jurnala yazıla bilmədi, ona görə tətbiq olunmadı. Yenidən cəhd edin.';
+
+  @override
+  String get issuesIntro => 'Müqayisədən əvvəl bu məsələlər həll olunmalıdır.';
+
+  @override
+  String issuesBlockingHeading(int count) {
+    return 'Bloklayan problemlər ($count)';
+  }
+
+  @override
+  String issuesConfirmHeading(int count) {
+    return 'Təsdiq tələb edənlər ($count)';
+  }
+
+  @override
+  String issueLocation(String sheet, int row) {
+    return 'Səhifə: $sheet · Sətir: $row';
+  }
+
+  @override
+  String issueLocationColumn(String sheet, int row, String column) {
+    return 'Səhifə: $sheet · Sətir: $row · Sütun: $column';
+  }
+
+  @override
+  String issueDetailName(String name) {
+    return 'Ad: $name';
+  }
+
+  @override
+  String issueDetailAmount(String amount) {
+    return 'Məbləğ: $amount';
+  }
+
+  @override
+  String issueDetailStatus(String status, int count) {
+    return 'Status: “$status” · $count sətir';
+  }
+
+  @override
+  String issueDetailBlankStatus(int count) {
+    return 'Status boşdur · $count sətir';
+  }
+
+  @override
+  String get issueFixFile => 'Faylı düzəldib yenidən yükləyin.';
+
+  @override
+  String get issueExcludeHint => 'Sətri çıxarmaqla davam etmək olar.';
+
+  @override
+  String get issueActionConfirm => 'Təsdiqlə';
+
+  @override
+  String get issueActionExclude => 'Sətri çıxar';
+
+  @override
+  String get issueActionAddApproved => 'Təsdiqlənmiş statuslara əlavə et';
+
+  @override
+  String get issueActionAddExcluded => 'Xaric edilən statuslara əlavə et';
+
+  @override
+  String get sureTitle => 'Əminsiniz?';
+
+  @override
+  String get sureContinue => 'Bəli, davam et';
+
+  @override
+  String sureConfirmBody(String title) {
+    return '“$title” təsdiqlənəcək və yoxlama davam edəcək. Davam edilsin?';
+  }
+
+  @override
+  String sureExcludeBody(int row) {
+    return 'Sətir $row reytinqdən çıxarılacaq. Davam edilsin?';
+  }
+
+  @override
+  String sureAddApprovedBody(String status, int count) {
+    return '“$status” statusu ($count sətir) təsdiqlənmiş statuslara əlavə olunacaq. Davam edilsin?';
+  }
+
+  @override
+  String sureAddExcludedBody(String status, int count) {
+    return '“$status” statusu ($count sətir) xaric edilən statuslara əlavə olunacaq. Davam edilsin?';
+  }
+
+  @override
+  String get issueUnreadableFile => 'Fayl oxuna bilmədi';
+
+  @override
+  String get issueMissingRequiredColumn => 'Vacib sütun tapılmadı';
+
+  @override
+  String get issueMissingDateSelection => 'Tarix seçilməyib';
+
+  @override
+  String get issueMultipleDatesPresent => 'Faylda bir neçə tarix var';
+
+  @override
+  String get issueUnparseableAmount => 'Məbləğ oxuna bilmədi';
+
+  @override
+  String get issueUnparseableDate => 'Tarix oxuna bilmədi';
+
+  @override
+  String get issueUncachedFormula => 'Düsturun hesablanmış dəyəri yoxdur';
+
+  @override
+  String get issueInvalidRowStructure => 'Sətrin quruluşu oxuna bilmir';
+
+  @override
+  String get issueMissingEmployeeName => 'İşçinin adı boşdur';
+
+  @override
+  String get issueEmployeeNameTooLong => 'İşçinin adı çox uzundur';
+
+  @override
+  String get issueUnresolvedEmployee => 'Ad işçi siyahısında tapılmadı';
+
+  @override
+  String get issueAmbiguousEmployeeMatch => 'Ad bir neçə işçiyə uyğun gəlir';
+
+  @override
+  String get issueRepeatedSaleId => 'Satış nömrəsi təkrarlanır';
+
+  @override
+  String get issueReconciliationMismatch =>
+      'Yoxlama hesablamaları uyğun gəlmir';
+
+  @override
+  String get issueTotalRowMismatch =>
+      'Faylın “Cəmi” sətri detallarla uyğun gəlmir';
+
+  @override
+  String get issueUnknownStatus => 'Naməlum status';
+
+  @override
+  String get issueNoRowsForSelectedDate => 'Seçilmiş tarix üçün sətir yoxdur';
+
+  @override
+  String get issueNegativeEmployeeTotal => 'İşçinin cəmi mənfidir';
+
+  @override
+  String get issueNegativeAmount => 'Mənfi məbləğ';
+
+  @override
+  String get issueZeroAmount => 'Sıfır məbləğ';
+
+  @override
+  String get issueOverRowCeiling => 'Məbləğ icazə verilən həddən böyükdür';
+
+  @override
+  String get issuePossibleDuplicateRow => 'Təkrar sətir ola bilər';
+
+  @override
+  String get issueHiddenStructure =>
+      'Faylda gizlədilmiş sətir, sütun və ya səhifə var';
+
+  @override
+  String get issueActiveFilterOrMergedCells =>
+      'Faylda filtr və ya birləşdirilmiş xanalar var';
+
+  @override
+  String get issueEmptyDataFile => 'Faylda məlumat sətri yoxdur';
+
+  @override
+  String get issueMissingStatusColumn => 'Status sütunu tapılmadı';
+
+  @override
+  String get issueNoApprovedRows =>
+      'Seçilmiş tarixdə təsdiqlənmiş satış yoxdur';
+
+  @override
+  String get issueInactiveEmployeeWithSales =>
+      'Aktiv olmayan işçinin satışı var';
+
+  @override
+  String get issueUserExcludedRow => 'Sətir istifadəçi tərəfindən çıxarılıb';
+
+  @override
+  String get issueExcludedByStatus => 'Statusa görə çıxarılan sətirlər';
+
+  @override
+  String get issueExcludedByDate => 'Başqa tarixli sətirlər';
+
+  @override
+  String get issueBlankRowsIgnored => 'Boş sətirlər';
+
+  @override
+  String get issueTotalRowsExcluded => 'Cəmi sətirləri';
+
+  @override
+  String reviewProgress(int done, int total) {
+    return '$done / $total yoxlanılıb';
+  }
+
+  @override
+  String reviewAllowedPill(int count) {
+    return '$count icazəli';
+  }
+
+  @override
+  String reviewApproveAll(int count) {
+    return 'Hamısını təsdiqlə ($count)';
+  }
+
+  @override
+  String get reviewDiff => 'Fərq ';
+
+  @override
+  String reviewPosition(int position, int total) {
+    return '$position / $total';
+  }
+
+  @override
+  String get reviewNoDiff => 'Fərq yoxdur';
+
+  @override
+  String get reasonRed => 'Rəqəm uyğunsuzluğu';
+
+  @override
+  String get reasonAllowedRed => 'Rəqəm uyğunsuzluğu · icazə verilib';
+
+  @override
+  String get reasonNoSales => 'Satış yoxdur';
+
+  @override
+  String get reasonOtherDate => 'Digər tarix';
+
+  @override
+  String get reviewApprove => 'Təsdiqlə';
+
+  @override
+  String get reviewAllow => 'İcazə ver';
+
+  @override
+  String get reviewApproveGroup => 'Qrupu təsdiqlə Ctrl';
+
+  @override
+  String get reviewRevoke => 'İcazəni ləğv et';
+
+  @override
+  String get reviewPrevious => 'Əvvəlki fərq';
+
+  @override
+  String get reviewNext => 'Növbəti fərq';
+
+  @override
+  String get reviewTagOriginal => 'Orijinal · yalnız oxu';
+
+  @override
+  String get reviewTagFinal => 'Yekun · redaktə olunur';
+
+  @override
+  String get reviewColRank => 'Sıra';
+
+  @override
+  String get reviewColTotal => 'Cəmi';
+
+  @override
+  String get reviewFooterExpected => 'Cəmi (təsdiqlənmiş satışlar)';
+
+  @override
+  String get reviewFooterShown => 'Cəmi';
+
+  @override
+  String get reviewAllowedRowPill => 'İCAZƏ VERİLİB';
+
+  @override
+  String get reviewNotInOriginal => 'Orijinalda yoxdur ∅';
+
+  @override
+  String get dialogAllowTitle => 'Qırmızı sətrə icazə verilsin?';
+
+  @override
+  String dialogAllowBody(
+    String name,
+    String expected,
+    String shown,
+    String diff,
+  ) {
+    return '$name: orijinal fayl $expected, yekun fayl $shown, fərq $diff. Rəqəmlər uyğun gəlmir. Əmin deyilsinizsə, əvvəlcə F2 ilə düzəldin.';
+  }
+
+  @override
+  String get dialogAllowYes => 'Bəli, icazə verirəm';
+
+  @override
+  String get reviewToastAllowed => 'Qırmızı sətrə icazə verildi';
+
+  @override
+  String get reviewToastEdited => 'Xana dəyişdirildi — yoxlama yeniləndi';
+
+  @override
+  String get reviewToastFinished => 'Yoxlama tamamlandı';
+
+  @override
+  String get reviewKeyEnter => 'Enter';
+
+  @override
+  String get reviewKeyEnterHint => 'Təsdiqlə';
+
+  @override
+  String get reviewKeyCtrlEnter => 'Ctrl+Enter';
+
+  @override
+  String get reviewKeyCtrlEnterHint => 'Qrupu təsdiqlə';
+
+  @override
+  String get reviewKeyArrows => '↑ ↓';
+
+  @override
+  String get reviewKeyArrowsHint => 'Fərqlər arasında';
+
+  @override
+  String get reviewKeyF2 => 'F2';
+
+  @override
+  String get reviewKeyF2Hint => 'Xananı redaktə et';
+
+  @override
+  String get reviewKeyUndo => 'Ctrl+Z';
+
+  @override
+  String get reviewKeyUndoHint => 'Geri al';
+
+  @override
+  String get reviewKeySpace => 'Space';
+
+  @override
+  String get reviewKeySpaceHint => 'Mərkəzə qaytar';
+
+  @override
+  String reviewStatusRed(int count) {
+    return 'Həll olunmamış $count qırmızı sətir var — F2 ilə düzəldin və ya icazə verin';
+  }
+
+  @override
+  String reviewStatusWarn(int count) {
+    return '$count sətir gözləyir';
+  }
+
+  @override
+  String reviewStatusAllowed(int count) {
+    return '$count icazəli qırmızı sətir';
+  }
+
+  @override
+  String get reviewStatusDone => 'Hamısı yoxlanılıb';
+
+  @override
+  String get reviewFinish => 'Bitir';
+
+  @override
+  String get dialogFinishTitle => 'İcazə verilmiş qırmızı sətirlər var';
+
+  @override
+  String get dialogFinishBody =>
+      'Aşağıdakı sətirlərdə rəqəmlər uyğun gəlmir, amma sizin icazənizlə davam edir:';
+
+  @override
+  String dialogFinishLine(String name, String expected, String shown) {
+    return '• $name: $expected → $shown';
+  }
+
+  @override
+  String get dialogFinishBack => 'Geri qayıt';
+
+  @override
+  String get dialogFinishContinue => 'Davam et';
+
+  @override
+  String get resultViewReview => 'Yoxlamaya bax';
+
+  @override
+  String resultAllowedPill(int count) {
+    return '$count icazəli qırmızı sətir';
+  }
 }

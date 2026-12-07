@@ -25,6 +25,12 @@ final class ResultView extends ConsumerWidget {
   /// Key of the pill with the open needs-confirmation count.
   static const Key warnPillKey = ValueKey('result-warn-pill');
 
+  /// Key of the allowed red rows pill.
+  static const Key allowedPillKey = ValueKey('result-allowed-pill');
+
+  /// The warning that a final rating already exists for the day.
+  static const Key existingFinalKey = ValueKey('result-existing-final');
+
   /// The current state.
   final RatingChecked state;
 
@@ -34,12 +40,23 @@ final class ResultView extends ConsumerWidget {
     final money = ref.watch(moneyFormatterProvider);
     final controller = ref.read(ratingControllerProvider.notifier);
     final ranking = state.checked.ranking;
+    final review = state.review;
     int open(IssueSeverity s) =>
         ranking.issues.where((i) => i.severity == s && !i.isResolved).length;
-    final total = ranking.rankedRows.fold(
-      Money.zero,
-      (sum, row) => sum + row.total,
-    );
+    // Before the day is ready the counts are the open issues; then they are
+    // the review's unresolved red and orange rows.
+    final redCount = review?.unresolvedRedCount ?? open(IssueSeverity.blocking);
+    final warnCount =
+        review?.unresolvedWarnCount ?? open(IssueSeverity.needsConfirmation);
+    final finished = review?.finished ?? false;
+    final allowed = review?.allowedRed.length ?? 0;
+    // Sum of the totals shown in the final file (edits included).
+    final total =
+        review?.shownTotal ??
+        ranking.rankedRows.fold<Money>(
+          Money.zero,
+          (sum, row) => sum + row.total,
+        );
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSizes.resultMaxWidth),
@@ -83,21 +100,50 @@ final class ResultView extends ConsumerWidget {
                 style: AppText.muted12,
                 textAlign: TextAlign.center,
               ),
+              if (state.checked.latestFinal case final last?)
+                Text(
+                  l10n.ratingExistingFinal(
+                    last.runDate.toIsoString(),
+                    last.versionNo,
+                  ),
+                  key: ResultView.existingFinalKey,
+                  style: AppText.reviewBold12.copyWith(
+                    color: AppColors.errText,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               AppPill(
                 label: l10n.statusNotApproved,
                 variant: AppPillVariant.warn,
                 icon: AppIcons.warn,
               ),
-              _ReviewButton(
-                label: l10n.reviewTitle,
-                blocking: l10n.resultBlockingCount(
-                  open(IssueSeverity.blocking),
+              if (allowed > 0)
+                Container(
+                  key: ResultView.allowedPillKey,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.errText),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: AppPill(
+                    label: l10n.resultAllowedPill(allowed),
+                    variant: AppPillVariant.err,
+                    icon: AppIcons.xcircle,
+                  ),
                 ),
-                warn: l10n.resultWarnCount(
-                  open(IssueSeverity.needsConfirmation),
+              if (finished)
+                AppButton(
+                  label: l10n.resultViewReview,
+                  variant: AppButtonVariant.outlined,
+                  large: true,
+                  onPressed: () => controller.setReviewOpen(true),
+                )
+              else
+                _ReviewButton(
+                  label: l10n.reviewTitle,
+                  blocking: l10n.resultBlockingCount(redCount),
+                  warn: l10n.resultWarnCount(warnCount),
+                  onPressed: () => controller.setReviewOpen(true),
                 ),
-                onPressed: () => controller.setReviewOpen(true),
-              ),
               AppButton(
                 label: l10n.resultOpenExcel,
                 icon: AppIcons.open,

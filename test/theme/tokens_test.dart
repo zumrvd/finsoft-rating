@@ -39,7 +39,7 @@ void main() {
       'errCurrent': (AppColors.errCurrent, 0xFFF3A59E),
       'errCell': (AppColors.errCell, 0xFFF6C7C1),
       'doneRow': (AppColors.doneRow, 0xFFEFEFEF),
-      'doneText': (AppColors.doneText, 0xFF7A8089),
+      'doneText': (AppColors.doneText, 0xFF555C66),
       'doneCurrent': (AppColors.doneCurrent, 0xFFD5D8DD),
       'gold': (AppColors.gold, 0xFFF6B73C),
       'scrollTrack': (AppColors.scrollTrack, 0xFFF2F2F2),
@@ -196,6 +196,18 @@ void main() {
       'err pill': (AppColors.errText, AppColors.errRow),
       'danger button': (AppColors.white, AppColors.errText),
       'work day': (AppColors.errText, AppColors.white),
+      'review ok line': (AppColors.gridText, AppColors.okRow),
+      'review ok current': (AppColors.gridText, AppColors.okCurrent),
+      'review warn line': (AppColors.gridText, AppColors.warnRow),
+      'review warn current': (AppColors.gridText, AppColors.warnCurrent),
+      'review red line': (AppColors.gridText, AppColors.errRow),
+      'review red current': (AppColors.gridText, AppColors.errCurrent),
+      'review red cell': (AppColors.gridText, AppColors.errCell),
+      'review done line': (AppColors.doneText, AppColors.doneRow),
+      'review done current': (AppColors.doneText, AppColors.doneCurrent),
+      'review muted on red': (AppColors.muted, AppColors.errRow),
+      'review muted on warn': (AppColors.muted, AppColors.warnRow),
+      'review footer': (AppColors.gridText, AppColors.footerBg),
     };
     for (final MapEntry(:key, value: (fg, bg)) in pairs.entries) {
       expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: key);

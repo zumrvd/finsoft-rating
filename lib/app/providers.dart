@@ -6,6 +6,7 @@ import 'package:rating_core/rating_core.dart';
 
 import '../application/ports/actor.dart';
 import '../application/ports/app_failure.dart';
+import '../application/ports/audit_recorder.dart';
 import '../application/ports/backup_service.dart';
 import '../application/ports/clock.dart';
 import '../application/ports/file_store.dart';
@@ -17,6 +18,7 @@ import '../application/ports/sales_source.dart';
 import '../application/ports/settings_repository.dart';
 import '../application/use_cases/import_day.dart';
 import '../data/audit/audit_log_service.dart';
+import '../data/audit/drift_audit_recorder.dart';
 import '../data/backup/sqlite_backup_service.dart';
 import '../data/clock/system_clock.dart';
 import '../data/db/app_database.dart';
@@ -116,6 +118,11 @@ final auditLogServiceProvider = Provider<AuditLogService>(
     ref.watch(appDatabaseProvider),
     nowUtc: ref.watch(clockProvider).nowUtc,
   ),
+);
+
+/// Audit entries for decisions no repository write records (the review).
+final auditRecorderProvider = Provider<AuditRecorder>(
+  (ref) => DriftAuditRecorder(ref.watch(auditLogServiceProvider)),
 );
 
 /// Employees (read-only roster, no aliases; A-018, A-019).

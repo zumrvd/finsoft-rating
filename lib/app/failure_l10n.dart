@@ -29,6 +29,9 @@ String failureMessage(AppLocalizations l10n, AppFailure failure) =>
       UnrecognizedLayoutFailure(:final problem) => _layout(l10n, problem),
       StartupFailure(:final code) => startupFailureMessage(l10n, code),
       ImportFailure(:final code) => _import(l10n, code),
+      AuditFailure(:final code) => switch (code) {
+        AuditFailureCode.writeFailed => l10n.failureAuditWrite,
+      },
       _ => l10n.failureUnknown,
     };
 
@@ -164,7 +167,8 @@ String _import(AppLocalizations l10n, ImportFailureCode code) => switch (code) {
     l10n.failureMappingDuplicateHeader,
   ImportFailureCode.dateNotInFile => l10n.failureImportDateNotInFile,
   ImportFailureCode.invalidRatingSettings => l10n.failureImportInvalidSettings,
-  ImportFailureCode.reasonRequired => l10n.reasonRequired,
   ImportFailureCode.nothingToConfirm => l10n.failureImportNothingToConfirm,
+  ImportFailureCode.notExcludable => l10n.failureImportNotExcludable,
+  ImportFailureCode.statusNotAddable => l10n.failureImportStatusNotAddable,
   ImportFailureCode.stagedCopyChanged => l10n.failureImportStagedCopyChanged,
 };

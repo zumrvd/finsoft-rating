@@ -145,3 +145,22 @@ final class SettingsFailure extends AppFailure {
   String toString() =>
       'SettingsFailure(code: ${code.name}, detailCode: $detailCode)';
 }
+
+/// Machine-readable failure codes for audit writes.
+enum AuditFailureCode {
+  /// The entry could not be appended (SQLite or chain failure).
+  writeFailed,
+}
+
+/// Typed failure returned by `AuditRecorder`.
+final class AuditFailure extends AppFailure {
+  /// Creates an [AuditFailure] with a typed [code].
+  const AuditFailure({required this.code, super.detailCode, super.cause});
+
+  /// Machine-readable audit failure category.
+  final AuditFailureCode code;
+
+  @override
+  String toString() =>
+      'AuditFailure(code: ${code.name}, detailCode: $detailCode)';
+}
