@@ -6,9 +6,9 @@ Paste this into the new chat:
 
 ## State (2026-12-07)
 
-- Last done: **S23** (`Sürətli yoxlama` review screen, D-042). Report: `handoff/S23_report.md`.
-- Next: **S24**. Re-scope it per DESIGN §9–10; `handoff/S24_prompt.md` predates the design guide, so DECISIONS and DESIGN win over it. Ask the owner first how a corrected version (v2) is confirmed now that reasons are gone (A-028).
-- Baseline: 418 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S24** (control summary + v2 gate, D-043). Report: `handoff/S24_report.md`.
+- Next: **S25** (confirm, safe export, startup recovery). `handoff/S25_prompt.md` predates the design guide, so DECISIONS and DESIGN win over it. Decide first with the owner when the draft file is written (A-024).
+- Baseline: 425 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 
@@ -41,5 +41,4 @@ Paste this into the new chat:
 2. Where should Settings open (S31)?
 3. Is the guide's 11–13 px text OK?
 4. Does the letter ə look right on the owner's PC?
-5. How is a corrected version (v2) confirmed without a typed reason (S24, A-028)?
-6. Should the review state (approvals, allowances, edits) survive an app restart before export, or is S25's saved draft file enough?
+5. Should the review state (approvals, allowances, edits) survive an app restart before export, or is S25's saved draft file enough?

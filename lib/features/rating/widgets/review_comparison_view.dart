@@ -13,6 +13,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_pill.dart';
 import '../rating_controller.dart';
 import '../rating_state.dart';
+import 'control_summary.dart';
 import 'review_dialogs.dart';
 
 /// "Sürətli yoxlama" for a ready day (DESIGN.md Step 9): the original file
@@ -151,11 +152,13 @@ final class _ReviewComparisonViewState
   Future<void> _finish() async {
     final s = _session;
     if (!s.canFinish || s.finished || _dialogOpen) return;
-    if (s.allowedRed.isNotEmpty) {
-      final money = ref.read(moneyFormatterProvider);
-      final l10n = AppLocalizations.of(context);
-      _dialogOpen = true;
-      final yes = await askFinishWithAllowed(context, [
+    if (widget.state.checked.needsCorrection) return;
+    final money = ref.read(moneyFormatterProvider);
+    final l10n = AppLocalizations.of(context);
+    _dialogOpen = true;
+    final yes = await askFinish(
+      context,
+      allowedLines: [
         for (final i in s.queue)
           if (s.allowedRed.contains(i))
             l10n.dialogFinishLine(
@@ -163,12 +166,13 @@ final class _ReviewComparisonViewState
               money.format(s.model.right[i].expected),
               money.format(s.shown(i)),
             ),
-      ]);
-      _dialogOpen = false;
-      if (!yes) {
-        _screen.requestFocus();
-        return;
-      }
+      ],
+      summary: ControlSummary(checked: widget.state.checked, session: s),
+    );
+    _dialogOpen = false;
+    if (!yes) {
+      _screen.requestFocus();
+      return;
     }
     await _controller.reviewFinish();
   }

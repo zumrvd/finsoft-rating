@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'rating_controller.dart';
 import 'rating_state.dart';
+import 'widgets/correction_gate.dart';
 import 'widgets/drop_intake_view.dart';
 import 'widgets/loading_view.dart';
 import 'widgets/preview_view.dart';
@@ -28,7 +29,10 @@ final class RatingPage extends ConsumerWidget {
       RatingPreview() => PreviewView(state: state),
       RatingLoading() => LoadingView(state: state),
       RatingChecked(reviewOpen: true) => ReviewView(state: state),
-      RatingChecked() => ResultView(state: state),
+      RatingChecked() => CorrectionGate(
+        state: state,
+        child: ResultView(state: state),
+      ),
     };
   }
 }

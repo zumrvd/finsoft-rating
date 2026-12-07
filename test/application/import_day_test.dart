@@ -428,6 +428,94 @@ void main() {
     expect(await _drafts(env), isEmpty);
   });
 
+  Future<(ImportChecked, StoredRun)> finalDayAgain(_Env env) async {
+    final path = _fixture('finsoft_mock_no_status_col.xlsx');
+    final first = _as<ImportChecked>(
+      await _readAndCheck(env, sourcePath: path),
+    );
+    final ready = _as<ImportChecked>(
+      await env.importDay.confirmIssue(first, first.pendingMissingStatus!.id),
+    );
+    final finalized = await env.runs.finalizeRun(
+      draftRunId: ready.draft!.id,
+      ranking: ready.ranking,
+      sourceSha256: ready.context.reading.sha256,
+      versionNo: 1,
+      resolutions: ready.resolutions,
+      outputSha256: 'a' * 64,
+      outputPath: p.join(env.temp.path, 'Reytinq_2026-12-02.xlsx'),
+      archiveSourcePath: p.join(env.temp.path, 'archive', 'source.xlsx'),
+      archiveOutputPath: p.join(env.temp.path, 'archive', 'result.xlsx'),
+      actor: _actor,
+    );
+    final finalRun = (finalized as Ok<StoredRun, AppFailure>).value;
+    final again = _as<ImportChecked>(
+      await _readAndCheck(env, sourcePath: path),
+    );
+    return (again, finalRun);
+  }
+
+  test('a date with a final run needs the v2 confirmation (A-028: a yes, '
+      'no reason typed); the v2 draft supersedes the final run', () async {
+    final env = await _env();
+    final (again, finalRun) = await finalDayAgain(env);
+    expect(again.needsCorrection, isTrue);
+    expect(again.correctionConfirmed, isFalse);
+
+    final v2 = _as<ImportChecked>(await env.importDay.confirmCorrection(again));
+    expect(v2.needsCorrection, isFalse);
+    expect(v2.correctionConfirmed, isTrue);
+    expect(v2.draft, isNotNull);
+    expect(v2.draft!.versionNo, 2);
+    expect(v2.draft!.supersedesRunId, finalRun.id);
+    expect(v2.draft!.correctionReason, userConfirmedReason);
+    expect((await _drafts(env)).map((r) => r.id), [v2.draft!.id]);
+
+    // A second confirmation has nothing to confirm.
+    final twice = _as<ImportFailed>(await env.importDay.confirmCorrection(v2));
+    expect(
+      (twice.failure as ImportFailure).code,
+      ImportFailureCode.noCorrectionNeeded,
+    );
+  });
+
+  test(
+    'the v2 confirmation survives later decisions on the same day',
+    () async {
+      final env = await _env();
+      final (again, _) = await finalDayAgain(env);
+      final v2 = _as<ImportChecked>(
+        await env.importDay.confirmCorrection(again),
+      );
+      final open = v2.pendingMissingStatus;
+      expect(open, isNotNull, reason: 'the new check starts without decisions');
+      final confirmed = _as<ImportChecked>(
+        await env.importDay.confirmIssue(v2, open!.id),
+      );
+      expect(confirmed.correctionConfirmed, isTrue);
+      expect(confirmed.draft?.versionNo, 2);
+      expect(confirmed.stage, ImportStage.ready);
+    },
+  );
+
+  test('a first version needs no v2 confirmation', () async {
+    final env = await _env();
+    final checked = _as<ImportChecked>(
+      await _readAndCheck(
+        env,
+        sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+      ),
+    );
+    expect(checked.needsCorrection, isFalse);
+    final failed = _as<ImportFailed>(
+      await env.importDay.confirmCorrection(checked),
+    );
+    expect(
+      (failed.failure as ImportFailure).code,
+      ImportFailureCode.noCorrectionNeeded,
+    );
+  });
+
   test('confirming the missing status column asks no reason (A-028): the '
       'fixed code is stored, and a second confirmation is refused', () async {
     final env = await _env();

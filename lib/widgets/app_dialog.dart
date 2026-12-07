@@ -11,6 +11,7 @@ Future<T?> showAppDialog<T>({
   required String body,
   required List<Widget> Function(BuildContext context) actionsBuilder,
   bool barrierDismissible = false,
+  Widget? content,
 }) => showDialog<T>(
   context: context,
   barrierColor: AppColors.barrier,
@@ -19,6 +20,7 @@ Future<T?> showAppDialog<T>({
     child: AppDialog(
       title: title,
       body: body,
+      content: content,
       actions: actionsBuilder(context),
     ),
   ),
@@ -32,6 +34,7 @@ final class AppDialog extends StatelessWidget {
     required this.title,
     required this.body,
     required this.actions,
+    this.content,
     super.key,
   });
 
@@ -43,6 +46,9 @@ final class AppDialog extends StatelessWidget {
 
   /// Usually [AppButton]s.
   final List<Widget> actions;
+
+  /// Optional widget under the body (scrolls when tall).
+  final Widget? content;
 
   @override
   Widget build(BuildContext context) {
@@ -65,11 +71,20 @@ final class AppDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s8),
             Text(body, style: AppText.dialogBody),
+            if (content case final extra?) ...[
+              const SizedBox(height: AppSpacing.s12),
+              Flexible(child: SingleChildScrollView(child: extra)),
+            ],
             const SizedBox(height: AppSpacing.s16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: AppSpacing.s8,
-              children: actions,
+            // Wraps when long labels do not fit on one line.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s8,
+                children: actions,
+              ),
             ),
           ],
         ),

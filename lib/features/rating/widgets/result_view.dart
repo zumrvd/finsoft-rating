@@ -28,6 +28,9 @@ final class ResultView extends ConsumerWidget {
   /// Key of the allowed red rows pill.
   static const Key allowedPillKey = ValueKey('result-allowed-pill');
 
+  /// The "v2 — Düzəliş" pill of a confirmed corrected version.
+  static const Key correctionPillKey = ValueKey('result-correction-pill');
+
   /// The warning that a final rating already exists for the day.
   static const Key existingFinalKey = ValueKey('result-existing-final');
 
@@ -100,7 +103,8 @@ final class ResultView extends ConsumerWidget {
                 style: AppText.muted12,
                 textAlign: TextAlign.center,
               ),
-              if (state.checked.latestFinal case final last?)
+              if (state.checked.latestFinal case final last?
+                  when state.checked.needsCorrection)
                 Text(
                   l10n.ratingExistingFinal(
                     last.runDate.toIsoString(),
@@ -111,6 +115,14 @@ final class ResultView extends ConsumerWidget {
                     color: AppColors.errText,
                   ),
                   textAlign: TextAlign.center,
+                ),
+              if (state.checked.correctionConfirmed)
+                AppPill(
+                  key: ResultView.correctionPillKey,
+                  label: l10n.resultCorrectionPill(
+                    state.checked.nextVersion ?? 0,
+                  ),
+                  variant: AppPillVariant.blue,
                 ),
               AppPill(
                 label: l10n.statusNotApproved,
@@ -142,7 +154,9 @@ final class ResultView extends ConsumerWidget {
                   label: l10n.reviewTitle,
                   blocking: l10n.resultBlockingCount(redCount),
                   warn: l10n.resultWarnCount(warnCount),
-                  onPressed: () => controller.setReviewOpen(true),
+                  onPressed: state.checked.needsCorrection
+                      ? null
+                      : () => controller.setReviewOpen(true),
                 ),
               AppButton(
                 label: l10n.resultOpenExcel,
@@ -279,7 +293,7 @@ final class _ReviewButton extends StatelessWidget {
   final String label;
   final String blocking;
   final String warn;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

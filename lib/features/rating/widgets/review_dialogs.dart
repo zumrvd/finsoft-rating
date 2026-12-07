@@ -66,17 +66,24 @@ Future<bool> askAllowRed(
   return yes ?? false;
 }
 
-/// Dialog B: lists the allowed red rows before "Bitir" goes on. `Geri
-/// qayıt` is focused; Esc does the same.
-Future<bool> askFinishWithAllowed(
-  BuildContext context,
-  List<String> lines,
-) async {
+/// The `Bitir` dialog: the control summary ([summary]) before the review
+/// is finished (S24). With allowed red rows it is dialog B: their lines
+/// come first and the go-on button is the danger one. `Geri qayıt` is
+/// focused; Esc does the same.
+Future<bool> askFinish(
+  BuildContext context, {
+  required List<String> allowedLines,
+  required Widget summary,
+}) async {
   final l10n = AppLocalizations.of(context);
+  final allowed = allowedLines.isNotEmpty;
   final yes = await showAppDialog<bool>(
     context: context,
-    title: l10n.dialogFinishTitle,
-    body: [l10n.dialogFinishBody, ...lines].join('\n'),
+    title: allowed ? l10n.dialogFinishTitle : l10n.summaryTitle,
+    body: allowed
+        ? [l10n.dialogFinishBody, ...allowedLines].join('\n')
+        : l10n.summaryIntro,
+    content: summary,
     barrierDismissible: true,
     actionsBuilder: (dialog) => [
       AppButton(
@@ -88,8 +95,41 @@ Future<bool> askFinishWithAllowed(
       ),
       AppButton(
         key: const ValueKey('finish-continue'),
-        label: l10n.dialogFinishContinue,
-        variant: AppButtonVariant.danger,
+        label: allowed ? l10n.dialogFinishContinue : l10n.summaryConfirm,
+        variant: allowed ? AppButtonVariant.danger : AppButtonVariant.primary,
+        onPressed: () => Navigator.of(dialog).pop(true),
+      ),
+    ],
+  );
+  return yes ?? false;
+}
+
+/// The corrected-version question (S24, A-028): the date already has a
+/// final run, which stays untouched. `İmtina et` is focused; Esc, a tap
+/// outside or `İmtina et` answer no.
+Future<bool> askCorrection(
+  BuildContext context, {
+  required String date,
+  required int version,
+  required int next,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final yes = await showAppDialog<bool>(
+    context: context,
+    title: l10n.correctionTitle,
+    body: l10n.correctionBody(date, version, next),
+    barrierDismissible: true,
+    actionsBuilder: (dialog) => [
+      AppButton(
+        key: const ValueKey('correction-cancel'),
+        label: l10n.correctionCancel,
+        variant: AppButtonVariant.outlined,
+        autofocus: true,
+        onPressed: () => Navigator.of(dialog).pop(false),
+      ),
+      AppButton(
+        key: const ValueKey('correction-yes'),
+        label: l10n.correctionCreate(next),
         onPressed: () => Navigator.of(dialog).pop(true),
       ),
     ],

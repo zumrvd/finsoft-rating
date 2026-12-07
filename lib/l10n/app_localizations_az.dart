@@ -1093,4 +1093,139 @@ class AppLocalizationsAz extends AppLocalizations {
   String resultAllowedPill(int count) {
     return '$count icazəli qırmızı sətir';
   }
+
+  @override
+  String get failureImportNoCorrectionNeeded =>
+      'Düzəliş edilmiş versiyanı təsdiqləməyə ehtiyac yoxdur.';
+
+  @override
+  String get failureImportCorrectionTargetMissing =>
+      'Bu tarixin yekun reytinqi tapılmadı. Düzəliş edilmiş versiya yaradıla bilməz.';
+
+  @override
+  String get correctionTitle => 'Bu tarix üçün yekun reytinq var';
+
+  @override
+  String correctionBody(String date, int version, int next) {
+    return '$date üçün yekun reytinq (versiya $version) artıq təsdiqlənib və dəyişdirilə bilməz. Davam etsəniz, düzəliş edilmiş versiya (v$next) yaradılacaq, köhnə versiya olduğu kimi qalacaq. Davam edilsin?';
+  }
+
+  @override
+  String correctionCreate(int next) {
+    return 'Düzəliş edilmiş versiya yarat (v$next)';
+  }
+
+  @override
+  String get correctionCancel => 'İmtina et';
+
+  @override
+  String get correctionToast => 'Düzəliş edilmiş versiya yaradıldı';
+
+  @override
+  String resultCorrectionPill(int next) {
+    return 'v$next — Düzəliş';
+  }
+
+  @override
+  String get summaryTitle => 'Nəzarət xülasəsi';
+
+  @override
+  String get summaryIntro => 'Təsdiqləməzdən əvvəl rəqəmləri yoxlayın.';
+
+  @override
+  String summaryDate(String date, int version) {
+    return 'Tarix: $date · versiya $version';
+  }
+
+  @override
+  String summaryRowsRead(int count) {
+    return 'Oxunan sətirlər: $count';
+  }
+
+  @override
+  String summaryApproved(int count) {
+    return 'Təsdiqlənmiş sətirlər: $count';
+  }
+
+  @override
+  String summaryExcludedStatus(int count) {
+    return 'Statusa görə çıxarılan: $count';
+  }
+
+  @override
+  String summaryStatusLine(String status, int count) {
+    return '$status: $count';
+  }
+
+  @override
+  String summaryExcludedDate(int count) {
+    return 'Başqa tarixli sətirlər: $count';
+  }
+
+  @override
+  String summaryBlank(int count) {
+    return 'Boş sətirlər: $count';
+  }
+
+  @override
+  String summaryUserExcluded(int count) {
+    return 'Sizin çıxardığınız sətirlər: $count';
+  }
+
+  @override
+  String summaryRejected(int count) {
+    return 'Rədd edilən sətirlər: $count';
+  }
+
+  @override
+  String get summaryRowsBalanced => 'Sətir hesabı uyğundur';
+
+  @override
+  String get summaryRowsUnbalanced => 'Sətir hesabı uyğun gəlmir';
+
+  @override
+  String summaryMoney(String approved, String ranking, String excluded) {
+    return 'Təsdiqlənmiş məbləğ $approved = reytinq cəmi $ranking + çıxarılan $excluded';
+  }
+
+  @override
+  String get summaryMoneyUnbalanced => 'Məbləğ hesabı uyğun gəlmir';
+
+  @override
+  String summaryFileTotalMatched(String total) {
+    return 'Faylın cəm sətri uyğundur: $total';
+  }
+
+  @override
+  String summaryFileTotalMismatch(String total) {
+    return 'Faylın cəm sətri uyğun gəlmir: $total';
+  }
+
+  @override
+  String get summaryFileTotalAbsent => 'Faylda cəm sətri yoxdur';
+
+  @override
+  String get summaryDualPath => 'İkiqat hesablama uyğundur';
+
+  @override
+  String get summaryDualPathFailed => 'İkiqat hesablama uyğun gəlmir';
+
+  @override
+  String get summaryInvariants => 'Reytinq qaydaları yoxlanıldı';
+
+  @override
+  String get summaryInvariantsFailed => 'Reytinq qaydaları pozulub';
+
+  @override
+  String summaryShownTotal(String total) {
+    return 'Yekun fayldakı cəm (icazəli qırmızı sətirlərlə): $total';
+  }
+
+  @override
+  String summarySource(String hash) {
+    return 'Mənbə faylın SHA-256: $hash…';
+  }
+
+  @override
+  String get summaryConfirm => 'Təsdiqlə';
 }

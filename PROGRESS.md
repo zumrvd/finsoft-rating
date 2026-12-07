@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S24
+Current step: S25
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -41,7 +41,7 @@ Current step: S24
 - [x] S22C Design foundation per `documents/DESIGN.md`: tokens, Montserrat, Material 2 theme, shell (sidebar `Bugün`/`Tarixçə`/`İşçilər`, header bar, step strip), shared widgets (buttons, pills, toast, dialog, read-only grid) (D-040, A-027)
 - [x] S22D Bugün stages on the real engine: drop, preview (file check), loading (real steps), result card
 - [x] S23 `Sürətli yoxlama` review screen: issue list with pop-up decisions (A-028), two-file comparison, F2 edit, dialogs A/B, audit (D-042)
-- [ ] S24 Preview and control summary — to be re-scoped (DESIGN §9–10)
+- [x] S24 Control summary in the `Bitir` dialog and corrected-version (v2) pop-up gate (A-030, D-043)
 - [ ] S25 Confirm, safe export, startup recovery
 - [ ] S26 Done state and Share menu — re-scope to DESIGN §9 result stage (A-005 still applies: no email draft)
 

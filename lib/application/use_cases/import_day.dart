@@ -71,6 +71,13 @@ enum ImportFailureCode {
   /// The staged copy's bytes differ from the ones shown in the preview;
   /// the copy is deleted and the user picks the file again.
   stagedCopyChanged,
+
+  /// No corrected version is waiting for a confirmation (the date has no
+  /// final run, or v2 was already confirmed).
+  noCorrectionNeeded,
+
+  /// The date has a final run but it could not be found to supersede.
+  correctionTargetMissing,
 }
 
 /// The real steps of [ImportDay.check], reported before each starts
@@ -244,6 +251,7 @@ final class ImportChecked extends ImportOutcome {
     required this.draft,
     required this.nextVersion,
     required this.latestFinal,
+    this.correctionConfirmed = false,
     this.reviewModel,
   });
 
@@ -260,8 +268,8 @@ final class ImportChecked extends ImportOutcome {
   final RankingResult ranking;
 
   /// The saved draft run, so progress survives a crash. `null` when no run
-  /// date is known, or when the date already has a final run (the corrected
-  /// version's draft needs a reason first, S24).
+  /// date is known, or when the date already has a final run and the user
+  /// has not yet confirmed the corrected version (S24).
   final StoredRun? draft;
 
   /// Version the export of this date would get (`null` without a run date).
@@ -269,6 +277,14 @@ final class ImportChecked extends ImportOutcome {
 
   /// Latest final run of the same date, if any: the UI warns at once.
   final StoredRun? latestFinal;
+
+  /// Whether the user said yes to a corrected version (v2) of a date that
+  /// already has a final run (A-028: a pop-up, no typed reason).
+  final bool correctionConfirmed;
+
+  /// A final run exists for the date and v2 is not confirmed yet: nothing
+  /// may go on until the user confirms or leaves the file.
+  bool get needsCorrection => latestFinal != null && !correctionConfirmed;
 
   /// Both panes of "Sürətli yoxlama"; `null` unless the day is [ready]
   /// (ImportStage.ready).
@@ -467,7 +483,32 @@ final class ImportDay {
   Future<ImportOutcome> applyResolutions(
     ImportChecked checked,
     List<IssueResolution> resolutions,
-  ) => _check(checked.context, checked.selectedDate, resolutions);
+  ) => _check(
+    checked.context,
+    checked.selectedDate,
+    resolutions,
+    correctionConfirmed: checked.correctionConfirmed,
+  );
+
+  /// Confirms a corrected version (v2) of a date that already has a final
+  /// run (A-028: the user said yes in a pop-up). The final run stays
+  /// untouched; a new draft with the next version supersedes it, carrying
+  /// the fixed reason code (the run repository audit-logs it).
+  Future<ImportOutcome> confirmCorrection(ImportChecked checked) {
+    if (!checked.needsCorrection) {
+      return Future.value(
+        const ImportFailed(
+          ImportFailure(code: ImportFailureCode.noCorrectionNeeded),
+        ),
+      );
+    }
+    return _check(
+      checked.context,
+      checked.selectedDate,
+      checked.resolutions,
+      correctionConfirmed: true,
+    );
+  }
 
   /// Confirms the open needs-confirmation issue [issueId] of [checked]
   /// (A-028: the user said yes in a pop-up; no reason is typed).
@@ -566,6 +607,7 @@ final class ImportDay {
       ),
       checked.selectedDate,
       checked.resolutions,
+      correctionConfirmed: checked.correctionConfirmed,
     );
   }
 
@@ -648,6 +690,7 @@ final class ImportDay {
     LocalDate? selectedDate,
     List<IssueResolution> resolutions, {
     Future<void> Function(ImportCheckStep step)? onStep,
+    bool correctionConfirmed = false,
   }) async {
     await onStep?.call(ImportCheckStep.matchNames);
 
@@ -702,8 +745,16 @@ final class ImportDay {
         case Err(:final error):
           return ImportFailed(error);
       }
-    } else {
+      // Fail closed: a version above 1 must name the run it corrects.
+      if (latestFinal == null) {
+        return const ImportFailed(
+          ImportFailure(code: ImportFailureCode.correctionTargetMissing),
+        );
+      }
+    }
+    if (nextVersion == 1 || correctionConfirmed) {
       final accounting = ranking.reconciliation?.rowAccounting;
+      final corrects = latestFinal;
       switch (await runs.createOrReplaceDraftRun(
         runDate: runDate,
         versionNo: nextVersion,
@@ -713,6 +764,8 @@ final class ImportDay {
         resolutions: resolutions,
         rowsRead: accounting?.rowsRead ?? day.rows.length,
         rowsApproved: accounting?.approvedCount ?? 0,
+        correctionReason: corrects == null ? null : userConfirmedReason,
+        supersedesRunId: corrects?.id,
         actor: actor,
       )) {
         case Ok(:final value):
@@ -729,6 +782,7 @@ final class ImportDay {
       draft: draft,
       nextVersion: nextVersion,
       latestFinal: latestFinal,
+      correctionConfirmed: correctionConfirmed && latestFinal != null,
     );
     if (checked.stage != ImportStage.ready) return checked;
     // The same pure validation the ranking used, for the row links only.
@@ -748,6 +802,7 @@ final class ImportDay {
       draft: draft,
       nextVersion: nextVersion,
       latestFinal: latestFinal,
+      correctionConfirmed: checked.correctionConfirmed,
       reviewModel: ReviewModel.build(
         dataRows: [
           for (final row in day.rows)

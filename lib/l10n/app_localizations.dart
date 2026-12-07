@@ -1928,6 +1928,204 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'{count} icazəli qırmızı sətir'**
   String resultAllowedPill(int count);
+
+  /// No description provided for @failureImportNoCorrectionNeeded.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş edilmiş versiyanı təsdiqləməyə ehtiyac yoxdur.'**
+  String get failureImportNoCorrectionNeeded;
+
+  /// No description provided for @failureImportCorrectionTargetMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu tarixin yekun reytinqi tapılmadı. Düzəliş edilmiş versiya yaradıla bilməz.'**
+  String get failureImportCorrectionTargetMissing;
+
+  /// No description provided for @correctionTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu tarix üçün yekun reytinq var'**
+  String get correctionTitle;
+
+  /// No description provided for @correctionBody.
+  ///
+  /// In az, this message translates to:
+  /// **'{date} üçün yekun reytinq (versiya {version}) artıq təsdiqlənib və dəyişdirilə bilməz. Davam etsəniz, düzəliş edilmiş versiya (v{next}) yaradılacaq, köhnə versiya olduğu kimi qalacaq. Davam edilsin?'**
+  String correctionBody(String date, int version, int next);
+
+  /// No description provided for @correctionCreate.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş edilmiş versiya yarat (v{next})'**
+  String correctionCreate(int next);
+
+  /// No description provided for @correctionCancel.
+  ///
+  /// In az, this message translates to:
+  /// **'İmtina et'**
+  String get correctionCancel;
+
+  /// No description provided for @correctionToast.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş edilmiş versiya yaradıldı'**
+  String get correctionToast;
+
+  /// No description provided for @resultCorrectionPill.
+  ///
+  /// In az, this message translates to:
+  /// **'v{next} — Düzəliş'**
+  String resultCorrectionPill(int next);
+
+  /// No description provided for @summaryTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Nəzarət xülasəsi'**
+  String get summaryTitle;
+
+  /// No description provided for @summaryIntro.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqləməzdən əvvəl rəqəmləri yoxlayın.'**
+  String get summaryIntro;
+
+  /// No description provided for @summaryDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix: {date} · versiya {version}'**
+  String summaryDate(String date, int version);
+
+  /// No description provided for @summaryRowsRead.
+  ///
+  /// In az, this message translates to:
+  /// **'Oxunan sətirlər: {count}'**
+  String summaryRowsRead(int count);
+
+  /// No description provided for @summaryApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənmiş sətirlər: {count}'**
+  String summaryApproved(int count);
+
+  /// No description provided for @summaryExcludedStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Statusa görə çıxarılan: {count}'**
+  String summaryExcludedStatus(int count);
+
+  /// No description provided for @summaryStatusLine.
+  ///
+  /// In az, this message translates to:
+  /// **'{status}: {count}'**
+  String summaryStatusLine(String status, int count);
+
+  /// No description provided for @summaryExcludedDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Başqa tarixli sətirlər: {count}'**
+  String summaryExcludedDate(int count);
+
+  /// No description provided for @summaryBlank.
+  ///
+  /// In az, this message translates to:
+  /// **'Boş sətirlər: {count}'**
+  String summaryBlank(int count);
+
+  /// No description provided for @summaryUserExcluded.
+  ///
+  /// In az, this message translates to:
+  /// **'Sizin çıxardığınız sətirlər: {count}'**
+  String summaryUserExcluded(int count);
+
+  /// No description provided for @summaryRejected.
+  ///
+  /// In az, this message translates to:
+  /// **'Rədd edilən sətirlər: {count}'**
+  String summaryRejected(int count);
+
+  /// No description provided for @summaryRowsBalanced.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir hesabı uyğundur'**
+  String get summaryRowsBalanced;
+
+  /// No description provided for @summaryRowsUnbalanced.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir hesabı uyğun gəlmir'**
+  String get summaryRowsUnbalanced;
+
+  /// No description provided for @summaryMoney.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənmiş məbləğ {approved} = reytinq cəmi {ranking} + çıxarılan {excluded}'**
+  String summaryMoney(String approved, String ranking, String excluded);
+
+  /// No description provided for @summaryMoneyUnbalanced.
+  ///
+  /// In az, this message translates to:
+  /// **'Məbləğ hesabı uyğun gəlmir'**
+  String get summaryMoneyUnbalanced;
+
+  /// No description provided for @summaryFileTotalMatched.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın cəm sətri uyğundur: {total}'**
+  String summaryFileTotalMatched(String total);
+
+  /// No description provided for @summaryFileTotalMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylın cəm sətri uyğun gəlmir: {total}'**
+  String summaryFileTotalMismatch(String total);
+
+  /// No description provided for @summaryFileTotalAbsent.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda cəm sətri yoxdur'**
+  String get summaryFileTotalAbsent;
+
+  /// No description provided for @summaryDualPath.
+  ///
+  /// In az, this message translates to:
+  /// **'İkiqat hesablama uyğundur'**
+  String get summaryDualPath;
+
+  /// No description provided for @summaryDualPathFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'İkiqat hesablama uyğun gəlmir'**
+  String get summaryDualPathFailed;
+
+  /// No description provided for @summaryInvariants.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq qaydaları yoxlanıldı'**
+  String get summaryInvariants;
+
+  /// No description provided for @summaryInvariantsFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq qaydaları pozulub'**
+  String get summaryInvariantsFailed;
+
+  /// No description provided for @summaryShownTotal.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayldakı cəm (icazəli qırmızı sətirlərlə): {total}'**
+  String summaryShownTotal(String total);
+
+  /// No description provided for @summarySource.
+  ///
+  /// In az, this message translates to:
+  /// **'Mənbə faylın SHA-256: {hash}…'**
+  String summarySource(String hash);
+
+  /// No description provided for @summaryConfirm.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlə'**
+  String get summaryConfirm;
 }
 
 class _AppLocalizationsDelegate

@@ -54,3 +54,11 @@ guide does not specify and the literal reading that was taken.
 12. **Pane height.** The panes fill the card height (at least 270 px + header); rows are 27 px with half a viewport of padding above and below so the first and last rows can sit on the guide line.
 13. **Edit input.** Accepts `1234`, `1234,5`, `1234.50` (at most 13 whole digits, 2 decimals); anything else cancels the edit without a change.
 
+### S24 (control summary, corrected version)
+
+1. **v2 question.** The guide has no corrected-version dialog. It uses the standard dialog; the go-on button is primary (not danger) because v1 is never touched.
+2. **When it asks.** Once per check, right after the result shows. A failed save shows a toast and does not ask again; the review stays locked and `Yeni fayl` remains.
+3. **Summary look.** 12 px grid text; checks with a 12 px check (okText) or cross (errText) icon; per-status lines indented 16 px; the hash in muted text.
+4. **Dialog B.** With allowed red rows, the summary sits under dialog B's lines instead of opening a second dialog.
+5. **Dialog actions.** Long button labels wrap to a second line, aligned right, 8 px apart.
+

@@ -730,5 +730,175 @@
         "type": "int"
       }
     }
-  }
+  },
+  "failureImportNoCorrectionNeeded": "Düzəliş edilmiş versiyanı təsdiqləməyə ehtiyac yoxdur.",
+  "failureImportCorrectionTargetMissing": "Bu tarixin yekun reytinqi tapılmadı. Düzəliş edilmiş versiya yaradıla bilməz.",
+  "correctionTitle": "Bu tarix üçün yekun reytinq var",
+  "correctionBody": "{date} üçün yekun reytinq (versiya {version}) artıq təsdiqlənib və dəyişdirilə bilməz. Davam etsəniz, düzəliş edilmiş versiya (v{next}) yaradılacaq, köhnə versiya olduğu kimi qalacaq. Davam edilsin?",
+  "@correctionBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "correctionCreate": "Düzəliş edilmiş versiya yarat (v{next})",
+  "@correctionCreate": {
+    "placeholders": {
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "correctionCancel": "İmtina et",
+  "correctionToast": "Düzəliş edilmiş versiya yaradıldı",
+  "resultCorrectionPill": "v{next} — Düzəliş",
+  "@resultCorrectionPill": {
+    "placeholders": {
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryTitle": "Nəzarət xülasəsi",
+  "summaryIntro": "Təsdiqləməzdən əvvəl rəqəmləri yoxlayın.",
+  "summaryDate": "Tarix: {date} · versiya {version}",
+  "@summaryDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRowsRead": "Oxunan sətirlər: {count}",
+  "@summaryRowsRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryApproved": "Təsdiqlənmiş sətirlər: {count}",
+  "@summaryApproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryExcludedStatus": "Statusa görə çıxarılan: {count}",
+  "@summaryExcludedStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryStatusLine": "{status}: {count}",
+  "@summaryStatusLine": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryExcludedDate": "Başqa tarixli sətirlər: {count}",
+  "@summaryExcludedDate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryBlank": "Boş sətirlər: {count}",
+  "@summaryBlank": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryUserExcluded": "Sizin çıxardığınız sətirlər: {count}",
+  "@summaryUserExcluded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRejected": "Rədd edilən sətirlər: {count}",
+  "@summaryRejected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRowsBalanced": "Sətir hesabı uyğundur",
+  "summaryRowsUnbalanced": "Sətir hesabı uyğun gəlmir",
+  "summaryMoney": "Təsdiqlənmiş məbləğ {approved} = reytinq cəmi {ranking} + çıxarılan {excluded}",
+  "@summaryMoney": {
+    "placeholders": {
+      "approved": {
+        "type": "String"
+      },
+      "ranking": {
+        "type": "String"
+      },
+      "excluded": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryMoneyUnbalanced": "Məbləğ hesabı uyğun gəlmir",
+  "summaryFileTotalMatched": "Faylın cəm sətri uyğundur: {total}",
+  "@summaryFileTotalMatched": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryFileTotalMismatch": "Faylın cəm sətri uyğun gəlmir: {total}",
+  "@summaryFileTotalMismatch": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryFileTotalAbsent": "Faylda cəm sətri yoxdur",
+  "summaryDualPath": "İkiqat hesablama uyğundur",
+  "summaryDualPathFailed": "İkiqat hesablama uyğun gəlmir",
+  "summaryInvariants": "Reytinq qaydaları yoxlanıldı",
+  "summaryInvariantsFailed": "Reytinq qaydaları pozulub",
+  "summaryShownTotal": "Yekun fayldakı cəm (icazəli qırmızı sətirlərlə): {total}",
+  "@summaryShownTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "summarySource": "Mənbə faylın SHA-256: {hash}…",
+  "@summarySource": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryConfirm": "Təsdiqlə"
 }

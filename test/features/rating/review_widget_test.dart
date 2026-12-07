@@ -9,10 +9,13 @@ import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/audit_recorder.dart';
 import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
+import 'package:finsoft_rating/application/ports/run_repository.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
 import 'package:finsoft_rating/application/review/review_session.dart';
+import 'package:finsoft_rating/application/use_cases/import_day.dart';
 import 'package:finsoft_rating/features/rating/rating_controller.dart';
 import 'package:finsoft_rating/features/rating/rating_state.dart';
+import 'package:finsoft_rating/features/rating/widgets/control_summary.dart';
 import 'package:finsoft_rating/features/rating/widgets/result_view.dart';
 import 'package:finsoft_rating/features/rating/widgets/review_comparison_view.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
@@ -611,5 +614,194 @@ void main() {
     expect(identical(_session(tester), before), isTrue);
     expect(_session(tester).approved, isEmpty);
     expect(find.text(l10n.failureAuditWrite), findsOneWidget);
+  });
+
+  testWidgets('"Bitir" shows the control summary first: rows, money, file '
+      'total, dual computation, rules and the source hash; "Geri qayıt" '
+      'keeps the review open, "Təsdiqlə" finishes it', (tester) async {
+    await _pump(tester);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.summaryTitle), findsOneWidget);
+    expect(find.text(l10n.summaryIntro), findsOneWidget);
+    final summary = find.byKey(ControlSummary.summaryKey);
+    Finder line(String text) =>
+        find.descendant(of: summary, matching: find.text(text));
+    for (final text in [
+      l10n.summaryDate('2026-12-02', 1),
+      l10n.summaryRowsRead(7),
+      l10n.summaryApproved(6),
+      l10n.summaryExcludedStatus(0),
+      l10n.summaryExcludedDate(1),
+      l10n.summaryBlank(0),
+      l10n.summaryUserExcluded(0),
+      l10n.summaryRejected(0),
+      l10n.summaryRowsBalanced,
+      l10n.summaryMoney(
+        _money(tester, 887050),
+        _money(tester, 887050),
+        _money(tester, 0),
+      ),
+      l10n.summaryFileTotalAbsent,
+      l10n.summaryDualPath,
+      l10n.summaryInvariants,
+      l10n.summarySource('c' * 12),
+    ]) {
+      expect(line(text), findsOneWidget, reason: text);
+    }
+    expect(
+      find.text(l10n.summaryShownTotal(_money(tester, 887050))),
+      findsNothing,
+    );
+    expect(find.text(l10n.dialogFinishTitle), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('finish-back')));
+    await tester.pumpAndSettle();
+    expect(_session(tester).finished, isFalse);
+    expect(find.byKey(ControlSummary.summaryKey), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('finish-continue')),
+        matching: find.text(l10n.summaryConfirm),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.reviewToastFinished), findsOneWidget);
+    expect(find.text(l10n.resultViewReview), findsOneWidget);
+  });
+
+  testWidgets('with an allowed red row the summary sits under dialog B and '
+      'names the edited total of the final file', (tester) async {
+    await _pump(tester);
+    await _openWithRed(tester);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.dialogFinishTitle), findsOneWidget);
+    expect(find.byKey(ControlSummary.summaryKey), findsOneWidget);
+    expect(
+      find.text(l10n.summaryShownTotal(_money(tester, 878050))),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.dialogFinishContinue), findsOneWidget);
+  });
+
+  testWidgets('a date with a final run asks for a corrected version at once: '
+      '"İmtina et" leaves the file, "Düzəliş edilmiş versiya yarat (v2)" '
+      'saves a v2 draft that supersedes the final run', (tester) async {
+    final app = await _pump(tester);
+    final container = _container(tester);
+    final first =
+        (container.read(ratingControllerProvider) as RatingChecked).checked;
+    expect(first.needsCorrection, isFalse);
+    expect(find.text(l10n.correctionTitle), findsNothing);
+    final finalized = await tester.runAsync(
+      () => container
+          .read(runRepositoryProvider)
+          .finalizeRun(
+            draftRunId: first.draft!.id,
+            ranking: first.ranking,
+            sourceSha256: first.context.reading.sha256,
+            versionNo: 1,
+            outputSha256: 'a' * 64,
+            outputPath: '${app.dataDir}/Reytinq_2026-12-02.xlsx',
+            archiveSourcePath: '${app.dataDir}/archive/source.xlsx',
+            archiveOutputPath: '${app.dataDir}/archive/result.xlsx',
+            actor: container.read(actorProvider),
+          ),
+    );
+    final finalRun = (finalized! as Ok<StoredRun, AppFailure>).value;
+
+    Future<void> again() async {
+      await tester.tap(find.text(l10n.ratingNewFile));
+      await tester.pumpAndSettle();
+      await _tap(tester, l10n.ratingPickFile);
+      await _tap(tester, '2026-12-02');
+      await _tap(tester, l10n.previewContinue);
+    }
+
+    await again();
+    expect(find.text(l10n.correctionTitle), findsOneWidget);
+    expect(find.text(l10n.correctionBody('2026-12-02', 1, 2)), findsOneWidget);
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      find.ancestor(
+        of: find.byElementPredicate((e) => e == focused),
+        matching: find.byKey(const ValueKey('correction-cancel')),
+      ),
+      findsOneWidget,
+      reason: '"İmtina et" holds the focus',
+    );
+    await tester.tap(find.byKey(const ValueKey('correction-cancel')));
+    await tester.pumpAndSettle();
+    expect(container.read(ratingControllerProvider), isA<RatingIdle>());
+
+    await _tap(tester, l10n.ratingPickFile);
+    await _tap(tester, '2026-12-02');
+    await _tap(tester, l10n.previewContinue);
+    final waiting =
+        (container.read(ratingControllerProvider) as RatingChecked).checked;
+    expect(waiting.needsCorrection, isTrue);
+    expect(waiting.draft, isNull, reason: 'nothing saved before the yes');
+    await tester.tap(find.byKey(const ValueKey('correction-yes')));
+    await tester.pumpAndSettle();
+
+    final v2 =
+        (container.read(ratingControllerProvider) as RatingChecked).checked;
+    expect(v2.correctionConfirmed, isTrue);
+    expect(v2.draft!.versionNo, 2);
+    expect(v2.draft!.supersedesRunId, finalRun.id);
+    expect(v2.draft!.correctionReason, userConfirmedReason);
+    expect(find.text(l10n.correctionToast), findsOneWidget);
+    expect(find.byKey(ResultView.correctionPillKey), findsOneWidget);
+    expect(find.text(l10n.resultCorrectionPill(2)), findsOneWidget);
+    expect(find.byKey(ResultView.existingFinalKey), findsNothing);
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.reviewTagFinal), findsOneWidget);
+  });
+
+  testWidgets('Esc on the corrected-version question also leaves the file', (
+    tester,
+  ) async {
+    final app = await _pump(tester);
+    final container = _container(tester);
+    final first =
+        (container.read(ratingControllerProvider) as RatingChecked).checked;
+    await tester.runAsync(
+      () => container
+          .read(runRepositoryProvider)
+          .finalizeRun(
+            draftRunId: first.draft!.id,
+            ranking: first.ranking,
+            sourceSha256: first.context.reading.sha256,
+            versionNo: 1,
+            outputSha256: 'a' * 64,
+            outputPath: '${app.dataDir}/Reytinq_2026-12-02.xlsx',
+            archiveSourcePath: '${app.dataDir}/archive/source.xlsx',
+            archiveOutputPath: '${app.dataDir}/archive/result.xlsx',
+            actor: container.read(actorProvider),
+          ),
+    );
+    await tester.tap(find.text(l10n.ratingNewFile));
+    await tester.pumpAndSettle();
+    await _tap(tester, l10n.ratingPickFile);
+    await _tap(tester, '2026-12-02');
+    await _tap(tester, l10n.previewContinue);
+    expect(find.text(l10n.correctionTitle), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(container.read(ratingControllerProvider), isA<RatingIdle>());
   });
 }

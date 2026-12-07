@@ -287,6 +287,14 @@ Format per entry: ID, date, decision, reason, status.
   - Unused ARB keys removed: `reasonLabel`, `reasonRequired`, `missingStatusTitle`, `missingStatusBody`, `stageBlocked`, `stageNeedsConfirmation`, `stageReady`, `ratingIssueCounts`, `ratingDraftSaved`, `ratingRunDate`, `ratingNoRunDate`, `actionConfirm`.
   - No new package. `packages/rating_core` unchanged.
   - *Status:* Confirmed.
+- **D-043** (2026-12-07) S24 control summary and corrected-version gate (A-030, re-scoped: the guide's review replaces the old preview table, so no separate ranking table is built).
+  - Corrected version: when the run date already has a final run, `ImportChecked.needsCorrection` is true and no draft is saved. As soon as the result shows, a pop-up (`Bu tarix üçün yekun reytinq var`, `İmtina et` focused) asks once per check. `İmtina et`, Esc or a click outside drops the staged copy and returns to the drop zone. `Düzəliş edilmiş versiya yarat (v{n})` calls `ImportDay.confirmCorrection`, which saves the v{n} draft with `supersedesRunId` = the latest final run and `correctionReason` = `user_confirmed` (the run repository audit-logs both). The flag `correctionConfirmed` is carried through every later re-check (issue decisions, added statuses). A version above 1 without a final run to supersede fails closed (`correctionTargetMissing`).
+  - While v2 is not confirmed, `Sürətli yoxlama` and `Bitir` are locked (`reviewFinish` also refuses). The result card shows the existing-final warning until the yes, then a blue `v{n} — Düzəliş` pill.
+  - Control summary: `Bitir` always opens one dialog with the summary (`ControlSummary`): date and version, rows read, approved, excluded by status (per status), excluded by date, blank, user-excluded, rejected; row and money accounting checks; the file's total row (matched, mismatched or absent); dual computation; ranking rules; the edited final-file total when red rows were allowed; the first 12 characters of the source SHA-256. Every value comes from the core reconciliation. Without allowed red rows the dialog is `Nəzarət xülasəsi` with `Geri qayıt` (focused) / `Təsdiqlə`; with them it is dialog B with the summary under the allowed lines.
+  - `AppDialog` gained an optional scrolling `content` widget, and its actions wrap onto a second line when long labels do not fit.
+  - The S24 prompt's typed v2 reason, `>= 14pt` table and `Təsdiqlə və ixrac et` button are not built (A-028, A-017, export is S25).
+  - No new package. `packages/rating_core` and `documents/` unchanged.
+  - *Status:* Confirmed.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
@@ -357,4 +365,6 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-028** (2026-12-07) No typed reasons for decisions. Confirming a warning (needs-confirmation issue), excluding a row, or adding a status word to a list asks no reason; a pop-up asks whether the user is sure, with `Ləğv et` focused by default. The stored reason is the fixed code `user_confirmed` (never shown to the user), so the core rule "a resolution carries a non-empty reason" and the `finalizeRun` decision check (D-030 G2) stay unchanged and every decision is still audit-logged with who and when. Supersedes the reason parts of AGENTS §2.2, D-021, D-037 (missing status column) and A-027 (2). The corrected-version (v2) reason is not covered; it is asked again in S24.
   - *Status:* Confirmed (owner).
 - **A-029** (2026-12-07) Git: commit straight to `main` on the owner's GitHub account (user `zumrvd`, email `zverdiyevaa9@gmail.com`, project use only) and push to `origin main`. Repeats A-021 with the author identity; recorded in AGENTS.md.
+  - *Status:* Confirmed (owner).
+- **A-030** (2026-12-07) Owner answers for S24: (1) a corrected version (v2) is confirmed with a pop-up only, no typed reason (extends A-028; the stored reason is `user_confirmed`); (2) the control summary is shown inside the `Bitir` dialog, right before approving, together with dialog B's allowed red rows.
   - *Status:* Confirmed (owner).

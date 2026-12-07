@@ -169,6 +169,19 @@ final class RatingController extends Notifier<RatingState> {
             _importDay.addStatus(checked, statusKey, approved: approved),
       );
 
+  /// "Düzəliş edilmiş versiya yarat (v2)" after the user's yes (A-028):
+  /// the final run stays as it is and a v2 draft supersedes it.
+  Future<AppFailure?> confirmCorrection() async {
+    final failure = await _decide(_importDay.confirmCorrection);
+    final current = state;
+    if (failure == null &&
+        current is RatingChecked &&
+        current.checked.correctionConfirmed) {
+      _toast((l10n) => l10n.correctionToast);
+    }
+    return failure;
+  }
+
   bool _deciding = false;
 
   Future<AppFailure?> _decide(
@@ -242,6 +255,9 @@ final class RatingController extends Notifier<RatingState> {
   /// finished and returns to the result. Finalizing and writing the file
   /// come with the export (S25).
   Future<void> reviewFinish() async {
+    // Fail closed: a date with a final run needs the v2 confirmation first.
+    final before = state;
+    if (before is! RatingChecked || before.checked.needsCorrection) return;
     await _review((s) => s.finish());
     final current = state;
     if (current is RatingChecked && current.review?.finished == true) {
