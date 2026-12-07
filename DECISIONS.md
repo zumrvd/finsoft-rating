@@ -294,3 +294,11 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
   - *Status:* Confirmed (owner).
 - **A-022** (2026-12-07) A failed database restore is audit-logged as `backup_restore_failed` (codes only) as soon as a database is open again (S30), and the UI names the kept safety copy.
   - *Status:* Confirmed (owner).
+- **A-023** (2026-12-07) Allowed red rows are kept as in the guide: a row whose final-file total differs from the computed total may be approved only through dialog A (explicit danger button, `Ləğv et` focused by default), is audit-logged with the row and both amounts, stays highlighted, and the run is stored and shown as `İcazəli qırmızı ilə`. Owner override of the "everything reconciles" non-negotiable for this one case; every other reconciliation still fails closed.
+  - *Status:* Confirmed (owner).
+- **A-024** (2026-12-07) `Excel-də redaktə et` is allowed before approval: until `Bitir` the output file is a draft; the app re-reads it with the safe reader, compares every row with the computed totals and shows the differences in `Sürətli yoxlama`. After approval the file and run are locked (immutable, hashed); later changes need a corrected version.
+  - *Status:* Confirmed (owner).
+- **A-025** (2026-12-07) The guide wins on rename and email: the user may rename the output file (only `A–Z a–z 0–9 _ - .` and space; empty keeps the old name; an existing file is never overwritten). The share menu has `E-poçt qaralaması`. Supersedes the fixed-name part of A-004 and the no-email part of A-005.
+  - *Status:* Confirmed (owner).
+- **A-026** (2026-12-07) Money on screen keeps A-008 (`1 250,50 ₼`), not the guide's `3,420.50`.
+  - *Status:* Confirmed (owner).

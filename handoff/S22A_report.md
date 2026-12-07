@@ -83,6 +83,8 @@ The guide meets some of the app's rules head-on. These need the owner's call bef
 6. **Roster source.** Where does the read-only staff list come from (A-019)?
 7. Existing step prompts `handoff/S23_prompt.md` to `S36_prompt.md` predate the guide. Should I write the revised prompts, or will you?
 
+**Answered after commit (A-023 to A-026):** questions 1–4. Red rows are kept with a confirmation and an audit entry. Excel editing is allowed before approval. Rename and email are allowed. Money stays `1 250,50 ₼`.
+
 ## 6) Next step
 
 S22B
