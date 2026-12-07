@@ -33,6 +33,26 @@ enum ImportFailureCode {
 
   /// There is nothing to confirm (the issue is gone or already resolved).
   nothingToConfirm,
+
+  /// The staged copy's bytes differ from the ones shown in the preview;
+  /// the copy is deleted and the user picks the file again.
+  stagedCopyChanged,
+}
+
+/// The real steps of [ImportDay.check], reported before each starts
+/// (DESIGN.md loading stage).
+enum ImportCheckStep {
+  /// "Fayl oxunur": the staged copy is read again and must hash to the
+  /// SHA-256 of the previewed bytes.
+  readFile,
+
+  /// "Adlar uyğunlaşdırılır": `buildRanking` matches every name to the
+  /// roster, validates the rows, ranks and reconciles (one pure call).
+  matchNames,
+
+  /// "Cəmlər yoxlanılır": the run's version is looked up and the draft is
+  /// saved with the reconciled row counts.
+  checkTotals,
 }
 
 /// Typed failure of an [ImportDay] step.
@@ -151,6 +171,34 @@ final class ImportNeedsDateSelection extends ImportOutcome {
   final List<LocalDate> dates;
 }
 
+/// The file was read and is shown to the user before anything is checked
+/// or saved ("Bu düzgün fayldır?"). [ImportDay.check] continues it;
+/// [ImportDay.discard] drops it.
+final class ImportPreview extends ImportOutcome {
+  /// Creates an [ImportPreview].
+  const ImportPreview({required this.context, required this.selectedDate});
+
+  /// The reading to check.
+  final ImportContext context;
+
+  /// The date the user chose (`null` when the file had at most one date).
+  final LocalDate? selectedDate;
+
+  /// The data rows of the file, in file order (total and blank rows left
+  /// out).
+  List<RawSaleRow> get dataRows => [
+    for (final row in context.reading.day.rows)
+      if (row.kind == RowKind.data) row,
+  ];
+
+  /// The date the check will use: the chosen one, or the file's only date.
+  LocalDate? get fileDate {
+    if (selectedDate != null) return selectedDate;
+    final dates = context.distinctDates;
+    return dates.length == 1 ? dates.single : null;
+  }
+}
+
 /// The day was checked by `buildRanking`.
 final class ImportChecked extends ImportOutcome {
   /// Creates an [ImportChecked].
@@ -220,8 +268,9 @@ typedef ColumnMapping = Map<SalesColumn, String?>;
 /// Imports one day's sales file (blueprint "Reading the FinSoft export"):
 /// loads the active profile, roster and settings, reads the file through
 /// [SalesSource] (copy-first, gates, isolate parse), asks for a date when
-/// the file has several, runs `buildRanking`, and saves the draft run at
-/// once. It never guesses a layout or a date.
+/// the file has several and shows a preview. Only when the user confirms
+/// the preview does [check] run `buildRanking` and save the draft run. It
+/// never guesses a layout or a date.
 final class ImportDay {
   /// Creates an [ImportDay].
   const ImportDay({
@@ -259,12 +308,9 @@ final class ImportDay {
   /// Who imports (recorded on drafts, decisions and profile versions).
   final Actor actor;
 
-  /// Reads [sourcePath] and checks it for [selectedDate] (or the file's
-  /// only date).
-  Future<ImportOutcome> run({
-    required String sourcePath,
-    LocalDate? selectedDate,
-  }) async {
+  /// Reads [sourcePath]: a refusal, an unrecognized layout, the date
+  /// question, or an [ImportPreview]. Nothing is checked or saved yet.
+  Future<ImportOutcome> read({required String sourcePath}) async {
     final ParserProfileRecord record;
     switch (await profiles.getActiveProfile()) {
       case Ok(:final value):
@@ -298,7 +344,6 @@ final class ImportDay {
     switch (await salesSource.readDay(
       sourcePath: sourcePath,
       profile: profile,
-      selectedDate: selectedDate,
       tempRootDir: tempRootDir,
     )) {
       case Ok(:final value):
@@ -322,12 +367,15 @@ final class ImportDay {
       roster: rosterSnapshot,
       appSettings: appSettings,
     );
-    final outcome = await _check(context, selectedDate, const []);
-    if (outcome is ImportFailed) await discard(context);
-    return outcome;
+    final dates = context.distinctDates;
+    if (dates.length > 1) {
+      return ImportNeedsDateSelection(context: context, dates: dates);
+    }
+    return ImportPreview(context: context, selectedDate: null);
   }
 
-  /// Continues [pending] with the user's [date] (one of `pending.dates`).
+  /// Continues [pending] with the user's [date] (one of `pending.dates`)
+  /// and returns the preview for that date.
   Future<ImportOutcome> selectDate(
     ImportNeedsDateSelection pending,
     LocalDate date,
@@ -340,7 +388,39 @@ final class ImportDay {
         ),
       );
     }
-    return _check(pending.context, date, const []);
+    return ImportPreview(context: pending.context, selectedDate: date);
+  }
+
+  /// Checks the confirmed [preview] in three real steps, calling [onStep]
+  /// (and awaiting it) before each, and saves the draft run. A staged copy
+  /// that changed since the preview fails closed and is deleted; so does
+  /// any failure before the draft exists.
+  Future<ImportOutcome> check(
+    ImportPreview preview, {
+    Future<void> Function(ImportCheckStep step)? onStep,
+  }) async {
+    final context = preview.context;
+    await onStep?.call(ImportCheckStep.readFile);
+    switch (await fileStore.sha256OfFile(context.reading.stagedPath)) {
+      case Err(:final error):
+        await discard(context);
+        return ImportFailed(error);
+      case Ok(:final value) when value != context.reading.sha256:
+        await discard(context);
+        return const ImportFailed(
+          ImportFailure(code: ImportFailureCode.stagedCopyChanged),
+        );
+      case Ok():
+        break;
+    }
+    final outcome = await _check(
+      context,
+      preview.selectedDate,
+      const [],
+      onStep: onStep,
+    );
+    if (outcome is ImportFailed) await discard(context);
+    return outcome;
   }
 
   /// Checks [checked] again with [resolutions] (each with a reason) and
@@ -438,12 +518,10 @@ final class ImportDay {
   Future<ImportOutcome> _check(
     ImportContext context,
     LocalDate? selectedDate,
-    List<IssueResolution> resolutions,
-  ) async {
-    final dates = context.distinctDates;
-    if (selectedDate == null && dates.length > 1) {
-      return ImportNeedsDateSelection(context: context, dates: dates);
-    }
+    List<IssueResolution> resolutions, {
+    Future<void> Function(ImportCheckStep step)? onStep,
+  }) async {
+    await onStep?.call(ImportCheckStep.matchNames);
 
     final RatingSettings ratingSettings;
     try {
@@ -469,6 +547,7 @@ final class ImportDay {
       ratingSettings,
     );
 
+    await onStep?.call(ImportCheckStep.checkTotals);
     final runDate = ranking.runDate;
     if (runDate == null) {
       return ImportChecked(

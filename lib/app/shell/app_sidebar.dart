@@ -105,22 +105,20 @@ final class AppSidebar extends ConsumerWidget {
                       ),
                     ),
                     const Spacer(),
-                    Semantics(
-                      button: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => ref
-                            .read(toastProvider.notifier)
-                            .show(l10n.shellExitLocked),
-                        child: Padding(
-                          padding: AppSizes.sidebarRowPadding,
-                          child: Row(
-                            spacing: AppSpacing.s8,
-                            children: [
-                              const Icon(AppIcons.exit, color: AppColors.white),
-                              Text(l10n.shellExit, style: AppText.sidebarTop),
-                            ],
-                          ),
+                    _Pressable(
+                      onTap: () => ref
+                          .read(toastProvider.notifier)
+                          .show(l10n.shellExitLocked),
+                      focusColor: AppColors.white,
+                      radius: AppRadii.subItem,
+                      child: Padding(
+                        padding: AppSizes.sidebarRowPadding,
+                        child: Row(
+                          spacing: AppSpacing.s8,
+                          children: [
+                            const Icon(AppIcons.exit, color: AppColors.white),
+                            Text(l10n.shellExit, style: AppText.sidebarTop),
+                          ],
                         ),
                       ),
                     ),
@@ -221,11 +219,11 @@ final class SidebarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      button: true,
       selected: active,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: _Pressable(
         onTap: onTap,
+        focusColor: AppColors.primary,
+        radius: AppRadii.subItem,
         child: Container(
           height: AppSizes.subItemHeight,
           decoration: BoxDecoration(
@@ -253,6 +251,63 @@ final class SidebarItem extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mouse and keyboard activation for a sidebar row: a click, or Enter or
+/// Space while it has focus (Tab moves focus). The focused row gets a 1 px
+/// outline in [focusColor], so keyboard users see where they are.
+final class _Pressable extends StatefulWidget {
+  const _Pressable({
+    required this.onTap,
+    required this.focusColor,
+    required this.radius,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final Color focusColor;
+  final double radius;
+  final Widget child;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+final class _PressableState extends State<_Pressable> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.radius),
+              border: Border.all(
+                color: _focused ? widget.focusColor : AppColors.none,
+              ),
+            ),
+            child: widget.child,
           ),
         ),
       ),

@@ -30,6 +30,7 @@ final class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.icon,
     this.large = false,
+    this.autofocus = false,
     super.key,
   });
 
@@ -47,6 +48,9 @@ final class AppButton extends StatelessWidget {
 
   /// Large: 42 px high and full width.
   final bool large;
+
+  /// Takes keyboard focus when first shown.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +85,7 @@ final class AppButton extends StatelessWidget {
     final height = large ? AppSizes.buttonLargeHeight : AppSizes.buttonHeight;
     final button = TextButton(
       onPressed: onPressed,
+      autofocus: autofocus,
       style: ButtonStyle(
         backgroundColor: WidgetStatePropertyAll(bg),
         foregroundColor: WidgetStatePropertyAll(fg),
@@ -108,7 +113,14 @@ final class AppButton extends StatelessWidget {
             Icon(icon, size: AppSizes.icon, color: fg),
             const SizedBox(width: AppSizes.buttonIconGap),
           ],
-          Text(label, style: AppText.button.copyWith(color: fg)),
+          Flexible(
+            child: Text(
+              label,
+              style: AppText.button.copyWith(color: fg),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
         ],
       ),
     );

@@ -18,6 +18,9 @@ enum FileStoreFailureCode {
 
   /// The copy's SHA-256 differs from the source's; the copy was deleted.
   hashMismatch,
+
+  /// Reading a file to hash it failed.
+  readFailed,
 }
 
 /// Typed failure returned by [FileStore] operations.
@@ -73,6 +76,11 @@ abstract interface class FileStore {
     String archiveDir,
     String targetFileName,
   );
+
+  /// Lowercase hex SHA-256 of the bytes now in [path] (read in chunks).
+  /// A missing file fails `sourceMissing`; any other read error
+  /// `readFailed`.
+  Future<Result<String, AppFailure>> sha256OfFile(String path);
 
   /// Best-effort delete of a staged file; a missing file is not an error.
   Future<void> deleteTempFile(String tempPath);

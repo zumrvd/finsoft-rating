@@ -344,7 +344,8 @@ class AppLocalizationsAz extends AppLocalizations {
   String get failureFileTooManyRows => 'Faylda icazə veriləndən çox sətir var.';
 
   @override
-  String get failureFileReadFailed => 'Fayl oxuna bilmədi.';
+  String get failureFileReadFailed =>
+      'Faylı oxumaq alınmadı. Faylı yenidən seçin.';
 
   @override
   String get failureLayoutSheetNotFound =>
@@ -459,8 +460,7 @@ class AppLocalizationsAz extends AppLocalizations {
       'Ayarlar və fayl profili bir-birinə uyğun gəlmir.';
 
   @override
-  String get ratingDropHint =>
-      'FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın';
+  String get ratingDropHint => 'Faylı bura sürüşdürüb buraxın';
 
   @override
   String get ratingOr => 'və ya';
@@ -470,19 +470,123 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get ratingFormatHint =>
-      'Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.';
+      'Yalnız .xlsx · fayl bu kompüterdən kənara çıxmır';
 
   @override
   String get ratingDropInvalid =>
       'Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.';
 
   @override
-  String ratingLastFinal(String date, int version) {
-    return 'Son yekun reytinq: $date, versiya $version.';
+  String get ratingNoFinalYet => 'Hələ yekunlaşdırılmış reytinq yoxdur.';
+
+  @override
+  String ratingLastWork(String date) {
+    return 'Son iş: $date';
   }
 
   @override
-  String get ratingNoFinalYet => 'Hələ yekunlaşdırılmış reytinq yoxdur.';
+  String get statusApproved => 'Təsdiqlənib';
+
+  @override
+  String get statusNotApproved => 'Təsdiqlənməyib';
+
+  @override
+  String get previewTitle => 'Bu düzgün fayldır?';
+
+  @override
+  String previewDate(String date) {
+    return 'Tarix: $date';
+  }
+
+  @override
+  String previewRows(int count) {
+    return '$count sətir';
+  }
+
+  @override
+  String previewFound(String columns) {
+    return 'Tapıldı: $columns';
+  }
+
+  @override
+  String previewHidden(int count) {
+    return '+$count gizlədilib';
+  }
+
+  @override
+  String get previewWrongFile => 'Yanlış fayl';
+
+  @override
+  String get previewContinue => 'Düzgün fayl — davam et';
+
+  @override
+  String get loadingReadFile => 'Fayl oxunur';
+
+  @override
+  String get loadingMatchNames => 'Adlar uyğunlaşdırılır';
+
+  @override
+  String get loadingCheckTotals => 'Cəmlər yoxlanılır';
+
+  @override
+  String get resultFileLabel => 'Yekun faylın adı';
+
+  @override
+  String resultFileName(String name) {
+    return '$name.xlsx';
+  }
+
+  @override
+  String get resultExtension => '.xlsx';
+
+  @override
+  String get resultRename => 'Adı dəyiş';
+
+  @override
+  String get resultRenameSave => 'Adı saxla';
+
+  @override
+  String resultSummary(int count, String total) {
+    return '$count işçi · Cəmi $total';
+  }
+
+  @override
+  String get resultNotComputed =>
+      'Reytinq bloklayan xətalar həll olunandan sonra hesablanacaq';
+
+  @override
+  String resultBlockingCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String resultWarnCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get resultOpenExcel => 'Excel-də aç (yalnız oxu)';
+
+  @override
+  String get resultEditExcel => 'Excel-də redaktə et';
+
+  @override
+  String get resultShareLocked => 'Paylaş · yoxlamadan sonra aktiv olur';
+
+  @override
+  String get reviewTitle => 'Sürətli yoxlama';
+
+  @override
+  String reviewHeading(String date) {
+    return 'Sürətli yoxlama · $date';
+  }
+
+  @override
+  String get reviewBack => 'Geri';
+
+  @override
+  String get failureImportStagedCopyChanged =>
+      'Fayl önizləmədən sonra dəyişib. Təhlükəsizlik üçün yoxlama dayandırıldı. Faylı yenidən seçin.';
 
   @override
   String get ratingChecking => 'Fayl yoxlanılır…';
@@ -547,7 +651,7 @@ class AppLocalizationsAz extends AppLocalizations {
   String get ratingMapColumns => 'Sütunları uyğunlaşdır';
 
   @override
-  String get columnEmployeeName => 'Əməkdaş adı';
+  String get columnEmployeeName => 'İşçi';
 
   @override
   String get columnAmount => 'Məbləğ';

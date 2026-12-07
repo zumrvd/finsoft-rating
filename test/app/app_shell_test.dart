@@ -16,6 +16,7 @@ import 'package:finsoft_rating/features/rating/rating_page.dart';
 import 'package:finsoft_rating/features/rating/rating_state.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finsoft_rating/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -194,6 +195,34 @@ void main() {
       StepStatus.future,
       StepStatus.future,
     ]);
+  });
+
+  testWidgets('sidebar links take keyboard focus and open with Enter', (
+    tester,
+  ) async {
+    await _pumpStartedApp(tester);
+    final item = find.ancestor(
+      of: find.text(l10n.navHistory),
+      matching: find.byType(SidebarItem),
+    );
+    final focus = Focus.of(
+      tester.element(
+        find.descendant(of: item, matching: find.byType(Stack)).first,
+      ),
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(HistoryPage), findsOneWidget);
+
+    final exit = Focus.of(tester.element(find.text(l10n.shellExit)));
+    exit.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(find.text(l10n.shellExitLocked), findsOneWidget);
   });
 
   testWidgets('"Çıxış" only shows the locked toast', (tester) async {

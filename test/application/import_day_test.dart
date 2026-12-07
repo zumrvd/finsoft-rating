@@ -5,6 +5,7 @@ import 'package:finsoft_rating/app/failure_l10n.dart';
 import 'package:finsoft_rating/application/ports/actor.dart';
 import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/clock.dart';
+import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
 import 'package:finsoft_rating/application/ports/profile_repository.dart';
 import 'package:finsoft_rating/application/ports/run_repository.dart';
@@ -90,6 +91,16 @@ T _as<T>(ImportOutcome outcome) {
   return outcome as T;
 }
 
+/// Reads [sourcePath] and, when the file is shown as a preview, confirms
+/// it at once (the user pressing "Düzgün fayl — davam et").
+Future<ImportOutcome> _readAndCheck(
+  _Env env, {
+  required String sourcePath,
+}) async {
+  final outcome = await env.importDay.read(sourcePath: sourcePath);
+  return outcome is ImportPreview ? env.importDay.check(outcome) : outcome;
+}
+
 Future<int> _profileVersions(_Env env) async =>
     (await env.profiles.listProfiles() as Ok<List<Object?>, AppFailure>)
         .value
@@ -105,14 +116,18 @@ void main() {
       'the ranking and saves a draft run at once', () async {
     final env = await _env();
     final pending = _as<ImportNeedsDateSelection>(
-      await env.importDay.run(sourcePath: _fixture('finsoft_mock_basic.xlsx')),
+      await env.importDay.read(sourcePath: _fixture('finsoft_mock_basic.xlsx')),
     );
     expect(pending.dates, [_d1, _d2]);
     expect(await _drafts(env), isEmpty, reason: 'no draft before a date');
 
-    final checked = _as<ImportChecked>(
+    final preview = _as<ImportPreview>(
       await env.importDay.selectDate(pending, _d2),
     );
+    expect(preview.selectedDate, _d2);
+    expect(await _drafts(env), isEmpty, reason: 'no draft before confirm');
+
+    final checked = _as<ImportChecked>(await env.importDay.check(preview));
     expect(checked.ranking.runDate, _d2);
     expect(checked.selectedDate, _d2);
     expect(checked.nextVersion, 1);
@@ -145,7 +160,7 @@ void main() {
   test('a date that is not in the file is refused', () async {
     final env = await _env();
     final pending = _as<ImportNeedsDateSelection>(
-      await env.importDay.run(sourcePath: _fixture('finsoft_mock_basic.xlsx')),
+      await env.importDay.read(sourcePath: _fixture('finsoft_mock_basic.xlsx')),
     );
     final failed = _as<ImportFailed>(
       await env.importDay.selectDate(pending, LocalDate(2026, 11, 30)),
@@ -166,7 +181,7 @@ void main() {
     final env = await _env();
     final path = _fixture('finsoft_mock_unrecognized_headers.xlsx');
     final layout = _as<ImportUnrecognizedLayout>(
-      await env.importDay.run(sourcePath: path),
+      await env.importDay.read(sourcePath: path),
     );
     expect(layout.sourcePath, path);
     expect(layout.layout.problem, LayoutProblem.requiredColumnsNotFound);
@@ -217,7 +232,7 @@ void main() {
     // The file is now read; its "dates" are letters, so the core blocks
     // them row by row instead of anything being guessed.
     final checked = _as<ImportChecked>(
-      await env.importDay.run(sourcePath: path),
+      await _readAndCheck(env, sourcePath: path),
     );
     expect(
       checked.ranking.issues.map((i) => i.code),
@@ -252,7 +267,7 @@ void main() {
     );
     final path = _fixture('finsoft_mock_basic.xlsx');
     final layout = _as<ImportUnrecognizedLayout>(
-      await env.importDay.run(sourcePath: path),
+      await env.importDay.read(sourcePath: path),
     );
     expect(layout.profileRecord.versionNo, 2);
 
@@ -267,7 +282,7 @@ void main() {
     );
     expect(await _profileVersions(env), 3);
     final pending = _as<ImportNeedsDateSelection>(
-      await env.importDay.run(sourcePath: path),
+      await env.importDay.read(sourcePath: path),
     );
     expect(pending.dates, [_d1, _d2]);
   });
@@ -277,7 +292,7 @@ void main() {
     () async {
       final env = await _env();
       final layout = _as<ImportUnrecognizedLayout>(
-        await env.importDay.run(
+        await env.importDay.read(
           sourcePath: _fixture('finsoft_mock_unrecognized_headers.xlsx'),
         ),
       );
@@ -311,7 +326,7 @@ void main() {
       'nothing behind', () async {
     final env = await _env();
     final failed = _as<ImportFailed>(
-      await env.importDay.run(sourcePath: _fixture('hostile_macro.xlsm')),
+      await env.importDay.read(sourcePath: _fixture('hostile_macro.xlsm')),
     );
     final failure = failed.failure as ExcelGateFailure;
     expect(failure.code, ExcelGateFailureCode.extensionNotXlsx);
@@ -323,7 +338,7 @@ void main() {
   test('a macro file renamed to .xlsx fails closed too', () async {
     final env = await _env();
     final failed = _as<ImportFailed>(
-      await env.importDay.run(
+      await env.importDay.read(
         sourcePath: _fixture('hostile_macro_as_xlsx.xlsx'),
       ),
     );
@@ -338,7 +353,8 @@ void main() {
       'reason is saved on the draft and the day becomes ready', () async {
     final env = await _env();
     final checked = _as<ImportChecked>(
-      await env.importDay.run(
+      await _readAndCheck(
+        env,
         sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
       ),
     );
@@ -378,7 +394,9 @@ void main() {
       'draft is written over it', () async {
     final env = await _env();
     final path = _fixture('finsoft_mock_no_status_col.xlsx');
-    final first = _as<ImportChecked>(await env.importDay.run(sourcePath: path));
+    final first = _as<ImportChecked>(
+      await _readAndCheck(env, sourcePath: path),
+    );
     final resolution = IssueResolution(
       issueId: first.pendingMissingStatus!.id,
       confirmed: true,
@@ -401,7 +419,9 @@ void main() {
     );
     final finalRun = (finalized as Ok<StoredRun, AppFailure>).value;
 
-    final again = _as<ImportChecked>(await env.importDay.run(sourcePath: path));
+    final again = _as<ImportChecked>(
+      await _readAndCheck(env, sourcePath: path),
+    );
     expect(again.nextVersion, 2);
     expect(again.latestFinal?.id, finalRun.id);
     expect(again.draft, isNull);
@@ -411,7 +431,8 @@ void main() {
   test('confirming the missing status column needs a reason', () async {
     final env = await _env();
     final checked = _as<ImportChecked>(
-      await env.importDay.run(
+      await _readAndCheck(
+        env,
         sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
       ),
     );
@@ -438,4 +459,92 @@ void main() {
       ImportFailureCode.nothingToConfirm,
     );
   });
+  test('reading shows a preview and saves nothing; a wrong file is '
+      'discarded with its staged copy and leaves no run', () async {
+    final env = await _env();
+    final preview = _as<ImportPreview>(
+      await env.importDay.read(
+        sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+      ),
+    );
+    expect(preview.selectedDate, isNull);
+    expect(preview.dataRows, isNotEmpty);
+    expect(preview.dataRows.every((r) => r.kind == RowKind.data), isTrue);
+    expect(preview.fileDate, isNotNull);
+    expect(await _drafts(env), isEmpty);
+    expect(
+      (await env.runs.listRuns() as Ok<List<StoredRun>, AppFailure>).value,
+      isEmpty,
+    );
+    final staged = File(preview.context.reading.stagedPath);
+    expect(staged.existsSync(), isTrue);
+
+    await env.importDay.discard(preview.context);
+    expect(staged.existsSync(), isFalse);
+    expect(await _drafts(env), isEmpty);
+  });
+
+  test('the check reports its three real steps in order, each before its '
+      'work starts', () async {
+    final env = await _env();
+    final preview = _as<ImportPreview>(
+      await env.importDay.read(
+        sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+      ),
+    );
+    final steps = <ImportCheckStep>[];
+    var draftsSeenAtLastStep = -1;
+    final checked = _as<ImportChecked>(
+      await env.importDay.check(
+        preview,
+        onStep: (step) async {
+          steps.add(step);
+          if (step == ImportCheckStep.checkTotals) {
+            draftsSeenAtLastStep = (await _drafts(env)).length;
+          }
+        },
+      ),
+    );
+    expect(steps, ImportCheckStep.values);
+    expect(draftsSeenAtLastStep, 0, reason: 'the draft is saved in step 3');
+    expect(checked.draft, isNotNull);
+  });
+
+  test('a staged copy that changed after the preview fails closed and saves '
+      'no draft', () async {
+    final env = await _env();
+    final preview = _as<ImportPreview>(
+      await env.importDay.read(
+        sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+      ),
+    );
+    File(preview.context.reading.stagedPath).writeAsBytesSync([1, 2, 3]);
+    final failed = _as<ImportFailed>(await env.importDay.check(preview));
+    expect(
+      (failed.failure as ImportFailure).code,
+      ImportFailureCode.stagedCopyChanged,
+    );
+    expect(
+      failureMessage(l10n, failed.failure),
+      l10n.failureImportStagedCopyChanged,
+    );
+    expect(await _drafts(env), isEmpty);
+    expect(File(preview.context.reading.stagedPath).existsSync(), isFalse);
+  });
+
+  test(
+    'a staged copy that vanished after the preview fails closed too',
+    () async {
+      final env = await _env();
+      final preview = _as<ImportPreview>(
+        await env.importDay.read(
+          sourcePath: _fixture('finsoft_mock_no_status_col.xlsx'),
+        ),
+      );
+      File(preview.context.reading.stagedPath).deleteSync();
+      final failed = _as<ImportFailed>(await env.importDay.check(preview));
+      expect(failed.failure, isA<FileStoreFailure>());
+      expect(await _drafts(env), isEmpty);
+    },
+  );
 }

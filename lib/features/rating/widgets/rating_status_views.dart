@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rating_core/rating_core.dart';
 
 import '../../../app/failure_l10n.dart';
-import '../../../theme/app_theme.dart';
 import '../../../application/ports/parser_profile.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../theme/app_theme.dart';
+import '../../../theme/tokens.dart';
+import '../../../widgets/app_button.dart';
 import '../rating_controller.dart';
 import '../rating_state.dart';
 import 'column_mapping_dialog.dart';
 
-/// `checking`: progress while the file is copied, checked and read.
+/// `checking`: progress while the file is copied, checked and read (part of
+/// the drop stage; the guide's preview needs the rows first).
 final class CheckingView extends StatelessWidget {
   /// Creates a [CheckingView].
   const CheckingView({required this.state, super.key});
@@ -22,20 +25,22 @@ final class CheckingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.ratingChecking,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            const LinearProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(l10n.ratingCheckingDetail(state.fileName)),
-          ],
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSizes.loadingTopMargin),
+        child: SizedBox(
+          width: AppSizes.loadingWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.s12,
+            children: [
+              Text(l10n.ratingChecking, style: AppText.sectionTitle),
+              const LinearProgressIndicator(color: AppColors.primary),
+              Text(
+                l10n.ratingCheckingDetail(state.fileName),
+                style: AppText.muted12,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -54,39 +59,27 @@ final class FailedView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(ratingControllerProvider.notifier);
-    final scheme = Theme.of(context).colorScheme;
     return _Panel(
       children: [
-        Row(
-          children: [
-            Icon(Icons.block, color: scheme.error),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.ratingFailedTitle,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-          ],
+        _Title(
+          icon: AppIcons.xcircle,
+          color: AppColors.errText,
+          text: l10n.ratingFailedTitle,
         ),
-        const SizedBox(height: 8),
         Text(l10n.ratingFileLabel(state.fileName)),
-        const SizedBox(height: 8),
         Text(failureMessage(l10n, state.failure)),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          children: [
-            FilledButton(
-              onPressed: controller.pickFile,
-              child: Text(l10n.ratingChooseAnother),
-            ),
-            OutlinedButton(
-              onPressed: controller.reset,
-              child: Text(l10n.ratingNewFile),
-            ),
-          ],
-        ),
+        _Buttons([
+          AppButton(
+            label: l10n.ratingChooseAnother,
+            onPressed: controller.pickFile,
+            autofocus: true,
+          ),
+          AppButton(
+            label: l10n.ratingNewFile,
+            variant: AppButtonVariant.outlined,
+            onPressed: controller.reset,
+          ),
+        ]),
       ],
     );
   }
@@ -106,31 +99,24 @@ final class DateSelectionView extends ConsumerWidget {
     final controller = ref.read(ratingControllerProvider.notifier);
     return _Panel(
       children: [
-        Text(
-          l10n.ratingDateTitle,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
+        Text(l10n.ratingDateTitle, style: AppText.sectionTitle),
         Text(l10n.ratingFileLabel(state.fileName)),
-        const SizedBox(height: 8),
         Text(l10n.ratingDatePrompt),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final date in state.pending.dates)
-              OutlinedButton(
-                onPressed: () => controller.selectDate(date),
-                child: Text(date.toIsoString()),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: controller.reset,
-          child: Text(l10n.ratingNewFile),
-        ),
+        _Buttons([
+          for (final date in state.pending.dates)
+            AppButton(
+              label: date.toIsoString(),
+              variant: AppButtonVariant.outlined,
+              onPressed: () => controller.selectDate(date),
+            ),
+        ]),
+        _Buttons([
+          AppButton(
+            label: l10n.ratingNewFile,
+            variant: AppButtonVariant.outlined,
+            onPressed: controller.reset,
+          ),
+        ]),
       ],
     );
   }
@@ -148,7 +134,6 @@ final class LayoutUnrecognizedView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final controller = ref.read(ratingControllerProvider.notifier);
     final layout = state.layout.layout;
     String names(Iterable<SalesColumn> columns) =>
@@ -156,75 +141,60 @@ final class LayoutUnrecognizedView extends ConsumerWidget {
     final rows = layout.foundHeadersByRow.keys.toList()..sort();
     return _Panel(
       children: [
-        Row(
-          children: [
-            Icon(Icons.help_outline, color: theme.colorScheme.error),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.ratingLayoutTitle,
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-          ],
+        _Title(
+          icon: AppIcons.warn,
+          color: AppColors.warnText,
+          text: l10n.ratingLayoutTitle,
         ),
-        const SizedBox(height: 8),
         Text(l10n.ratingFileLabel(state.fileName)),
         if (layout.sheetName case final sheet?)
           Text(l10n.ratingLayoutSheet(sheet)),
-        const SizedBox(height: 8),
         Text(l10n.ratingLayoutBody),
         if (layout.missingColumns.isNotEmpty)
           Text(l10n.ratingLayoutMissing(names(layout.missingColumns))),
         if (layout.ambiguousColumns.isNotEmpty)
           Text(l10n.ratingLayoutAmbiguous(names(layout.ambiguousColumns.keys))),
-        const SizedBox(height: 16),
-        Text(l10n.ratingLayoutFoundHeaders, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
+        Text(l10n.ratingLayoutFoundHeaders, style: AppText.sectionTitle),
         for (final row in rows)
           Text(
             '${l10n.ratingLayoutRow(row)}: '
             '${[for (final e in layout.foundHeadersByRow[row]!.entries) '${e.key}: ${e.value}'].join(' | ')}',
           ),
-        const SizedBox(height: 16),
-        Text(l10n.ratingLayoutExpected, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
+        Text(l10n.ratingLayoutExpected, style: AppText.sectionTitle),
         for (final column in SalesColumn.values)
           Text(
             '${column.isRequired ? l10n.columnRequiredSuffix(salesColumnLabel(l10n, column)) : l10n.columnOptionalSuffix(salesColumnLabel(l10n, column))}: '
             '${(layout.expectedColumns[column] ?? const <String>[]).isEmpty ? l10n.columnNone : layout.expectedColumns[column]!.join(', ')}',
           ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          children: [
-            FilledButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => ColumnMappingDialog(
-                  layout: layout,
-                  onSave: controller.saveMapping,
-                ),
+        _Buttons([
+          AppButton(
+            label: l10n.ratingMapColumns,
+            onPressed: () => showDialog<void>(
+              context: context,
+              barrierColor: AppColors.barrier,
+              builder: (_) => ColumnMappingDialog(
+                layout: layout,
+                onSave: controller.saveMapping,
               ),
-              child: Text(l10n.ratingMapColumns),
             ),
-            OutlinedButton(
-              onPressed: controller.pickFile,
-              child: Text(l10n.ratingChooseAnother),
-            ),
-          ],
-        ),
+          ),
+          AppButton(
+            label: l10n.ratingChooseAnother,
+            variant: AppButtonVariant.outlined,
+            onPressed: controller.pickFile,
+          ),
+        ]),
       ],
     );
   }
 }
 
-/// A checked day: its stage, run date, issue counts and draft; plus the
-/// missing-status confirmation when needed. S23–S24 replace the summary
-/// with the issues panel and the preview.
-final class CheckedView extends ConsumerWidget {
-  /// Creates a [CheckedView].
-  const CheckedView({required this.state, super.key});
+/// The review screen ("Sürətli yoxlama") until S23 builds the full one:
+/// "Geri" back to the result, then the checked day's stage, run date,
+/// open issue counts and draft, and the missing-status confirmation.
+final class ReviewView extends ConsumerWidget {
+  /// Creates a [ReviewView].
+  const ReviewView({required this.state, super.key});
 
   /// The current state.
   final RatingChecked state;
@@ -232,10 +202,9 @@ final class CheckedView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final controller = ref.read(ratingControllerProvider.notifier);
     final checked = state.checked;
-    final tokens = theme.extension<SeverityTokens>()!;
+    final tokens = Theme.of(context).extension<SeverityTokens>()!;
     final (severity, label) = switch (state) {
       RatingBlocked() => (IssueSeverity.blocking, l10n.stageBlocked),
       RatingNeedsConfirmation() => (
@@ -252,35 +221,49 @@ final class CheckedView extends ConsumerWidget {
     final latestFinal = checked.latestFinal;
     return _Panel(
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: token.background,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Icon(
-                  state is RatingReady
-                      ? Icons.check_circle_outline
-                      : token.icon,
-                  color: token.foreground,
+        SizedBox(
+          height: AppSizes.reviewBarHeight,
+          child: Row(
+            spacing: AppSpacing.s12,
+            children: [
+              TextButton.icon(
+                onPressed: () => controller.setReviewOpen(false),
+                icon: const Icon(
+                  AppIcons.back,
+                  size: AppSizes.iconBack,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: token.foreground,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                label: Text(l10n.reviewBack, style: AppText.reviewBar),
+              ),
+              Text(
+                l10n.reviewHeading(runDate?.toIsoString() ?? ''),
+                style: AppText.reviewBar,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.s12),
+          decoration: BoxDecoration(
+            color: token.background,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+          ),
+          child: Row(
+            spacing: AppSpacing.s8,
+            children: [
+              Icon(
+                state is RatingReady ? AppIcons.check : token.icon,
+                color: token.foreground,
+              ),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppText.sectionTitle.copyWith(color: token.foreground),
+                ),
+              ),
+            ],
+          ),
+        ),
         Text(l10n.ratingFileLabel(state.fileName)),
         Text(
           runDate == null
@@ -302,17 +285,9 @@ final class CheckedView extends ConsumerWidget {
               latestFinal.runDate.toIsoString(),
               latestFinal.versionNo,
             ),
-            style: TextStyle(color: theme.colorScheme.error),
+            style: const TextStyle(color: AppColors.errText),
           ),
-        if (checked.pendingMissingStatus != null) ...[
-          const SizedBox(height: 16),
-          const _MissingStatusCard(),
-        ],
-        const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed: controller.reset,
-          child: Text(l10n.ratingNewFile),
-        ),
+        if (checked.pendingMissingStatus != null) const _MissingStatusCard(),
       ],
     );
   }
@@ -356,49 +331,76 @@ final class _MissingStatusCardState extends ConsumerState<_MissingStatusCard> {
     final token = Theme.of(
       context,
     ).extension<SeverityTokens>()!.of(IssueSeverity.needsConfirmation);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(token.icon),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.missingStatusTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: token.background,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.s8,
+        children: [
+          _Title(
+            icon: token.icon,
+            color: token.foreground,
+            text: l10n.missingStatusTitle,
+          ),
+          Text(l10n.missingStatusBody),
+          TextField(
+            controller: _reason,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: l10n.reasonLabel,
+              errorText: _error,
+              filled: true,
+              fillColor: AppColors.white,
+              border: const OutlineInputBorder(),
             ),
-            const SizedBox(height: 8),
-            Text(l10n.missingStatusBody),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _reason,
-              maxLength: 500,
-              decoration: InputDecoration(
-                labelText: l10n.reasonLabel,
-                errorText: _error,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: _busy ? null : _confirm,
-              child: Text(l10n.actionConfirm),
-            ),
-          ],
-        ),
+          ),
+          AppButton(
+            label: l10n.actionConfirm,
+            onPressed: _busy ? null : _confirm,
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Common padded, scrollable column for the intake views.
+/// An icon and a bold title on one line.
+final class _Title extends StatelessWidget {
+  const _Title({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: AppSpacing.s8,
+    children: [
+      Icon(icon, color: color),
+      Expanded(child: Text(text, style: AppText.sectionTitle)),
+    ],
+  );
+}
+
+/// Buttons in a wrapping row, 8 px apart.
+final class _Buttons extends StatelessWidget {
+  const _Buttons(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.s8,
+    runSpacing: AppSpacing.s8,
+    children: children,
+  );
+}
+
+/// Common readable-width column for the intake and review views.
 final class _Panel extends StatelessWidget {
   const _Panel({required this.children});
 
@@ -409,9 +411,10 @@ final class _Panel extends StatelessWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: const BoxConstraints(maxWidth: AppSizes.panelMaxWidth),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s8,
           children: children,
         ),
       ),

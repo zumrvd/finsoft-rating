@@ -266,6 +266,15 @@ Format per entry: ID, date, decision, reason, status.
   - Until S22D the strip reads the real Rating state: a checked day = chip 1 done, chip 2 active; every other state = chip 1 active.
   - Owner-ordered removals (guide wins over the S21 blueprint look): the gear button and the settings placeholder dialog (Settings place is an open question for S31); the S21 "text ≥ 14 points" and Material 3 theme tests (the guide uses 11–13 px styles and Material 2). The contrast check is kept: every token text/background pair the widgets use must reach 4.5:1 (disabled text exempt, as in WCAG). The per-page headings (`ratingPageTitle` etc.) are gone because the header bar names the page.
   - Unspecified points are listed in `NOTES.md` under "Unspecified decisions".
+- **D-041** (2026-12-07) S22D Bugün stages on the real engine (A-017, `documents/DESIGN.md` Steps 8–9).
+  - `ImportDay` is split to match the guide's stages: `read` (copy, hash, gates, parse) returns a refusal, an unrecognized layout, the date question or an `ImportPreview`; `selectDate` returns an `ImportPreview`; `check(preview, onStep)` validates, ranks and saves the draft. Nothing is written to the database before the user confirms the preview (`Düzgün fayl — davam et`); `Yanlış fayl` deletes the staged copy. `run` is removed and `selectDate` no longer runs the checks (test API change; tests moved to the new flow, none removed).
+  - Fail closed between the stages: `check` first re-hashes the staged copy (`FileStore.sha256OfFile`, new) and compares it with the previewed SHA-256. A different hash gives `ImportFailureCode.stagedCopyChanged`; a vanished or unreadable copy gives `FileStoreFailureCode.sourceMissing` / `readFailed` (new). In every failure the staged copy is deleted. Both codes have Azerbaijani messages.
+  - Loading lines are real steps (`ImportCheckStep`): `readFile` = re-hash, `matchNames` = the whole `buildRanking`, `checkTotals` = version lookup and draft save. The controller keeps each line at least `AppDurations.loadingStep` (750 ms, `loadingStepPacingProvider`, overridable in tests) and never marks a line done before its work finished.
+  - Strip mapping: drop and checking → chip 1 active; preview → 1 done, 2 active; loading and result (and the interim review) → 1 and 2 done, 3 active.
+  - Result card scope until S25/S26: label `Yekun faylın adı` (no file is written yet), renamable base name (default `{exportFileNamePrefix}_{YYYY-MM-DD}`, filter from A-025 in `lib/application/output_file_name.dart`), summary or not-computed text, `Təsdiqlənməyib` pill, `Sürətli yoxlama` button with the open blocking and needs-confirmation counts, Excel open/edit and share disabled, extra `Yeni fayl`.
+  - Interim review screen until S23: opened from the result, header `Gündəlik reytinq · Sürətli yoxlama`, strip hidden, `Bugün` stays active, `Geri` returns to the result keeping the chosen name.
+  - Sidebar rows are keyboard-usable (focusable, Enter/Space activate, 1 px focus outline).
+  - No new package.
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 

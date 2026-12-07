@@ -655,7 +655,7 @@ abstract class AppLocalizations {
   /// No description provided for @failureFileReadFailed.
   ///
   /// In az, this message translates to:
-  /// **'Fayl oxuna bilmədi.'**
+  /// **'Faylı oxumaq alınmadı. Faylı yenidən seçin.'**
   String get failureFileReadFailed;
 
   /// No description provided for @failureLayoutSheetNotFound.
@@ -871,7 +871,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingDropHint.
   ///
   /// In az, this message translates to:
-  /// **'FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın'**
+  /// **'Faylı bura sürüşdürüb buraxın'**
   String get ratingDropHint;
 
   /// No description provided for @ratingOr.
@@ -889,7 +889,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingFormatHint.
   ///
   /// In az, this message translates to:
-  /// **'Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.'**
+  /// **'Yalnız .xlsx · fayl bu kompüterdən kənara çıxmır'**
   String get ratingFormatHint;
 
   /// No description provided for @ratingDropInvalid.
@@ -898,17 +898,185 @@ abstract class AppLocalizations {
   /// **'Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.'**
   String get ratingDropInvalid;
 
-  /// No description provided for @ratingLastFinal.
-  ///
-  /// In az, this message translates to:
-  /// **'Son yekun reytinq: {date}, versiya {version}.'**
-  String ratingLastFinal(String date, int version);
-
   /// No description provided for @ratingNoFinalYet.
   ///
   /// In az, this message translates to:
   /// **'Hələ yekunlaşdırılmış reytinq yoxdur.'**
   String get ratingNoFinalYet;
+
+  /// Date of the latest finalized run, YYYY-MM-DD.
+  ///
+  /// In az, this message translates to:
+  /// **'Son iş: {date}'**
+  String ratingLastWork(String date);
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənib'**
+  String get statusApproved;
+
+  /// No description provided for @statusNotApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənməyib'**
+  String get statusNotApproved;
+
+  /// No description provided for @previewTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu düzgün fayldır?'**
+  String get previewTitle;
+
+  /// No description provided for @previewDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix: {date}'**
+  String previewDate(String date);
+
+  /// No description provided for @previewRows.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} sətir'**
+  String previewRows(int count);
+
+  /// Found columns joined with " · ".
+  ///
+  /// In az, this message translates to:
+  /// **'Tapıldı: {columns}'**
+  String previewFound(String columns);
+
+  /// Number of hidden columns in the file.
+  ///
+  /// In az, this message translates to:
+  /// **'+{count} gizlədilib'**
+  String previewHidden(int count);
+
+  /// No description provided for @previewWrongFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Yanlış fayl'**
+  String get previewWrongFile;
+
+  /// No description provided for @previewContinue.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzgün fayl — davam et'**
+  String get previewContinue;
+
+  /// No description provided for @loadingReadFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl oxunur'**
+  String get loadingReadFile;
+
+  /// No description provided for @loadingMatchNames.
+  ///
+  /// In az, this message translates to:
+  /// **'Adlar uyğunlaşdırılır'**
+  String get loadingMatchNames;
+
+  /// No description provided for @loadingCheckTotals.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmlər yoxlanılır'**
+  String get loadingCheckTotals;
+
+  /// Above the output file name. The guide says "Yekun fayl hazırdır"; the file is written only by the export step (S25), see NOTES.md.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun faylın adı'**
+  String get resultFileLabel;
+
+  /// No description provided for @resultFileName.
+  ///
+  /// In az, this message translates to:
+  /// **'{name}.xlsx'**
+  String resultFileName(String name);
+
+  /// No description provided for @resultExtension.
+  ///
+  /// In az, this message translates to:
+  /// **'.xlsx'**
+  String get resultExtension;
+
+  /// Tooltip of the pen button.
+  ///
+  /// In az, this message translates to:
+  /// **'Adı dəyiş'**
+  String get resultRename;
+
+  /// Tooltip of the check button while renaming.
+  ///
+  /// In az, this message translates to:
+  /// **'Adı saxla'**
+  String get resultRenameSave;
+
+  /// No description provided for @resultSummary.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} işçi · Cəmi {total}'**
+  String resultSummary(int count, String total);
+
+  /// No description provided for @resultNotComputed.
+  ///
+  /// In az, this message translates to:
+  /// **'Reytinq bloklayan xətalar həll olunandan sonra hesablanacaq'**
+  String get resultNotComputed;
+
+  /// No description provided for @resultBlockingCount.
+  ///
+  /// In az, this message translates to:
+  /// **'{count}'**
+  String resultBlockingCount(int count);
+
+  /// No description provided for @resultWarnCount.
+  ///
+  /// In az, this message translates to:
+  /// **'{count}'**
+  String resultWarnCount(int count);
+
+  /// No description provided for @resultOpenExcel.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-də aç (yalnız oxu)'**
+  String get resultOpenExcel;
+
+  /// No description provided for @resultEditExcel.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-də redaktə et'**
+  String get resultEditExcel;
+
+  /// No description provided for @resultShareLocked.
+  ///
+  /// In az, this message translates to:
+  /// **'Paylaş · yoxlamadan sonra aktiv olur'**
+  String get resultShareLocked;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Sürətli yoxlama'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewHeading.
+  ///
+  /// In az, this message translates to:
+  /// **'Sürətli yoxlama · {date}'**
+  String reviewHeading(String date);
+
+  /// No description provided for @reviewBack.
+  ///
+  /// In az, this message translates to:
+  /// **'Geri'**
+  String get reviewBack;
+
+  /// No description provided for @failureImportStagedCopyChanged.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl önizləmədən sonra dəyişib. Təhlükəsizlik üçün yoxlama dayandırıldı. Faylı yenidən seçin.'**
+  String get failureImportStagedCopyChanged;
 
   /// No description provided for @ratingChecking.
   ///
@@ -1009,7 +1177,7 @@ abstract class AppLocalizations {
   /// No description provided for @columnEmployeeName.
   ///
   /// In az, this message translates to:
-  /// **'Əməkdaş adı'**
+  /// **'İşçi'**
   String get columnEmployeeName;
 
   /// No description provided for @columnAmount.

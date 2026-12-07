@@ -144,6 +144,7 @@ void main() {
 
     expect(AppDurations.toastFade, const Duration(milliseconds: 200));
     expect(AppDurations.toastStay, const Duration(milliseconds: 2200));
+    expect(AppDurations.loadingStep, const Duration(milliseconds: 750));
 
     expect(AppShadows.sidebar.single.offset, const Offset(0, 8));
     expect(AppShadows.sidebar.single.blurRadius, 16);

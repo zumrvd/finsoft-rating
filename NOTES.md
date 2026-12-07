@@ -21,3 +21,19 @@ guide does not specify and the literal reading that was taken.
 11. **Content card.** Content sits at the top left of the card.
 12. **Error banner.** The unexpected-error banner uses the err pair (errRow / errText) and the `xcircle` icon.
 13. **Startup screens.** The loading and startup-error screens keep their S21 layout (theme colours, no literal colours) until S22D restyles the remaining views.
+
+### S22D (Bugün stages on the real engine)
+
+1. **Result label.** The guide says `Yekun fayl hazırdır` (the final file is ready). No file is written before S25, so the card says `Yekun faylın adı` and shows the name the file will get.
+2. **Locked buttons.** `Excel-də aç`, `Excel-də redaktə et` and the share button are shown but disabled until S25/S26 write the file.
+3. **Yeni fayl.** The result card has an extra outlined `Yeni fayl` button that drops the staged copy and goes back to the drop zone. The guide has no way back from the result.
+4. **Interim review.** Until S23 builds `Sürətli yoxlama`, the review button opens a simple page with the old checked-day details (issue list and the missing-status confirmation). The header title changes and the step strip hides, as in the guide.
+5. **Checking state.** Reading and the file gates happen before the preview. While they run, the drop stage shows the checking view and chip 1 stays active.
+6. **Loading steps.** The three lines are tied to real work: line 1 re-hashes the staged copy, line 2 is the whole ranking build, line 3 is the version lookup and the draft save. Each line stays at least 750 ms; a slow step stays longer. A line never shows done before its work is done.
+7. **Rename.** Outer spaces are trimmed after the A-025 filter. An empty result keeps the old name. The extension `.xlsx` is fixed and shown next to the field.
+8. **Focus outline.** Sidebar rows show a 1 px outline when focused by keyboard (primary on white rows, white on the blue exit row). Enter and Space activate.
+9. **Preview rows.** The preview grid shows every data row of the file (no paging). Total, blank and excluded rows are not shown; the row-count pill counts data rows only.
+10. **Found columns.** The `Tapıldı` pill lists the found columns in the order they sit in the file (by column letter).
+11. **Hidden pill.** `+N gizlədilib` counts hidden columns found in the file. It is not shown when there are none.
+12. **Blocked summary.** When the ranking cannot be built (blocking issues), the summary says `Reytinq bloklayan xətalar həll olunandan sonra hesablanacaq` instead of `N işçi · Cəmi …`.
+13. **Count pills.** Montserrat has no `✕` or `⚠` glyph, so the two white pills on `Sürətli yoxlama` show the `xcircle` and `warn` icons (12 px) before the number.

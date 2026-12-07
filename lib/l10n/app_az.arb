@@ -156,7 +156,7 @@
   "failureFileMissing": "Fayl tapılmadı.",
   "failureFileHashMismatch": "Faylın surəti əslinə uyğun gəlmir.",
   "failureFileTooManyRows": "Faylda icazə veriləndən çox sətir var.",
-  "failureFileReadFailed": "Fayl oxuna bilmədi.",
+  "failureFileReadFailed": "Faylı oxumaq alınmadı. Faylı yenidən seçin.",
   "failureLayoutSheetNotFound": "Format tanınmadı: profildə göstərilən vərəq faylda yoxdur.",
   "failureLayoutNoVisibleSheet": "Format tanınmadı: faylda görünən vərəq yoxdur.",
   "failureLayoutRequiredColumns": "Format tanınmadı: tələb olunan sütunlar tapılmadı.",
@@ -198,23 +198,126 @@
   "failureMappingDuplicateHeader": "Eyni başlıq iki sütun üçün seçilə bilməz.",
   "failureImportDateNotInFile": "Seçilən tarix faylda yoxdur.",
   "failureImportInvalidSettings": "Ayarlar və fayl profili bir-birinə uyğun gəlmir.",
-  "ratingDropHint": "FinSoft satış faylını (.xlsx) bura sürüşdürüb buraxın",
+  "ratingDropHint": "Faylı bura sürüşdürüb buraxın",
   "ratingOr": "və ya",
   "ratingPickFile": "Fayl seç",
-  "ratingFormatHint": "Yalnız .xlsx faylı qəbul olunur. Faylda əməkdaş adı, məbləğ və tarix sütunları olmalıdır.",
+  "ratingFormatHint": "Yalnız .xlsx · fayl bu kompüterdən kənara çıxmır",
   "ratingDropInvalid": "Bir dəfəyə yalnız bir .xlsx faylı əlavə edin.",
-  "ratingLastFinal": "Son yekun reytinq: {date}, versiya {version}.",
-  "@ratingLastFinal": {
+  "ratingNoFinalYet": "Hələ yekunlaşdırılmış reytinq yoxdur.",
+  "ratingLastWork": "Son iş: {date}",
+  "@ratingLastWork": {
+    "description": "Date of the latest finalized run, YYYY-MM-DD.",
     "placeholders": {
       "date": {
         "type": "String"
-      },
-      "version": {
+      }
+    }
+  },
+  "statusApproved": "Təsdiqlənib",
+  "statusNotApproved": "Təsdiqlənməyib",
+  "previewTitle": "Bu düzgün fayldır?",
+  "previewDate": "Tarix: {date}",
+  "@previewDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewRows": "{count} sətir",
+  "@previewRows": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "ratingNoFinalYet": "Hələ yekunlaşdırılmış reytinq yoxdur.",
+  "previewFound": "Tapıldı: {columns}",
+  "@previewFound": {
+    "description": "Found columns joined with \" · \".",
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "previewHidden": "+{count} gizlədilib",
+  "@previewHidden": {
+    "description": "Number of hidden columns in the file.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewWrongFile": "Yanlış fayl",
+  "previewContinue": "Düzgün fayl — davam et",
+  "loadingReadFile": "Fayl oxunur",
+  "loadingMatchNames": "Adlar uyğunlaşdırılır",
+  "loadingCheckTotals": "Cəmlər yoxlanılır",
+  "resultFileLabel": "Yekun faylın adı",
+  "@resultFileLabel": {
+    "description": "Above the output file name. The guide says \"Yekun fayl hazırdır\"; the file is written only by the export step (S25), see NOTES.md."
+  },
+  "resultFileName": "{name}.xlsx",
+  "@resultFileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resultExtension": ".xlsx",
+  "resultRename": "Adı dəyiş",
+  "@resultRename": {
+    "description": "Tooltip of the pen button."
+  },
+  "resultRenameSave": "Adı saxla",
+  "@resultRenameSave": {
+    "description": "Tooltip of the check button while renaming."
+  },
+  "resultSummary": "{count} işçi · Cəmi {total}",
+  "@resultSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "resultNotComputed": "Reytinq bloklayan xətalar həll olunandan sonra hesablanacaq",
+  "resultBlockingCount": "{count}",
+  "@resultBlockingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultWarnCount": "{count}",
+  "@resultWarnCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultOpenExcel": "Excel-də aç (yalnız oxu)",
+  "resultEditExcel": "Excel-də redaktə et",
+  "resultShareLocked": "Paylaş · yoxlamadan sonra aktiv olur",
+  "reviewTitle": "Sürətli yoxlama",
+  "reviewHeading": "Sürətli yoxlama · {date}",
+  "@reviewHeading": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewBack": "Geri",
+  "failureImportStagedCopyChanged": "Fayl önizləmədən sonra dəyişib. Təhlükəsizlik üçün yoxlama dayandırıldı. Faylı yenidən seçin.",
   "ratingChecking": "Fayl yoxlanılır…",
   "ratingCheckingDetail": "{fileName} oxunur. Bu bir neçə saniyə çəkə bilər.",
   "@ratingCheckingDetail": {
@@ -273,7 +376,7 @@
     }
   },
   "ratingMapColumns": "Sütunları uyğunlaşdır",
-  "columnEmployeeName": "Əməkdaş adı",
+  "columnEmployeeName": "İşçi",
   "columnAmount": "Məbləğ",
   "columnDate": "Tarix",
   "columnStatus": "Status",

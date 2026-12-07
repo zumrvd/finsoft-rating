@@ -16,14 +16,19 @@ enum StepStatus {
   done,
 }
 
-/// The chip statuses for the Rating page's [state]. Until S22D adds the
-/// guide's stages, any checked day counts as step 2 ("Yoxlama") and every
-/// other state as step 1 ("Fayl").
+/// The chip statuses for the Rating page's [state] (DESIGN.md Step 6):
+/// drop → chip 1 active; preview → 1 done, 2 active; loading and result →
+/// 1 and 2 done, 3 active.
 List<StepStatus> stepStatusesFor(RatingState state) => switch (state) {
-  RatingChecked() => const [
+  RatingPreview() => const [
     StepStatus.done,
     StepStatus.active,
     StepStatus.future,
+  ],
+  RatingLoading() || RatingChecked() => const [
+    StepStatus.done,
+    StepStatus.done,
+    StepStatus.active,
   ],
   _ => const [StepStatus.active, StepStatus.future, StepStatus.future],
 };

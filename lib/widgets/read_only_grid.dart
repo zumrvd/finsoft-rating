@@ -7,13 +7,21 @@ import '../theme/tokens.dart';
 @immutable
 final class GridColumn {
   /// Creates a [GridColumn].
-  const GridColumn({required this.label, this.flex = 1, this.alignEnd = false});
+  const GridColumn({
+    required this.label,
+    this.flex = 1,
+    this.width,
+    this.alignEnd = false,
+  });
 
   /// Header text from `app_az.arb`.
   final String label;
 
-  /// Share of the width.
+  /// Share of the remaining width (when [width] is null).
   final int flex;
+
+  /// Fixed width in pixels, if any.
+  final double? width;
 
   /// Right-align the cells (numbers).
   final bool alignEnd;
@@ -29,6 +37,7 @@ final class ReadOnlyGrid extends StatefulWidget {
     required this.columns,
     required this.rows,
     this.showFilterRow = false,
+    this.showFooter = true,
     super.key,
   });
 
@@ -52,6 +61,9 @@ final class ReadOnlyGrid extends StatefulWidget {
 
   /// Whether to show the filter row.
   final bool showFilterRow;
+
+  /// Whether to show the footer (page sizes and item count).
+  final bool showFooter;
 
   @override
   State<ReadOnlyGrid> createState() => _ReadOnlyGridState();
@@ -85,7 +97,8 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
         _header(),
         if (widget.showFilterRow) _filterRow(),
         for (var v = 0; v < visible.length; v++) _row(visible[v], v),
-        _footer(AppLocalizations.of(context), visible.length),
+        if (widget.showFooter)
+          _footer(AppLocalizations.of(context), visible.length),
       ],
     );
   }
@@ -97,8 +110,8 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
     child: Row(
       children: [
         for (var c = 0; c < widget.columns.length; c++)
-          Expanded(
-            flex: widget.columns[c].flex,
+          _sized(
+            widget.columns[c],
             child: _cell(
               widget.columns[c],
               Text(widget.columns[c].label, style: AppText.gridHeader),
@@ -118,8 +131,8 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
     child: Row(
       children: [
         for (var c = 0; c < widget.columns.length; c++)
-          Expanded(
-            flex: widget.columns[c].flex,
+          _sized(
+            widget.columns[c],
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
               child: SizedBox(
@@ -180,8 +193,8 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
         child: Row(
           children: [
             for (var c = 0; c < widget.columns.length; c++)
-              Expanded(
-                flex: widget.columns[c].flex,
+              _sized(
+                widget.columns[c],
                 child: _cell(
                   widget.columns[c],
                   Text(
@@ -198,6 +211,12 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
       ),
     );
   }
+
+  /// A fixed-width column, or a flexible share of what is left.
+  Widget _sized(GridColumn column, {required Widget child}) =>
+      column.width == null
+      ? Expanded(flex: column.flex, child: child)
+      : SizedBox(width: column.width, child: child);
 
   Widget _cell(
     GridColumn column,

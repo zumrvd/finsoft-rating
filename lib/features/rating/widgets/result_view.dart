@@ -1,0 +1,295 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rating_core/rating_core.dart';
+
+import '../../../app/providers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../theme/tokens.dart';
+import '../../../widgets/app_button.dart';
+import '../../../widgets/app_pill.dart';
+import '../rating_controller.dart';
+import '../rating_state.dart';
+
+/// The result stage (DESIGN.md Step 8) on the real engine: the output name
+/// (renamable), the ranking summary, the approval status, the way into the
+/// review with its open issue counts, and the file actions. The file is
+/// written only by the export (S25), so the Excel and share actions stay
+/// locked until then.
+final class ResultView extends ConsumerWidget {
+  /// Creates a [ResultView].
+  const ResultView({required this.state, super.key});
+
+  /// Key of the pill with the open blocking count.
+  static const Key blockingPillKey = ValueKey('result-blocking-pill');
+
+  /// Key of the pill with the open needs-confirmation count.
+  static const Key warnPillKey = ValueKey('result-warn-pill');
+
+  /// The current state.
+  final RatingChecked state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final money = ref.watch(moneyFormatterProvider);
+    final controller = ref.read(ratingControllerProvider.notifier);
+    final ranking = state.checked.ranking;
+    int open(IssueSeverity s) =>
+        ranking.issues.where((i) => i.severity == s && !i.isResolved).length;
+    final total = ranking.rankedRows.fold(
+      Money.zero,
+      (sum, row) => sum + row.total,
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.resultMaxWidth),
+        child: Container(
+          padding: const EdgeInsets.all(AppSizes.resultPadding),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            border: Border.all(color: AppColors.cardBorder),
+            borderRadius: BorderRadius.circular(AppRadii.card),
+          ),
+          child: Column(
+            spacing: AppSizes.resultGap,
+            children: [
+              Container(
+                width: AppSizes.resultTile,
+                height: AppSizes.resultTile,
+                decoration: BoxDecoration(
+                  color: AppColors.chipBlue,
+                  borderRadius: BorderRadius.circular(
+                    AppSizes.resultTileRadius,
+                  ),
+                ),
+                child: const Icon(
+                  AppIcons.file,
+                  size: AppSizes.resultTileIcon,
+                  color: AppColors.primary,
+                ),
+              ),
+              Text(l10n.resultFileLabel, style: AppText.muted12),
+              _FileNameRow(
+                name: state.outputBaseName,
+                onRename: controller.renameOutput,
+              ),
+              Text(
+                ranking.reconciliation == null
+                    ? l10n.resultNotComputed
+                    : l10n.resultSummary(
+                        ranking.rankedRows.length,
+                        money.format(total),
+                      ),
+                style: AppText.muted12,
+                textAlign: TextAlign.center,
+              ),
+              AppPill(
+                label: l10n.statusNotApproved,
+                variant: AppPillVariant.warn,
+                icon: AppIcons.warn,
+              ),
+              _ReviewButton(
+                label: l10n.reviewTitle,
+                blocking: l10n.resultBlockingCount(
+                  open(IssueSeverity.blocking),
+                ),
+                warn: l10n.resultWarnCount(
+                  open(IssueSeverity.needsConfirmation),
+                ),
+                onPressed: () => controller.setReviewOpen(true),
+              ),
+              AppButton(
+                label: l10n.resultOpenExcel,
+                icon: AppIcons.open,
+                variant: AppButtonVariant.outlined,
+                large: true,
+                onPressed: null,
+              ),
+              AppButton(
+                label: l10n.resultEditExcel,
+                icon: AppIcons.pen,
+                variant: AppButtonVariant.outlined,
+                large: true,
+                onPressed: null,
+              ),
+              AppButton(
+                label: l10n.resultShareLocked,
+                icon: AppIcons.lock,
+                variant: AppButtonVariant.outlined,
+                large: true,
+                onPressed: null,
+              ),
+              AppButton(
+                label: l10n.ratingNewFile,
+                variant: AppButtonVariant.outlined,
+                large: true,
+                onPressed: controller.reset,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "{name}.xlsx" with a pen; while renaming, a 230 × 30 field, ".xlsx" and
+/// a check. Enter or the check saves.
+final class _FileNameRow extends StatefulWidget {
+  const _FileNameRow({required this.name, required this.onRename});
+
+  final String name;
+  final ValueChanged<String> onRename;
+
+  @override
+  State<_FileNameRow> createState() => _FileNameRowState();
+}
+
+final class _FileNameRowState extends State<_FileNameRow> {
+  final TextEditingController _text = TextEditingController();
+  bool _editing = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _start() => setState(() {
+    _text.text = widget.name;
+    _editing = true;
+  });
+
+  void _save() {
+    widget.onRename(_text.text);
+    setState(() => _editing = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_editing) ...[
+          SizedBox(
+            width: AppSizes.renameFieldWidth,
+            height: AppSizes.renameFieldHeight,
+            child: TextField(
+              key: const ValueKey('result-rename-field'),
+              controller: _text,
+              autofocus: true,
+              style: AppText.body,
+              onSubmitted: (_) => _save(),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s8,
+                  vertical: AppSpacing.s4,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(AppRadii.button),
+                  ),
+                  borderSide: BorderSide(color: AppColors.inputBorder),
+                ),
+              ),
+            ),
+          ),
+          Text(l10n.resultExtension, style: AppText.fileName),
+        ] else
+          Flexible(
+            child: Text(
+              l10n.resultFileName(widget.name),
+              style: AppText.fileName,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        SizedBox.square(
+          dimension: AppSizes.renameButton,
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            iconSize: AppSizes.icon,
+            color: AppColors.muted,
+            tooltip: _editing ? l10n.resultRenameSave : l10n.resultRename,
+            icon: Icon(_editing ? AppIcons.check : AppIcons.pen),
+            onPressed: _editing ? _save : _start,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The large primary "Sürətli yoxlama" button with two white count pills.
+final class _ReviewButton extends StatelessWidget {
+  const _ReviewButton({
+    required this.label,
+    required this.blocking,
+    required this.warn,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String blocking;
+  final String warn;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    // Montserrat has no ✕ or ⚠ glyph, so the marks are icons.
+    Widget pill(Key key, IconData icon, String text, Color color) => Container(
+      key: key,
+      height: AppSizes.pillHeight,
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pillPadH),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSizes.pillGap,
+        children: [
+          Icon(icon, size: AppSizes.pillIcon, color: color),
+          Text(text, style: AppText.chip.copyWith(color: color)),
+        ],
+      ),
+    );
+    return SizedBox(
+      width: double.infinity,
+      height: AppSizes.buttonLargeHeight,
+      child: TextButton(
+        onPressed: onPressed,
+        style: ButtonStyle(
+          backgroundColor: const WidgetStatePropertyAll(AppColors.primary),
+          overlayColor: const WidgetStatePropertyAll(AppColors.none),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.button),
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSizes.buttonIconGap,
+          children: [
+            Text(label, style: AppText.button.copyWith(color: AppColors.white)),
+            pill(
+              ResultView.blockingPillKey,
+              AppIcons.xcircle,
+              blocking,
+              AppColors.errText,
+            ),
+            pill(
+              ResultView.warnPillKey,
+              AppIcons.warn,
+              warn,
+              AppColors.warnText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

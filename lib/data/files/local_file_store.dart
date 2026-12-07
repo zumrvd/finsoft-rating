@@ -65,6 +65,18 @@ final class LocalFileStore implements FileStore {
   }
 
   @override
+  Future<Result<String, AppFailure>> sha256OfFile(String path) async {
+    if (!File(path).existsSync()) {
+      return _fail(FileStoreFailureCode.sourceMissing, 'not_found');
+    }
+    try {
+      return Ok(await _sha256Of(path));
+    } on FileSystemException catch (e) {
+      return _fail(FileStoreFailureCode.readFailed, _fsCode(e), e);
+    }
+  }
+
+  @override
   Future<Result<StagedFile, AppFailure>> archiveFileImmutable(
     String sourcePath,
     String archiveDir,
@@ -198,7 +210,7 @@ final class LocalFileStore implements FileStore {
   static String _fsCode(FileSystemException e) =>
       'file_system_${e.osError?.errorCode ?? 'unknown'}';
 
-  static Err<StagedFile, AppFailure> _fail(
+  static Err<T, AppFailure> _fail<T>(
     FileStoreFailureCode code,
     String detail, [
     Object? cause,

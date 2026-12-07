@@ -115,6 +115,12 @@ abstract final class AppColors {
   /// Logo placeholder text: white at 80%.
   static const Color logoText = Color.fromRGBO(255, 255, 255, 0.8);
 
+  /// Second drop-zone stripe (DESIGN.md Step 8).
+  static const Color stripeLight = Color(0xFFF3F6FD);
+
+  /// Result card border (DESIGN.md Step 8).
+  static const Color cardBorder = Color(0xFFE0E0E0);
+
   /// Ripple, highlight and hover colour: none.
   static const Color none = Color(0x00000000);
 }
@@ -244,6 +250,41 @@ abstract final class AppText {
     color: AppColors.logoText,
   );
 
+  /// Drop-zone headline.
+  static const TextStyle dropTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: _b,
+    color: AppColors.primary2,
+  );
+
+  /// Muted 12 px text (hints, result labels).
+  static const TextStyle muted12 = TextStyle(
+    fontSize: 12,
+    fontWeight: _n,
+    color: AppColors.muted,
+  );
+
+  /// Preview title ("Bu düzgün fayldır?").
+  static const TextStyle sectionTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: _b,
+    color: AppColors.primary,
+  );
+
+  /// Result file name.
+  static const TextStyle fileName = TextStyle(
+    fontSize: 16,
+    fontWeight: _b,
+    color: AppColors.primary2,
+  );
+
+  /// Review top-bar texts ("Geri", the heading).
+  static const TextStyle reviewBar = TextStyle(
+    fontSize: 13,
+    fontWeight: _b,
+    color: AppColors.primary,
+  );
+
   /// Grid footer and filter input text (12 px).
   static const TextStyle gridFooter = TextStyle(
     fontSize: 12,
@@ -271,6 +312,11 @@ abstract final class AppText {
     dialogBody,
     logo,
     gridFooter,
+    dropTitle,
+    muted12,
+    sectionTitle,
+    fileName,
+    reviewBar,
   ];
 }
 
@@ -453,6 +499,96 @@ abstract final class AppSizes {
     vertical: 2,
   );
 
+  /// Drop zone: max width, min height, top margin, border, radius.
+  static const double dropMaxWidth = 640;
+
+  /// Drop zone minimum height.
+  static const double dropMinHeight = 280;
+
+  /// Drop zone top margin.
+  static const double dropTopMargin = 18;
+
+  /// Drop zone dashed border width.
+  static const double dropBorder = 2;
+
+  /// Outline added while a file is dragged over.
+  static const double dropDragOutline = 3;
+
+  /// Drop zone radius.
+  static const double dropRadius = 12;
+
+  /// Width of one diagonal stripe.
+  static const double dropStripe = 14;
+
+  /// Dash and gap length of the drop-zone border.
+  static const double dropDash = 8;
+
+  /// Gap between the drop-zone items.
+  static const double dropGap = 10;
+
+  /// White circle behind the upload icon.
+  static const double dropCircle = 56;
+
+  /// Upload icon size.
+  static const double dropIcon = 26;
+
+  /// Gap between the preview pills.
+  static const double pillGap = 6;
+
+  /// Space under the preview pills.
+  static const double previewPillsBottom = 10;
+
+  /// Preview grid: date and amount columns.
+  static const double previewDateWidth = 110;
+
+  /// Preview grid: amount column.
+  static const double previewAmountWidth = 110;
+
+  /// Preview grid: status column.
+  static const double previewStatusWidth = 90;
+
+  /// Loading column width.
+  static const double loadingWidth = 360;
+
+  /// Loading column top margin.
+  static const double loadingTopMargin = 60;
+
+  /// Spinner stroke on the active loading line.
+  static const double loadingStroke = 2;
+
+  /// Result card max width.
+  static const double resultMaxWidth = 420;
+
+  /// Result card padding.
+  static const double resultPadding = 24;
+
+  /// Gap between result card items.
+  static const double resultGap = 10;
+
+  /// Result file tile size.
+  static const double resultTile = 64;
+
+  /// Result file tile radius.
+  static const double resultTileRadius = 14;
+
+  /// Result file tile icon.
+  static const double resultTileIcon = 30;
+
+  /// Pen / check button next to the file name.
+  static const double renameButton = 34;
+
+  /// Rename field width.
+  static const double renameFieldWidth = 230;
+
+  /// Rename field height.
+  static const double renameFieldHeight = 30;
+
+  /// Review top bar height.
+  static const double reviewBarHeight = 44;
+
+  /// Readable width of the review and intake panels.
+  static const double panelMaxWidth = 820;
+
   /// Default icon size.
   static const double icon = 16;
 
@@ -467,6 +603,9 @@ abstract final class AppSizes {
 abstract final class AppDurations {
   /// Toast fade.
   static const Duration toastFade = Duration(milliseconds: 200);
+
+  /// Shortest time a loading step stays on screen (DESIGN.md Step 8).
+  static const Duration loadingStep = Duration(milliseconds: 750);
 
   /// How long a toast stays after fading in.
   static const Duration toastStay = Duration(milliseconds: 2200);

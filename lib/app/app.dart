@@ -6,6 +6,7 @@ import '../features/employees/employees_page.dart';
 import '../features/history/history_page.dart';
 import '../features/rating/rating_controller.dart';
 import '../features/rating/rating_page.dart';
+import '../features/rating/rating_state.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -150,6 +151,10 @@ final class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final page = ref.watch(selectedPageProvider);
+    final rating = ref.watch(ratingControllerProvider);
+    // The review keeps Bugün selected but has its own title and no strip.
+    final inReview =
+        page == AppPage.rating && rating is RatingChecked && rating.reviewOpen;
     return Scaffold(
       body: ToastHost(
         child: Row(
@@ -164,13 +169,13 @@ final class AppShell extends ConsumerWidget {
                   spacing: AppSpacing.s8,
                   children: [
                     const UnexpectedErrorBanner(),
-                    HeaderBar(title: l10n.headerTitle(pageLabel(l10n, page))),
-                    if (page == AppPage.rating)
-                      StepStrip(
-                        statuses: stepStatusesFor(
-                          ref.watch(ratingControllerProvider),
-                        ),
+                    HeaderBar(
+                      title: l10n.headerTitle(
+                        inReview ? l10n.reviewTitle : pageLabel(l10n, page),
                       ),
+                    ),
+                    if (page == AppPage.rating && !inReview)
+                      StepStrip(statuses: stepStatusesFor(rating)),
                     Expanded(
                       child: _ContentCard(
                         child: switch (page) {

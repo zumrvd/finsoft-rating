@@ -137,6 +137,7 @@ String _fileStore(AppLocalizations l10n, FileStoreFailureCode code) =>
       FileStoreFailureCode.tooLarge => l10n.failureFileTooLarge,
       FileStoreFailureCode.copyFailed => l10n.failureFileStagingFailed,
       FileStoreFailureCode.hashMismatch => l10n.failureFileHashMismatch,
+      FileStoreFailureCode.readFailed => l10n.failureFileReadFailed,
     };
 
 String _sales(AppLocalizations l10n, SalesSourceFailureCode code) =>
@@ -165,4 +166,5 @@ String _import(AppLocalizations l10n, ImportFailureCode code) => switch (code) {
   ImportFailureCode.invalidRatingSettings => l10n.failureImportInvalidSettings,
   ImportFailureCode.reasonRequired => l10n.reasonRequired,
   ImportFailureCode.nothingToConfirm => l10n.failureImportNothingToConfirm,
+  ImportFailureCode.stagedCopyChanged => l10n.failureImportStagedCopyChanged,
 };

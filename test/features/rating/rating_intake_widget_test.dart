@@ -9,7 +9,9 @@ import 'package:finsoft_rating/app/shell/step_strip.dart';
 import 'package:finsoft_rating/app/startup.dart';
 import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/clock.dart';
+import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
+import 'package:finsoft_rating/application/ports/run_repository.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
 import 'package:finsoft_rating/application/use_cases/import_day.dart';
 import 'package:finsoft_rating/data/audit/audit_log_service.dart';
@@ -17,6 +19,11 @@ import 'package:finsoft_rating/data/excel/excel_gate_failure.dart';
 import 'package:finsoft_rating/data/repositories/drift_profile_repository.dart';
 import 'package:finsoft_rating/features/rating/rating_controller.dart';
 import 'package:finsoft_rating/features/rating/rating_state.dart';
+import 'package:finsoft_rating/features/rating/widgets/drop_intake_view.dart';
+import 'package:finsoft_rating/features/rating/widgets/loading_view.dart';
+import 'package:finsoft_rating/features/rating/widgets/result_view.dart';
+import 'package:finsoft_rating/widgets/app_button.dart';
+import 'package:finsoft_rating/widgets/read_only_grid.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
 import 'package:finsoft_rating/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -114,9 +121,27 @@ final class _FakeSalesSource implements SalesSource {
   }
 }
 
+/// File store for widget tests: the scripted readings point at files that
+/// do not exist, so hashing answers with the reading's hash (the real
+/// re-hash is tested in `import_day_test.dart`), and deletes are recorded.
+final class _FakeFileStore implements FileStore {
+  final List<String> deleted = [];
+
+  @override
+  Future<Result<String, AppFailure>> sha256OfFile(String path) async =>
+      Ok('b' * 64);
+
+  @override
+  Future<void> deleteTempFile(String tempPath) async => deleted.add(tempPath);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}
+
 /// Starts the real app on a temp data folder (debug seed on), optionally
 /// with a parser profile that does not match the mock headers.
-Future<(StartedApp, _FakeSalesSource)> _pump(
+Future<(StartedApp, _FakeSalesSource, _FakeFileStore)> _pump(
   WidgetTester tester, {
   String mode = 'twoDates',
   bool wrongProfile = false,
@@ -155,6 +180,7 @@ Future<(StartedApp, _FakeSalesSource)> _pump(
   });
   addTearDown(() => tester.runAsync(started!.db.close));
   final source = _FakeSalesSource(mode);
+  final files = _FakeFileStore();
   final queue = [...picks];
   await tester.binding.setSurfaceSize(const Size(1280, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -163,6 +189,7 @@ Future<(StartedApp, _FakeSalesSource)> _pump(
       overrides: [
         startupProvider.overrideWith((ref) async => Ok(started!)),
         salesSourceProvider.overrideWithValue(source),
+        fileStoreProvider.overrideWithValue(files),
         pickXlsxFileProvider.overrideWithValue(
           () async => queue.isEmpty ? null : queue.removeAt(0),
         ),
@@ -171,7 +198,7 @@ Future<(StartedApp, _FakeSalesSource)> _pump(
     ),
   );
   await tester.pumpAndSettle();
-  return (started!, source);
+  return (started!, source, files);
 }
 
 final class _Clock implements Clock {
@@ -182,6 +209,23 @@ final class _Clock implements Clock {
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+
+const _drop = [StepStatus.active, StepStatus.future, StepStatus.future];
+const _preview = [StepStatus.done, StepStatus.active, StepStatus.future];
+const _result = [StepStatus.done, StepStatus.done, StepStatus.active];
+
+List<StepStatus> _chips(WidgetTester tester) => tester
+    .widgetList<StepChip>(find.byType(StepChip))
+    .map((c) => c.status)
+    .toList();
+
+Future<int> _draftCount(WidgetTester tester) async {
+  final container = _container(tester);
+  final result = await tester.runAsync(
+    () => container.read(runRepositoryProvider).findDraftRuns(),
+  );
+  return (result! as Ok<List<StoredRun>, AppFailure>).value.length;
+}
 
 Future<void> _tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text).last);
@@ -195,25 +239,36 @@ void main() {
   ) async {
     await _pump(tester);
     expect(find.text(l10n.ratingDropHint), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, l10n.ratingPickFile),
-      findsOneWidget,
-    );
+    expect(find.text(l10n.ratingOr), findsOneWidget);
+    expect(find.widgetWithText(AppButton, l10n.ratingPickFile), findsOneWidget);
     expect(find.text(l10n.ratingFormatHint), findsOneWidget);
     expect(find.text(l10n.ratingNoFinalYet), findsOneWidget);
+    expect(find.byIcon(AppIcons.upload), findsOneWidget);
+    // The guide's dashed, striped zone is drawn by its own painter.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is DropZonePainter,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSize(find.byKey(DropIntakeView.zoneKey)).height,
+      greaterThanOrEqualTo(280),
+    );
   });
 
   testWidgets('a cancelled picker stays idle and reads nothing', (
     tester,
   ) async {
-    final (_, source) = await _pump(tester, picks: const [null]);
+    final (_, source, _) = await _pump(tester, picks: const [null]);
     await _tapText(tester, l10n.ratingPickFile);
     expect(find.text(l10n.ratingDropHint), findsOneWidget);
     expect(source.calls, 0);
   });
 
-  testWidgets('picking a file with two dates asks for the date; choosing one '
-      'shows the checked day with its saved draft', (tester) async {
+  testWidgets('picking a file with two dates asks for the date, then shows '
+      'the preview; confirming runs the three steps and shows the result '
+      'card; the review shows the checked day', (tester) async {
     await _pump(tester);
     await _tapText(tester, l10n.ratingPickFile);
 
@@ -222,35 +277,201 @@ void main() {
     expect(find.text('2026-12-01'), findsOneWidget);
     expect(find.text('2026-12-02'), findsOneWidget);
     expect(find.text(l10n.ratingFileLabel(_fileName)), findsOneWidget);
+    expect(_chips(tester), _drop);
 
     await _tapText(tester, '2026-12-02');
+    // Preview: nothing is checked or saved yet.
+    expect(
+      _container(tester).read(ratingControllerProvider),
+      isA<RatingPreview>(),
+    );
+    expect(find.text(l10n.previewTitle), findsOneWidget);
+    expect(find.text(_fileName), findsOneWidget);
+    expect(find.text(l10n.previewDate('2026-12-02')), findsOneWidget);
+    expect(find.text(l10n.previewRows(2)), findsOneWidget);
+    expect(
+      find.text(
+        l10n.previewFound(
+          [
+            l10n.columnDate,
+            l10n.columnEmployeeName,
+            l10n.columnAmount,
+          ].join(' · '),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(ReadOnlyGrid), findsOneWidget);
+    expect(find.text('nigar. aliyeva'), findsOneWidget);
+    expect(find.text('elchin. huseynov'), findsOneWidget);
+    final money = _container(tester).read(moneyFormatterProvider);
+    expect(
+      find.text(money.format(Money.fromMinorUnits(120000))),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.gridCreateFilter), findsNothing, reason: 'no footer');
+    expect(find.text(l10n.previewWrongFile), findsOneWidget);
+    expect(_chips(tester), _preview);
+    expect(await _draftCount(tester), 0);
+
+    await _tapText(tester, l10n.previewContinue);
     final state = _container(tester).read(ratingControllerProvider);
     expect(state, isA<RatingChecked>());
+    final checked = (state as RatingChecked).checked;
+    expect(checked.stage, ImportStage.ready);
+    expect(await _draftCount(tester), 1);
+
+    // Result card.
+    expect(_chips(tester), _result);
+    expect(find.text(l10n.resultFileLabel), findsOneWidget);
+    expect(
+      find.text(l10n.resultFileName('${l10n.exportFileNamePrefix}_2026-12-02')),
+      findsOneWidget,
+    );
+    final total = money.format(
+      checked.ranking.rankedRows.fold(
+        Money.zero,
+        (sum, row) => sum + row.total,
+      ),
+    );
+    expect(
+      find.text(l10n.resultSummary(checked.ranking.rankedRows.length, total)),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.statusNotApproved), findsOneWidget);
+    expect(
+      _inPill(ResultView.blockingPillKey, l10n.resultBlockingCount(0)),
+      findsOneWidget,
+    );
+    expect(
+      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(0)),
+      findsOneWidget,
+    );
+    for (final locked in [
+      l10n.resultOpenExcel,
+      l10n.resultEditExcel,
+      l10n.resultShareLocked,
+    ]) {
+      final button = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, locked),
+      );
+      expect(button.onPressed, isNull, reason: locked);
+    }
+
+    // Review (interim until S23): the checked day, Bugün stays active,
+    // no strip, header names the review.
+    await _tapText(tester, l10n.reviewTitle);
+    expect(find.text(l10n.headerTitle(l10n.reviewTitle)), findsOneWidget);
+    expect(find.byType(StepStrip), findsNothing);
+    expect(find.text(l10n.reviewHeading('2026-12-02')), findsOneWidget);
     expect(find.text(l10n.ratingRunDate('2026-12-02')), findsOneWidget);
     expect(find.text(l10n.ratingDraftSaved('2026-12-02')), findsOneWidget);
-    final checked = (state as RatingChecked).checked;
-    final stageText = switch (checked.stage) {
-      ImportStage.blocked => l10n.stageBlocked,
-      ImportStage.needsConfirmation => l10n.stageNeedsConfirmation,
-      ImportStage.ready => l10n.stageReady,
-    };
-    expect(find.text(stageText), findsOneWidget);
-    expect(checked.stage, ImportStage.ready);
-    expect(
-      tester.widgetList<StepChip>(find.byType(StepChip)).map((c) => c.status),
-      [StepStatus.done, StepStatus.active, StepStatus.future],
-    );
-    expect(find.byIcon(AppIcons.check), findsOneWidget);
+    expect(find.text(l10n.stageReady), findsOneWidget);
+
+    await _tapText(tester, l10n.reviewBack);
+    expect(find.text(l10n.resultFileLabel), findsOneWidget);
+    expect(_chips(tester), _result);
 
     await _tapText(tester, l10n.ratingNewFile);
     expect(find.text(l10n.ratingDropHint), findsOneWidget);
+  });
+
+  testWidgets('the loading stage shows each real step for 750 ms: done '
+      'lines have a check, the active line a spinner, waiting lines '
+      'nothing', (tester) async {
+    await _pump(tester, mode: 'noStatus');
+    await _tapText(tester, l10n.ratingPickFile);
+    expect(find.text(l10n.previewTitle), findsOneWidget);
+
+    await tester.tap(find.text(l10n.previewContinue));
+    await tester.pump();
+    List<LoadingLineStatus> lines() => tester
+        .widgetList<LoadingLine>(find.byType(LoadingLine))
+        .map((l) => l.status)
+        .toList();
+    expect(find.text(l10n.loadingReadFile), findsOneWidget);
+    expect(find.text(l10n.loadingMatchNames), findsOneWidget);
+    expect(find.text(l10n.loadingCheckTotals), findsOneWidget);
+    expect(lines(), [
+      LoadingLineStatus.active,
+      LoadingLineStatus.waiting,
+      LoadingLineStatus.waiting,
+    ]);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(_chips(tester), _result);
+
+    await tester.pump(const Duration(milliseconds: 749));
+    expect(lines().first, LoadingLineStatus.active);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(lines(), [
+      LoadingLineStatus.done,
+      LoadingLineStatus.active,
+      LoadingLineStatus.waiting,
+    ]);
+    expect(find.byIcon(AppIcons.check), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(lines(), [
+      LoadingLineStatus.done,
+      LoadingLineStatus.done,
+      LoadingLineStatus.active,
+    ]);
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump();
+    expect(find.byType(LoadingLine), findsNothing);
+    expect(find.text(l10n.resultFileLabel), findsOneWidget);
+  });
+
+  testWidgets('"Yanlış fayl" returns to the drop stage, deletes the staged '
+      'copy and saves nothing', (tester) async {
+    final (_, _, files) = await _pump(tester, mode: 'noStatus');
+    await _tapText(tester, l10n.ratingPickFile);
+    expect(find.text(l10n.previewTitle), findsOneWidget);
+
+    await _tapText(tester, l10n.previewWrongFile);
+    expect(find.text(l10n.ratingDropHint), findsOneWidget);
+    expect(files.deleted, hasLength(1));
+    expect(await _draftCount(tester), 0);
+    expect(_chips(tester), _drop);
+  });
+
+  testWidgets('the output name can be renamed: only safe characters stay '
+      'and an empty name keeps the old one', (tester) async {
+    await _pump(tester, mode: 'noStatus');
+    await _tapText(tester, l10n.ratingPickFile);
+    await _tapText(tester, l10n.previewContinue);
+    final original = l10n.resultFileName(
+      '${l10n.exportFileNamePrefix}_2026-12-02',
+    );
+    expect(find.text(original), findsOneWidget);
+
+    await tester.tap(find.byTooltip(l10n.resultRename));
+    await tester.pump();
+    final field = find.byKey(const ValueKey('result-rename-field'));
+    expect(field, findsOneWidget);
+    expect(tester.getSize(field).width, 230);
+    await tester.enterText(field, 'Dekabr/hesabat');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text(l10n.resultFileName('Dekabrhesabat')), findsOneWidget);
+    expect(
+      (_container(tester).read(ratingControllerProvider) as RatingChecked)
+          .outputBaseName,
+      'Dekabrhesabat',
+    );
+
+    await tester.tap(find.byTooltip(l10n.resultRename));
+    await tester.pump();
+    await tester.enterText(field, '   ');
+    await tester.tap(find.byTooltip(l10n.resultRenameSave));
+    await tester.pump();
+    expect(find.text(l10n.resultFileName('Dekabrhesabat')), findsOneWidget);
   });
 
   testWidgets('an unrecognized layout shows found vs expected headers; the '
       'mapping dialog saves a new profile version and re-imports', (
     tester,
   ) async {
-    final (started, source) = await _pump(tester, wrongProfile: true);
+    final (started, source, _) = await _pump(tester, wrongProfile: true);
     await _tapText(tester, l10n.ratingPickFile);
 
     expect(find.text(l10n.ratingLayoutTitle), findsOneWidget);
@@ -303,6 +524,12 @@ void main() {
   ) async {
     await _pump(tester, mode: 'noStatus');
     await _tapText(tester, l10n.ratingPickFile);
+    await _tapText(tester, l10n.previewContinue);
+    expect(
+      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(1)),
+      findsOneWidget,
+    );
+    await _tapText(tester, l10n.reviewTitle);
 
     expect(find.text(l10n.missingStatusTitle), findsOneWidget);
     expect(find.text(l10n.missingStatusBody), findsOneWidget);
@@ -319,11 +546,17 @@ void main() {
     await _tapText(tester, l10n.actionConfirm);
     expect(find.text(l10n.missingStatusTitle), findsNothing);
     expect(find.text(l10n.stageReady), findsOneWidget);
+    expect(find.text(l10n.headerTitle(l10n.reviewTitle)), findsOneWidget);
+    await _tapText(tester, l10n.reviewBack);
+    expect(
+      _inPill(ResultView.warnPillKey, l10n.resultWarnCount(0)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a refused file shows its localized reason and another file '
       'can be chosen', (tester) async {
-    final (_, source) = await _pump(
+    final (_, source, _) = await _pump(
       tester,
       mode: 'refused',
       picks: const [_pickedPath, _pickedPath],
@@ -347,7 +580,7 @@ void main() {
 
   testWidgets('while checking, progress is shown and a second file is '
       'ignored', (tester) async {
-    final (_, source) = await _pump(tester, mode: 'wait');
+    final (_, source, _) = await _pump(tester, mode: 'wait');
     final controller = _container(
       tester,
     ).read(ratingControllerProvider.notifier);
@@ -369,7 +602,7 @@ void main() {
 
   testWidgets('a drop with several files or none keeps the page idle with a '
       'note', (tester) async {
-    final (_, source) = await _pump(tester);
+    final (_, source, _) = await _pump(tester);
     final controller = _container(
       tester,
     ).read(ratingControllerProvider.notifier);
@@ -386,3 +619,6 @@ void main() {
     expect(find.text(l10n.ratingDateTitle), findsOneWidget);
   });
 }
+
+Finder _inPill(Key pill, String text) =>
+    find.descendant(of: find.byKey(pill), matching: find.text(text));

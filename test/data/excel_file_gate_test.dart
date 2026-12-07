@@ -206,6 +206,25 @@ void main() {
       }
     });
 
+    test('sha256OfFile hashes the bytes on disk; a missing file fails '
+        'sourceMissing', () async {
+      final file = File(p.join(root.path, 'h.bin'))
+        ..writeAsBytesSync([1, 2, 3]);
+      expect(
+        (await store.sha256OfFile(file.path) as Ok<String, AppFailure>).value,
+        sha256.convert([1, 2, 3]).toString(),
+      );
+      final missing = await store.sha256OfFile(p.join(root.path, 'no.bin'));
+      expect(
+        (missing as Err<String, AppFailure>).error,
+        isA<FileStoreFailure>().having(
+          (f) => f.code,
+          'code',
+          FileStoreFailureCode.sourceMissing,
+        ),
+      );
+    });
+
     test('deleteTempFile ignores a missing file', () async {
       await store.deleteTempFile(p.join(root.path, 'gone.xlsx'));
     });
