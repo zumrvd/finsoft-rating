@@ -16,6 +16,7 @@ import '../application/ports/roster_repository.dart';
 import '../application/ports/run_repository.dart';
 import '../application/ports/sales_source.dart';
 import '../application/ports/settings_repository.dart';
+import '../application/use_cases/confirm_and_export.dart';
 import '../application/use_cases/import_day.dart';
 import '../data/audit/audit_log_service.dart';
 import '../data/audit/drift_audit_recorder.dart';
@@ -257,6 +258,28 @@ final importDayProvider = Provider<ImportDay>(
     actor: ref.watch(actorProvider),
   ),
 );
+
+/// Result, archive and backup folders.
+final appFoldersProvider = Provider<AppFolders>(
+  (ref) => ref.watch(startedAppProvider).folders,
+);
+
+/// Writes, renames and approves the draft output file (S25).
+final confirmAndExportProvider = Provider<ConfirmAndExport>((ref) {
+  final folders = ref.watch(appFoldersProvider);
+  return ConfirmAndExport(
+    exporter: ref.watch(resultExporterProvider),
+    fileStore: ref.watch(fileStoreProvider),
+    runs: ref.watch(runRepositoryProvider),
+    backup: ref.watch(backupServiceProvider),
+    labels: ref.watch(exportLabelsProvider),
+    exportDir: folders.exportDir,
+    archiveDir: folders.archiveDir,
+    backupDir: folders.backupDir,
+    secondaryBackupDir: folders.secondaryBackupDir,
+    actor: ref.watch(actorProvider),
+  );
+});
 
 /// Opens the system file dialog for one `.xlsx` file; returns its path or
 /// `null` when cancelled. Overridden in tests.

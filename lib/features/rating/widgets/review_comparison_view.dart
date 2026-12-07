@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rating_core/rating_core.dart';
 
+import '../../../app/failure_l10n.dart';
 import '../../../app/providers.dart';
 import '../../../application/review/review_session.dart';
 import '../../../l10n/app_localizations.dart';
@@ -152,6 +153,8 @@ final class _ReviewComparisonViewState
   Future<void> _finish() async {
     final s = _session;
     if (!s.canFinish || s.finished || _dialogOpen) return;
+    final output = widget.state.output;
+    if (output.file == null || output.approving) return;
     if (widget.state.checked.needsCorrection) return;
     final money = ref.read(moneyFormatterProvider);
     final l10n = AppLocalizations.of(context);
@@ -300,7 +303,12 @@ final class _ReviewComparisonViewState
                     onCancelEdit: _cancelEdit,
                   ),
                 ),
-                _BottomBar(session: s, onFinish: _finish, l10n: l10n),
+                _BottomBar(
+                  session: s,
+                  output: widget.state.output,
+                  onFinish: _finish,
+                  l10n: l10n,
+                ),
               ],
             ),
           );
@@ -1243,6 +1251,7 @@ final class ReviewArrowPainter extends CustomPainter {
 final class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.session,
+    required this.output,
     required this.onFinish,
     required this.l10n,
   });
@@ -1252,20 +1261,36 @@ final class _BottomBar extends StatelessWidget {
       1 + AppSizes.reviewBottomTop + AppSizes.finishHeight;
 
   final ReviewSession session;
+  final OutputState output;
   final VoidCallback onFinish;
   final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
     final s = session;
-    final (status, color) = s.unresolvedRedCount > 0
+    final failure = output.approvalFailure;
+    final writeFailure = output.writeFailure;
+    final (status, color) = output.approving
+        ? (l10n.reviewApproving, AppColors.muted)
+        : failure != null
+        ? (failureMessage(l10n, failure), AppColors.errText)
+        : s.unresolvedRedCount > 0
         ? (l10n.reviewStatusRed(s.unresolvedRedCount), AppColors.errText)
         : s.unresolvedWarnCount > 0
         ? (l10n.reviewStatusWarn(s.unresolvedWarnCount), AppColors.muted)
+        : writeFailure != null
+        ? (
+            l10n.resultFileWriteFailed(failureMessage(l10n, writeFailure)),
+            AppColors.errText,
+          )
+        : output.writing
+        ? (l10n.resultFileWriting, AppColors.muted)
         : s.allowedRed.isNotEmpty
         ? (l10n.reviewStatusAllowed(s.allowedRed.length), AppColors.errText)
         : (l10n.reviewStatusDone, AppColors.muted);
-    final enabled = s.canFinish && !s.finished;
+    // The draft file must exist; locked while the approval runs.
+    final enabled =
+        s.canFinish && !s.finished && output.file != null && !output.approving;
     return Container(
       height: height,
       padding: const EdgeInsets.only(top: AppSizes.reviewBottomTop),

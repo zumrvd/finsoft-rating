@@ -900,5 +900,54 @@
       }
     }
   },
-  "summaryConfirm": "Təsdiqlə"
+  "summaryConfirm": "Təsdiqlə",
+  "failureExportFileMismatch": "Yekun fayl gözlənilən məzmunla uyğun gəlmir. Təsdiq dayandırıldı.",
+  "failureFlowNotReady": "Gün hələ təsdiqə hazır deyil. Əvvəlcə bütün xətaları həll edin.",
+  "failureFlowCorrectionPending": "Əvvəlcə düzəliş edilmiş versiyanı təsdiqləyin.",
+  "failureFlowDraftMissing": "Qaralama iş tapılmadı. Faylı yenidən seçin.",
+  "failureFlowOutputChanged": "Yekun fayl yazıldıqdan sonra dəyişib və ya silinib. Təsdiq dayandırıldı.",
+  "failureFlowArchiveMismatch": "Arxiv nüsxəsi faylın özü ilə uyğun gəlmir. Təsdiq dayandırıldı.",
+  "resultFileReady": "Yekun fayl hazırdır",
+  "resultFileWriting": "Yekun fayl yazılır…",
+  "resultFileWriteFailed": "Yekun fayl yazılmadı: {reason}",
+  "@resultFileWriteFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "resultRetryWrite": "Yenidən yaz",
+  "resultBackupWarning": "Fayl təsdiqləndi, amma ehtiyat nüsxə alınmadı. Proqram növbəti açılışda yenidən cəhd edəcək.",
+  "reviewApproving": "Fayl təsdiqlənir…",
+  "toastFileApproved": "Fayl təsdiqləndi",
+  "exportNoteConfirmed": "İstifadəçi təsdiqlədi",
+  "exportNoteExcluded": "Sətir istifadəçi tərəfindən çıxarıldı",
+  "recoveryTitle": "Əvvəlki iş tamamlanmayıb",
+  "recoveryBody": "Təsdiqlənməmiş iş bağlandı: {dates}. Faylı yenidən seçin.",
+  "@recoveryBody": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryRemoved": "Silinən qaralama fayllar: {files}",
+  "@recoveryRemoved": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryKept": "Dəyişdirilmiş fayllar yerində saxlanıldı: {files}",
+  "@recoveryKept": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryFailed": "Bərpa tamamlanmadı. Proqram növbəti açılışda yenidən cəhd edəcək.",
+  "recoveryOk": "Aydındır"
 }

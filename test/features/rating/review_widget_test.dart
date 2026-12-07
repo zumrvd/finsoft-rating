@@ -6,6 +6,8 @@ import 'package:finsoft_rating/app/providers.dart';
 import 'package:finsoft_rating/app/startup.dart';
 import 'package:finsoft_rating/application/ports/actor.dart';
 import 'package:finsoft_rating/application/ports/app_failure.dart';
+import 'package:finsoft_rating/application/ports/result_exporter.dart';
+import 'package:finsoft_rating/application/ports/backup_service.dart';
 import 'package:finsoft_rating/application/ports/audit_recorder.dart';
 import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
@@ -97,13 +99,142 @@ final class _GuideSource implements SalesSource {
   }
 }
 
-final class _Files implements FileStore {
-  @override
-  Future<Result<String, AppFailure>> sha256OfFile(String path) async =>
-      Ok('c' * 64);
+/// Result files kept in memory (path → SHA-256): widget tests run in a
+/// fake-async zone where real file writes never finish. Real writing,
+/// read-back, archiving and backups are tested in
+/// `confirm_and_export_failure_injection_test.dart`.
+final class _Disk {
+  final Map<String, String> files = {};
+  final List<String> archived = [];
+  int writes = 0;
+
+  /// How many of the next exports / archive copies fail.
+  int failExports = 0;
+  int failArchives = 0;
+}
+
+final class _Exporter implements ResultExporter {
+  _Exporter(this.disk);
+
+  final _Disk disk;
 
   @override
-  Future<void> deleteTempFile(String tempPath) async {}
+  Future<Result<ExportResult, AppFailure>> export(ExportRequest r) async {
+    if (disk.failExports > 0) {
+      disk.failExports--;
+      return const Err(ExportFailure(code: ExportFailureCode.writeFailed));
+    }
+    final date = r.ranking.runDate!.toIsoString();
+    final base =
+        r.baseName ??
+        '${r.labels.fileNamePrefix}_$date${r.versionNo > 1 ? '_v${r.versionNo}' : ''}';
+    var path = '${r.outputDir}/$base.xlsx';
+    for (var k = 2; disk.files.containsKey(path); k++) {
+      path = '${r.outputDir}/${base}_$k.xlsx';
+    }
+    final sha = (disk.writes++).toRadixString(16).padLeft(64, 'd');
+    disk.files[path] = sha;
+    return Ok(
+      ExportResult(
+        path: path,
+        fileName: path.split('/').last,
+        sha256: sha,
+        byteSize: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> verifyFile(
+    ExportRequest request,
+    String path,
+  ) async => disk.files.containsKey(path)
+      ? const Ok(null)
+      : const Err(ExportFailure(code: ExportFailureCode.fileMismatch));
+}
+
+final class _Files implements FileStore {
+  _Files(this.disk);
+
+  final _Disk disk;
+
+  bool _staged(String path) => path.endsWith('staged.xlsx');
+
+  @override
+  Future<Result<String, AppFailure>> sha256OfFile(String path) async {
+    if (_staged(path)) return Ok('c' * 64);
+    final sha = disk.files[path];
+    return sha == null
+        ? const Err(FileStoreFailure(code: FileStoreFailureCode.sourceMissing))
+        : Ok(sha);
+  }
+
+  @override
+  Future<void> deleteTempFile(String tempPath) async =>
+      disk.files.remove(tempPath);
+
+  @override
+  Future<Result<String, AppFailure>> renameNoOverwrite(
+    String path,
+    String newBaseName,
+  ) async {
+    final sha = disk.files.remove(path)!;
+    final dir = path.substring(0, path.lastIndexOf('/'));
+    var target = '$dir/$newBaseName.xlsx';
+    for (var k = 2; disk.files.containsKey(target); k++) {
+      target = '$dir/${newBaseName}_$k.xlsx';
+    }
+    disk.files[target] = sha;
+    return Ok(target);
+  }
+
+  @override
+  Future<Result<StagedFile, AppFailure>> archiveFileImmutable(
+    String sourcePath,
+    String archiveDir,
+    String targetFileName,
+  ) async {
+    if (disk.failArchives > 0) {
+      disk.failArchives--;
+      return const Err(FileStoreFailure(code: FileStoreFailureCode.copyFailed));
+    }
+    final target = '$archiveDir/$targetFileName';
+    disk.archived.add(target);
+    return Ok(
+      StagedFile(
+        tempPath: target,
+        sha256: _staged(sourcePath) ? 'c' * 64 : disk.files[sourcePath]!,
+        byteSize: 1,
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}
+
+final class _Backup implements BackupService {
+  _Backup({this.fail = false});
+
+  final bool fail;
+
+  @override
+  Future<Result<BackupResult, AppFailure>> createBackup({
+    required String backupDir,
+    String? secondaryBackupDir,
+    required String reasonCode,
+    required Actor actor,
+  }) async => fail
+      ? const Err(BackupFailure(code: BackupFailureCode.backupFailed))
+      : Ok(
+          BackupResult(
+            backupPath: '$backupDir/b.db',
+            sha256: 'e' * 64,
+            sizeBytes: 1,
+            prunedFileNames: const [],
+          ),
+        );
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -128,7 +259,10 @@ Future<StartedApp> _pump(
   String? extraStatus,
   bool hidden = false,
   bool brokenAudit = false,
+  bool brokenBackup = false,
+  _Disk? disk,
 }) async {
+  final files = disk ?? _Disk();
   final started = await tester.runAsync(() async {
     final dir = Directory.systemTemp.createTempSync('finsoft_review_');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -152,7 +286,9 @@ Future<StartedApp> _pump(
             hidden: hidden,
           ),
         ),
-        fileStoreProvider.overrideWithValue(_Files()),
+        fileStoreProvider.overrideWithValue(_Files(files)),
+        resultExporterProvider.overrideWithValue(_Exporter(files)),
+        backupServiceProvider.overrideWithValue(_Backup(fail: brokenBackup)),
         pickXlsxFileProvider.overrideWithValue(
           () async => '/mock/FinSoft_ixrac.xlsx',
         ),
@@ -477,7 +613,8 @@ void main() {
       'locked until the red row is allowed, then dialog B asks', (
     tester,
   ) async {
-    await _pump(tester);
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
     await _openWithRed(tester);
     await tester.tap(find.text(l10n.reviewApproveAll(7)));
     await tester.pumpAndSettle();
@@ -520,13 +657,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('finish-continue')));
     await tester.pumpAndSettle();
 
-    // Back on the result: review finished, allowed pill kept; the file is
-    // written and approved only by the export (S25).
-    expect(find.text(l10n.reviewToastFinished), findsOneWidget);
+    // Back on the result: the file is approved (S25), the allowed pill
+    // stays. The edited amount made the app write the file again first.
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
     expect(find.text(l10n.resultViewReview), findsOneWidget);
     expect(find.byKey(ResultView.allowedPillKey), findsOneWidget);
     expect(find.text(l10n.resultAllowedPill(1)), findsOneWidget);
-    expect(find.text(l10n.statusNotApproved), findsOneWidget);
+    expect(find.text(l10n.statusApproved), findsOneWidget);
+    expect(disk.writes, 2, reason: 'draft, then the file with the edit');
+    expect(disk.files.keys.single, endsWith('/Reytinq_2026-12-02.xlsx'));
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'final');
+    expect(runs.single.outputSha256, disk.files.values.single);
     expect(
       tester
           .widget<AppButton>(
@@ -675,7 +817,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('finish-continue')));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.reviewToastFinished), findsOneWidget);
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
     expect(find.text(l10n.resultViewReview), findsOneWidget);
   });
 
@@ -803,5 +945,112 @@ void main() {
     expect(find.text(l10n.correctionTitle), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.escape);
     expect(container.read(ratingControllerProvider), isA<RatingIdle>());
+  });
+
+  testWidgets('a failed approval keeps the run a draft and the review open, '
+      'shows why in the bottom bar, and pressing again finishes with one '
+      'set of archive copies', (tester) async {
+    final disk = _Disk()..failArchives = 1;
+    final app = await _pump(tester, disk: disk);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.failureFileStagingFailed), findsWidgets);
+    expect(_session(tester).finished, isFalse);
+    expect(find.byKey(ReviewComparisonView.editFieldKey), findsNothing);
+    var runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'draft');
+
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
+    expect(disk.archived, hasLength(2), reason: 'source and result once');
+    expect(disk.files, hasLength(1));
+    runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'final');
+  });
+
+  testWidgets('a double press approves once', (tester) async {
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    final ctrl = _container(tester).read(ratingControllerProvider.notifier);
+    final first = ctrl.reviewFinish();
+    final second = ctrl.reviewFinish();
+    await tester.pumpAndSettle();
+    await first;
+    await second;
+    await tester.pumpAndSettle();
+    expect(disk.archived, hasLength(2));
+    final audit = await tester.runAsync(
+      () => app.db.select(app.db.auditLog).get(),
+    );
+    expect(audit!.where((e) => e.actionCode == 'run_finalized'), hasLength(1));
+  });
+
+  testWidgets('a failed backup after approval keeps the run final and '
+      'warns on the result', (tester) async {
+    final app = await _pump(tester, brokenBackup: true);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ResultView.backupWarningKey), findsOneWidget);
+    expect(find.text(l10n.resultBackupWarning), findsOneWidget);
+    expect(find.text(l10n.statusApproved), findsOneWidget);
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'final');
+  });
+
+  testWidgets('a failed draft write shows why with a retry button; Bitir '
+      'stays locked until the file exists', (tester) async {
+    final disk = _Disk()..failExports = 1;
+    await _pump(tester, disk: disk);
+    expect(find.byKey(ResultView.writeFailureKey), findsOneWidget);
+    expect(disk.files, isEmpty);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    final finish = tester.widget<AppButton>(
+      find.byKey(const ValueKey('review-finish')),
+    );
+    expect(finish.onPressed, isNull);
+    await _tap(tester, l10n.reviewBack);
+
+    await _tap(tester, l10n.resultRetryWrite);
+    expect(find.byKey(ResultView.writeFailureKey), findsNothing);
+    expect(find.text(l10n.resultFileReady), findsOneWidget);
+    expect(disk.files, hasLength(1));
+  });
+
+  testWidgets('renaming on the result renames the draft file itself', (
+    tester,
+  ) async {
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
+    await tester.tap(find.byTooltip(l10n.resultRename));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('result-rename-field')),
+      'Dekabr',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(disk.files.keys.single, endsWith('/Dekabr.xlsx'));
+    expect(find.text(l10n.resultFileName('Dekabr')), findsOneWidget);
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.outputPath, disk.files.keys.single);
   });
 }

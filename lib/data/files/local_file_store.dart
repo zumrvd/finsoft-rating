@@ -154,6 +154,61 @@ final class LocalFileStore implements FileStore {
     return deleted;
   }
 
+  @override
+  Future<Result<String, AppFailure>> renameNoOverwrite(
+    String path,
+    String newBaseName,
+  ) async {
+    final base = newBaseName.trim();
+    if (base.isEmpty ||
+        base != newBaseName ||
+        base.contains('/') ||
+        base.contains(r'\') ||
+        base.endsWith('.')) {
+      return _fail(FileStoreFailureCode.invalidInput, 'base_name');
+    }
+    final file = File(path);
+    if (!file.existsSync()) {
+      return _fail(FileStoreFailureCode.sourceMissing, 'not_found');
+    }
+    final dir = p.dirname(path);
+    if (p.basename(path) == '$base.xlsx') return Ok(path);
+    var target = p.join(dir, '$base.xlsx');
+    for (var k = 2; File(target).existsSync(); k++) {
+      target = p.join(dir, '${base}_$k.xlsx');
+    }
+    try {
+      await file.rename(target);
+      return Ok(target);
+    } on FileSystemException catch (e) {
+      return _fail(FileStoreFailureCode.copyFailed, _fsCode(e), e);
+    }
+  }
+
+  @override
+  Future<int> removeLeftoverExportTemps(String dir) async {
+    final List<FileSystemEntity> entities;
+    try {
+      final folder = Directory(dir);
+      if (!folder.existsSync()) return 0;
+      entities = folder.listSync();
+    } on FileSystemException {
+      return 0; // Retried next start.
+    }
+    var deleted = 0;
+    for (final file in entities.whereType<File>()) {
+      // Only the exporter's own temp names (`<final name>.xlsx.tmp`).
+      if (!file.path.endsWith('.xlsx.tmp')) continue;
+      try {
+        await file.delete();
+        deleted++;
+      } on FileSystemException {
+        continue;
+      }
+    }
+    return deleted;
+  }
+
   static String _firstFreeName(String dir, String name) {
     final ext = p.extension(name);
     final stem = p.basenameWithoutExtension(name);

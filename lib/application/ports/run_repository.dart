@@ -235,6 +235,17 @@ abstract interface class RunRepository {
     required Actor actor,
   });
 
+  /// Records on the draft [draftRunId] the draft output file written for
+  /// it (A-024: written as soon as the result shows), so startup recovery
+  /// can tell an untouched draft file from any other file. Audit-logged as
+  /// `draft_output_recorded` (hash only, never the path).
+  Future<Result<StoredRun, AppFailure>> recordDraftOutput({
+    required String draftRunId,
+    required String outputPath,
+    required String outputSha256,
+    required Actor actor,
+  });
+
   /// Marks a draft `quarantined` (crash recovery). [reasonCode] is a
   /// lowercase snake_case code, stored in the audit entry only.
   Future<Result<StoredRun, AppFailure>> markRunQuarantined(

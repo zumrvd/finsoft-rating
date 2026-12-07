@@ -6,9 +6,9 @@ Paste this into the new chat:
 
 ## State (2026-12-07)
 
-- Last done: **S24** (control summary + v2 gate, D-043). Report: `handoff/S24_report.md`.
-- Next: **S25** (confirm, safe export, startup recovery). `handoff/S25_prompt.md` predates the design guide, so DECISIONS and DESIGN win over it. Decide first with the owner when the draft file is written (A-024).
-- Baseline: 425 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S25** (draft file at the result, safe approval export, startup recovery; A-031, D-044). Report: `handoff/S25_report.md`.
+- Next: **S26** (done state and Share menu, DESIGN §9; also `Excel-də redaktə et` + re-read of the edited draft file, A-024). The S26 prompt predates the design guide, so DECISIONS and DESIGN win over it.
+- Baseline: 452 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 
@@ -37,8 +37,7 @@ Paste this into the new chat:
 
 ## Open questions waiting for the owner
 
-1. Should S25 write the draft file as soon as the result shows (A-024), or only on approval?
-2. Where should Settings open (S31)?
-3. Is the guide's 11–13 px text OK?
-4. Does the letter ə look right on the owner's PC?
-5. Should the review state (approvals, allowances, edits) survive an app restart before export, or is S25's saved draft file enough?
+1. Where should Settings open (S31)?
+2. Is the guide's 11–13 px text OK?
+3. Does the letter ə look right on the owner's PC?
+4. Should the review state (approvals, allowances, edits) survive an app restart before export, or is S25's saved draft file enough?

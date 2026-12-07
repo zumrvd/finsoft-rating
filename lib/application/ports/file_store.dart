@@ -92,4 +92,17 @@ abstract interface class FileStore {
     String tempRootDir, {
     Duration maxAge = const Duration(hours: 24),
   });
+
+  /// Renames the `.xlsx` at [path] to [newBaseName]`.xlsx` in the same
+  /// folder, never over another file (`_2`, `_3`… while taken), and returns
+  /// the new path. A missing file fails `sourceMissing`.
+  Future<Result<String, AppFailure>> renameNoOverwrite(
+    String path,
+    String newBaseName,
+  );
+
+  /// Deletes leftover export temp files (`*.xlsx.tmp`) in [dir] (startup
+  /// sweep after a crash). Returns how many were deleted; errors are
+  /// counted as not deleted, never thrown.
+  Future<int> removeLeftoverExportTemps(String dir);
 }

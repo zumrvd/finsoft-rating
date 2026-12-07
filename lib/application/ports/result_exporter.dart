@@ -175,6 +175,8 @@ final class ExportRequest {
     required this.labels,
     this.includeCheckSheet = true,
     this.notes = const <ExportNote>[],
+    this.baseName,
+    this.amountOverrides = const <String, Money>{},
   });
 
   /// The exportable ranking (`canExport` must be true).
@@ -197,6 +199,16 @@ final class ExportRequest {
 
   /// Confirmed decisions for the control sheet.
   final List<ExportNote> notes;
+
+  /// File name without `.xlsx` chosen by the user (A-025); `null` keeps
+  /// the A-004 name. `_2`, `_3`… are still appended while it is taken.
+  final String? baseName;
+
+  /// Amounts the final file shows instead of the computed total, by
+  /// employee ID: only allowed red rows (A-023). Ranks, counts and the
+  /// control sheet keep the computed figures; the ranking sheet's total
+  /// row is the sum of the shown amounts.
+  final Map<String, Money> amountOverrides;
 }
 
 /// A verified, finished export.
@@ -246,6 +258,9 @@ enum ExportFailureCode {
 
   /// The verified temp file could not be renamed to its final name.
   renameFailed,
+
+  /// A file on disk does not match the workbook it should hold.
+  fileMismatch,
 }
 
 /// Typed failure of [ResultExporter.export].
@@ -265,4 +280,12 @@ final class ExportFailure extends AppFailure {
 abstract interface class ResultExporter {
   /// Exports [request]; on any failure no final file is left behind.
   Future<Result<ExportResult, AppFailure>> export(ExportRequest request);
+
+  /// Reads the file at [path] back and checks it holds exactly the
+  /// workbook [request] describes (the read-back of the export, run again
+  /// before approval). A mismatch fails with `fileMismatch`.
+  Future<Result<void, AppFailure>> verifyFile(
+    ExportRequest request,
+    String path,
+  );
 }

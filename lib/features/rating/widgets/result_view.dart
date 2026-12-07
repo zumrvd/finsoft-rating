@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rating_core/rating_core.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/failure_l10n.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.dart';
 import '../../../widgets/app_button.dart';
@@ -28,6 +29,18 @@ final class ResultView extends ConsumerWidget {
   /// Key of the allowed red rows pill.
   static const Key allowedPillKey = ValueKey('result-allowed-pill');
 
+  /// The label above the file name.
+  static const Key fileLabelKey = ValueKey('result-file-label');
+
+  /// The draft file write failure.
+  static const Key writeFailureKey = ValueKey('result-write-failure');
+
+  /// The approval status pill.
+  static const Key statusPillKey = ValueKey('result-status-pill');
+
+  /// The post-run backup warning.
+  static const Key backupWarningKey = ValueKey('result-backup-warning');
+
   /// The "v2 — Düzəliş" pill of a confirmed corrected version.
   static const Key correctionPillKey = ValueKey('result-correction-pill');
 
@@ -52,6 +65,8 @@ final class ResultView extends ConsumerWidget {
     final warnCount =
         review?.unresolvedWarnCount ?? open(IssueSeverity.needsConfirmation);
     final finished = review?.finished ?? false;
+    final output = state.output;
+    final approved = output.done != null;
     final allowed = review?.allowedRed.length ?? 0;
     // Sum of the totals shown in the final file (edits included).
     final total =
@@ -88,11 +103,36 @@ final class ResultView extends ConsumerWidget {
                   color: AppColors.primary,
                 ),
               ),
-              Text(l10n.resultFileLabel, style: AppText.muted12),
-              _FileNameRow(
-                name: state.outputBaseName,
-                onRename: controller.renameOutput,
+              Text(
+                output.file != null
+                    ? l10n.resultFileReady
+                    : output.writing
+                    ? l10n.resultFileWriting
+                    : l10n.resultFileLabel,
+                key: ResultView.fileLabelKey,
+                style: AppText.muted12,
               ),
+              _FileNameRow(
+                name: output.file?.baseName ?? state.outputBaseName,
+                onRename: approved || output.writing || output.approving
+                    ? null
+                    : controller.renameOutput,
+              ),
+              if (output.writeFailure case final failure?) ...[
+                Text(
+                  l10n.resultFileWriteFailed(failureMessage(l10n, failure)),
+                  key: ResultView.writeFailureKey,
+                  style: AppText.reviewBold12.copyWith(
+                    color: AppColors.errText,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                AppButton(
+                  label: l10n.resultRetryWrite,
+                  variant: AppButtonVariant.outlined,
+                  onPressed: controller.retryDraftFile,
+                ),
+              ],
               Text(
                 ranking.reconciliation == null
                     ? l10n.resultNotComputed
@@ -124,11 +164,29 @@ final class ResultView extends ConsumerWidget {
                   ),
                   variant: AppPillVariant.blue,
                 ),
-              AppPill(
-                label: l10n.statusNotApproved,
-                variant: AppPillVariant.warn,
-                icon: AppIcons.warn,
-              ),
+              if (approved)
+                AppPill(
+                  key: ResultView.statusPillKey,
+                  label: l10n.statusApproved,
+                  variant: AppPillVariant.ok,
+                  icon: AppIcons.check,
+                )
+              else
+                AppPill(
+                  key: ResultView.statusPillKey,
+                  label: l10n.statusNotApproved,
+                  variant: AppPillVariant.warn,
+                  icon: AppIcons.warn,
+                ),
+              if (output.done?.backupFailure != null)
+                Text(
+                  l10n.resultBackupWarning,
+                  key: ResultView.backupWarningKey,
+                  style: AppText.reviewBold12.copyWith(
+                    color: AppColors.errText,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               if (allowed > 0)
                 Container(
                   key: ResultView.allowedPillKey,
@@ -199,7 +257,9 @@ final class _FileNameRow extends StatefulWidget {
   const _FileNameRow({required this.name, required this.onRename});
 
   final String name;
-  final ValueChanged<String> onRename;
+
+  /// `null` while the name cannot change (approved, being written).
+  final ValueChanged<String>? onRename;
 
   @override
   State<_FileNameRow> createState() => _FileNameRowState();
@@ -221,7 +281,7 @@ final class _FileNameRowState extends State<_FileNameRow> {
   });
 
   void _save() {
-    widget.onRename(_text.text);
+    widget.onRename?.call(_text.text);
     setState(() => _editing = false);
   }
 
@@ -265,17 +325,18 @@ final class _FileNameRowState extends State<_FileNameRow> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        SizedBox.square(
-          dimension: AppSizes.renameButton,
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            iconSize: AppSizes.icon,
-            color: AppColors.muted,
-            tooltip: _editing ? l10n.resultRenameSave : l10n.resultRename,
-            icon: Icon(_editing ? AppIcons.check : AppIcons.pen),
-            onPressed: _editing ? _save : _start,
+        if (widget.onRename != null || _editing)
+          SizedBox.square(
+            dimension: AppSizes.renameButton,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              iconSize: AppSizes.icon,
+              color: AppColors.muted,
+              tooltip: _editing ? l10n.resultRenameSave : l10n.resultRename,
+              icon: Icon(_editing ? AppIcons.check : AppIcons.pen),
+              onPressed: _editing ? _save : _start,
+            ),
           ),
-        ),
       ],
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:rating_core/rating_core.dart';
@@ -10,13 +11,17 @@ import '../application/ports/app_failure.dart';
 import '../application/ports/clock.dart';
 import '../application/ports/profile_repository.dart';
 import '../application/ports/settings_repository.dart';
+import '../application/services/startup_recovery_service.dart';
 import '../data/audit/audit_log_service.dart';
+import '../data/backup/sqlite_backup_service.dart';
 import '../data/clock/system_clock.dart';
 import '../data/db/app_database.dart';
 import '../data/db/db_failure.dart';
 import '../data/db/db_integrity_checker.dart';
+import '../data/files/local_file_store.dart';
 import '../data/repositories/drift_profile_repository.dart';
 import '../data/repositories/drift_roster_repository.dart';
+import '../data/repositories/drift_run_repository.dart';
 import '../data/repositories/drift_settings_repository.dart';
 import '../data/seed/mock_roster_seed.dart';
 
@@ -73,6 +78,8 @@ final class StartedApp {
     required this.dataDir,
     required this.settings,
     required this.activeProfile,
+    required this.folders,
+    this.recovery = const RecoveryReport(),
   });
 
   /// The open, verified database.
@@ -86,6 +93,44 @@ final class StartedApp {
 
   /// The active parser profile.
   final ParserProfileRecord activeProfile;
+
+  /// Result, archive and backup folders (created at startup).
+  final AppFolders folders;
+
+  /// What startup recovery did (shown once).
+  final RecoveryReport recovery;
+}
+
+/// The folders the export uses. Settings may name them; otherwise they sit
+/// in the private data folder (D-044; S33 revisits the layout).
+final class AppFolders {
+  /// Creates [AppFolders].
+  const AppFolders({
+    required this.exportDir,
+    required this.archiveDir,
+    required this.backupDir,
+    this.secondaryBackupDir,
+  });
+
+  /// The folders for [settings] under [dataDir].
+  factory AppFolders.of(String dataDir, AppSettings settings) => AppFolders(
+    exportDir: settings.exportDir ?? p.join(dataDir, 'export'),
+    archiveDir: settings.archiveDir ?? p.join(dataDir, 'archive'),
+    backupDir: settings.backupDir ?? p.join(dataDir, 'backups'),
+    secondaryBackupDir: settings.secondaryBackupDir,
+  );
+
+  /// Result files.
+  final String exportDir;
+
+  /// Read-only archive copies (never auto-deleted, A-006).
+  final String archiveDir;
+
+  /// Database backups.
+  final String backupDir;
+
+  /// Optional second backup folder.
+  final String? secondaryBackupDir;
 }
 
 /// Name of the private data folder (A-002, D-036).
@@ -268,13 +313,67 @@ final class AppStartup {
       if (seeded case Err(:final error)) return Err(error);
     }
 
+    final folders = AppFolders.of(dataDir, settings);
+    try {
+      for (final dir in [
+        folders.exportDir,
+        folders.archiveDir,
+        folders.backupDir,
+      ]) {
+        await Directory(dir).create(recursive: true);
+      }
+    } on FileSystemException catch (e) {
+      return Err(
+        StartupFailure(
+          code: StartupFailureCode.dataFolderUnavailable,
+          detailCode: 'folders_os_${e.osError?.errorCode ?? 'unknown'}',
+          cause: e,
+        ),
+      );
+    }
+    final runs = DriftRunRepository(db, audit, clock);
+    final recovery = await StartupRecoveryService(
+      runs: runs,
+      fileStore: LocalFileStore(clock),
+      exportDir: folders.exportDir,
+      actor: systemActor,
+    ).recover();
+    await _retryFailedBackup(db, audit, folders);
+
     return Ok(
       StartedApp(
         db: db,
         dataDir: dataDir,
         settings: settings,
         activeProfile: profile,
+        folders: folders,
+        recovery: recovery,
       ),
+    );
+  }
+
+  /// A post-run backup that failed is retried once per start until one
+  /// succeeds (the backup service audit-logs both outcomes). The result
+  /// never stops the start.
+  Future<void> _retryFailedBackup(
+    AppDatabase db,
+    AuditLogService audit,
+    AppFolders folders,
+  ) async {
+    final last =
+        await (db.select(db.auditLog)
+              ..where(
+                (t) => t.actionCode.isIn(['backup_created', 'backup_failed']),
+              )
+              ..orderBy([(t) => OrderingTerm.desc(t.seq)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (last?.actionCode != 'backup_failed') return;
+    await SqliteBackupService(db, audit, clock).createBackup(
+      backupDir: folders.backupDir,
+      secondaryBackupDir: folders.secondaryBackupDir,
+      reasonCode: 'startup_retry',
+      actor: systemActor,
     );
   }
 

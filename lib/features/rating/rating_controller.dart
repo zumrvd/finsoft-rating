@@ -4,10 +4,13 @@ import 'package:rating_core/rating_core.dart';
 
 import '../../app/error_boundary.dart';
 import '../../app/failure_l10n.dart';
+import '../../app/issue_l10n.dart';
 import '../../app/providers.dart';
 import '../../application/output_file_name.dart';
 import '../../application/ports/app_failure.dart';
 import '../../application/review/review_session.dart';
+import '../../application/ports/result_exporter.dart';
+import '../../application/use_cases/confirm_and_export.dart';
 import '../../application/use_cases/import_day.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.dart';
@@ -36,6 +39,8 @@ final class RatingController extends Notifier<RatingState> {
   RatingState build() => const RatingIdle();
 
   ImportDay get _importDay => ref.read(importDayProvider);
+
+  ConfirmAndExport get _export => ref.read(confirmAndExportProvider);
 
   /// Reading or checking: every other action waits, so a double drop or
   /// double click cannot start two imports or two checks.
@@ -116,20 +121,42 @@ final class RatingController extends Notifier<RatingState> {
     );
     await shownLongEnough;
     state = _toState(current.fileName, outcome);
+    await _syncDraftFile();
   }
 
   /// Renames the output file (without `.xlsx`); unsafe characters are
   /// dropped and an empty name keeps the old one (A-025).
-  void renameOutput(String typed) {
+  /// Once the draft file exists the file itself is renamed (never over
+  /// another file); an approved file keeps its name.
+  Future<void> renameOutput(String typed) async {
     final current = state;
-    if (current is! RatingChecked) return;
-    state = current.copyWith(
-      outputBaseName: sanitizeOutputBaseName(
-        typed,
-        current: current.outputBaseName,
-      ),
-    );
+    if (current is! RatingChecked || current.output.done != null) return;
+    final name = sanitizeOutputBaseName(typed, current: current.outputBaseName);
+    final file = current.output.file;
+    if (file == null || current.output.approving) {
+      state = current.copyWith(outputBaseName: name);
+      return;
+    }
+    if (name == file.baseName) return;
+    final renamed = await _export.renameDraft(current.checked, file, name);
+    final latest = state;
+    if (latest is! RatingChecked ||
+        !identical(latest.checked, current.checked)) {
+      return;
+    }
+    switch (renamed) {
+      case Ok(:final value):
+        state = latest.copyWith(
+          outputBaseName: value.baseName,
+          output: _withFile(latest.output, value),
+        );
+      case Err(:final error):
+        _toast((l10n) => failureMessage(l10n, error));
+    }
   }
+
+  /// "Yenidən yaz": writes the draft file again after a failure.
+  Future<void> retryDraftFile() => _syncDraftFile();
 
   /// Opens or closes the review screen ("Sürətli yoxlama").
   void setReviewOpen(bool open) {
@@ -203,6 +230,8 @@ final class RatingController extends Notifier<RatingState> {
         ImportChecked() => current.copyWith(checked: outcome),
         _ => _toState(current.fileName, outcome),
       };
+      // The new check has a new ranking: its draft file replaces the old.
+      await _syncDraftFile(stale: current.output.file);
       return null;
     } finally {
       _deciding = false;
@@ -251,19 +280,165 @@ final class RatingController extends Notifier<RatingState> {
   /// A click on a final-file row.
   void reviewSelect(int index) => _setSession(_session?.select(index));
 
-  /// "Bitir" (after dialog B when rows were allowed): marks the review
-  /// finished and returns to the result. Finalizing and writing the file
-  /// come with the export (S25).
+  /// "Bitir" → "Təsdiqlə" (after the control summary): approves the draft
+  /// file (S25): the use case re-checks the day and the file, archives,
+  /// finalizes the run and backs up. Locked while it runs, so a double
+  /// press cannot export twice. A failure keeps the run a draft and the
+  /// review open; pressing again retries with the archive copies made.
   Future<void> reviewFinish() async {
-    // Fail closed: a date with a final run needs the v2 confirmation first.
     final before = state;
     if (before is! RatingChecked || before.checked.needsCorrection) return;
-    await _review((s) => s.finish());
-    final current = state;
-    if (current is RatingChecked && current.review?.finished == true) {
-      state = current.copyWith(reviewOpen: false);
-      _toast((l10n) => l10n.reviewToastFinished);
+    final session = before.review;
+    final output = before.output;
+    final file = output.file;
+    if (session == null ||
+        !session.canFinish ||
+        session.finished ||
+        file == null ||
+        output.approving ||
+        output.done != null) {
+      return;
     }
+    // Locked before any await.
+    state = before.copyWith(
+      output: OutputState(
+        file: file,
+        archived: output.archived,
+        approving: true,
+      ),
+    );
+    ApprovalOutcome outcome;
+    try {
+      outcome = await _export.approve(
+        before.checked,
+        file,
+        amountOverrides: _overrides(session),
+        notes: _notes(before.checked),
+        archived: output.archived,
+      );
+    } on Object catch (e) {
+      ref.read(unexpectedErrorProvider.notifier).report(e);
+      outcome = ApprovalFailed(
+        failure: UnexpectedImportFailure(e.runtimeType.toString()),
+        file: file,
+        archived: output.archived,
+      );
+    }
+    final latest = state;
+    if (latest is! RatingChecked ||
+        !identical(latest.checked, before.checked)) {
+      return;
+    }
+    switch (outcome) {
+      case ApprovalFailed(:final failure, file: final at, :final archived):
+        state = latest.copyWith(
+          output: OutputState(
+            file: at,
+            archived: archived,
+            approvalFailure: failure,
+          ),
+        );
+        _toast((l10n) => failureMessage(l10n, failure));
+      case ApprovalDone():
+        state = latest.copyWith(
+          output: OutputState(file: outcome.file, done: outcome),
+        );
+        // The run is final: the review is finished even if its own audit
+        // entry cannot be written (`run_finalized` records the approval).
+        await _review((s) => s.finish());
+        final now = state;
+        if (now is RatingChecked) {
+          final s = now.review;
+          state = now.copyWith(
+            reviewOpen: false,
+            review: s != null && !s.finished ? s.finish().session : null,
+          );
+        }
+        _toast((l10n) => l10n.toastFileApproved);
+        ref.invalidate(latestFinalRunProvider);
+    }
+  }
+
+  /// Writes the draft file of a ready day as soon as the result shows
+  /// (A-024, owner answer in S25). [stale], a file of an older check of
+  /// the same import, is replaced (deleted only while untouched). Nothing
+  /// is written for a day that is not ready or waits for the v2 answer.
+  Future<void> _syncDraftFile({DraftFile? stale}) async {
+    final current = state;
+    if (current is! RatingChecked) {
+      if (stale != null) await _export.discardDraft(stale);
+      return;
+    }
+    final output = current.output;
+    if (output.file != null || output.writing || output.done != null) return;
+    final checked = current.checked;
+    final ready =
+        checked.stage == ImportStage.ready &&
+        !checked.needsCorrection &&
+        checked.draft != null;
+    if (!ready) {
+      if (stale != null) await _export.discardDraft(stale);
+      return;
+    }
+    state = current.copyWith(output: const OutputState(writing: true));
+    Result<DraftFile, AppFailure> written;
+    try {
+      written = await _export.writeDraft(
+        checked,
+        baseName: current.outputBaseName,
+        notes: _notes(checked),
+        replacing: stale,
+      );
+    } on Object catch (e) {
+      ref.read(unexpectedErrorProvider.notifier).report(e);
+      written = Err(UnexpectedImportFailure(e.runtimeType.toString()));
+    }
+    final latest = state;
+    if (latest is! RatingChecked || !identical(latest.checked, checked)) {
+      // The day moved on meanwhile: this file belongs to nothing.
+      if (written case Ok(:final value)) await _export.discardDraft(value);
+      return;
+    }
+    state = switch (written) {
+      Ok(:final value) => latest.copyWith(
+        outputBaseName: value.baseName,
+        output: OutputState(file: value),
+      ),
+      Err(:final error) => latest.copyWith(
+        output: OutputState(writeFailure: error),
+      ),
+    };
+  }
+
+  static OutputState _withFile(OutputState o, DraftFile file) => OutputState(
+    file: file,
+    archived: o.archived,
+    approvalFailure: o.approvalFailure,
+  );
+
+  /// The amounts the final file shows instead of the computed totals: the
+  /// allowed red rows (A-023).
+  static Map<String, Money> _overrides(ReviewSession s) => {
+    for (final i in s.allowedRed) s.model.right[i].employeeId: s.shown(i),
+  };
+
+  /// The control sheet notes: every decision of the day, in Azerbaijani.
+  List<ExportNote> _notes(ImportChecked checked) {
+    final l10n = ref.read(appLocalizationsProvider);
+    final byId = {for (final i in checked.ranking.issues) i.id: i};
+    return [
+      for (final r in checked.resolutions)
+        if (byId[r.issueId] case final issue?)
+          ExportNote(
+            title: [
+              issueTitle(l10n, issue.code),
+              ?issueLocation(l10n, issue),
+            ].join(' · '),
+            reason: r.excludeRow
+                ? l10n.exportNoteExcluded
+                : l10n.exportNoteConfirmed,
+          ),
+    ];
   }
 
   ReviewSession? get _session => switch (state) {
@@ -366,10 +541,7 @@ final class RatingController extends Notifier<RatingState> {
         ImportChecked() => RatingChecked.of(
           fileName,
           outcome,
-          outputBaseName: defaultOutputBaseName(
-            ref.read(appLocalizationsProvider).exportFileNamePrefix,
-            outcome.ranking.runDate,
-          ),
+          outputBaseName: _export.defaultBaseName(outcome),
         ),
       };
 
@@ -382,7 +554,15 @@ final class RatingController extends Notifier<RatingState> {
     _ => null,
   };
 
+  /// Drops the staged copy and an unapproved draft file that is still
+  /// exactly as written (an approved or edited file is never deleted).
   Future<void> _discardCurrent() async {
+    final current = state;
+    if (current is RatingChecked && current.output.done == null) {
+      if (current.output.file case final file?) {
+        await _export.discardDraft(file);
+      }
+    }
     final context = _stagedContext();
     if (context != null) await _importDay.discard(context);
   }

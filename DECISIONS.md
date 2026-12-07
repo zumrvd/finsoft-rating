@@ -295,6 +295,16 @@ Format per entry: ID, date, decision, reason, status.
   - The S24 prompt's typed v2 reason, `>= 14pt` table and `Təsdiqlə və ixrac et` button are not built (A-028, A-017, export is S25).
   - No new package. `packages/rating_core` and `documents/` unchanged.
   - *Status:* Confirmed.
+- **D-044** (2026-12-07) S25 draft file, safe approval export and startup recovery (A-031; re-scoped from the S25 prompt, which predates A-024 and the design guide).
+  - Draft file: as soon as the result shows a ready day (and after every later decision that changes the ranking), `ConfirmAndExport.writeDraft` writes `Reytinq_YYYY-MM-DD[_vN].xlsx` into the export folder: temp write → read-back verification → SHA-256 → rename that never overwrites (`_2`, `_3`). The path and hash are stored on the draft run (`draft_output_recorded` audit entry). An older draft file is deleted only while its hash still matches what the app wrote; an edited one stays. A failed write shows the reason on the result card with `Yenidən yaz`; `Bitir` stays locked until a file exists.
+  - Rename on the result renames the file on disk (same folder, never over another file) and records the new path; a failed record renames it back.
+  - Approval (`Bitir` → summary → `Təsdiqlə`/`Davam et`) = `ConfirmAndExport.approve`, locked in the controller before any await: (1) refuse a day that is not ready, has a pending v2 question or has no draft; (2) rewrite the file when allowed red rows changed the shown amounts; (3) the file's SHA-256 must equal the recorded one, else `outputChanged`; (4) `verifyFile` re-reads it against the ranking; (5) archive the source copy (`source_<date>_v<n>.xlsx`) and the result into `archive/<date>/`, both hash-checked; (6) `finalizeRun` in one transaction (immutable afterwards); (7) post-run backup. A failure at steps 1–6 keeps the run a draft and the review open and shows the reason in the bottom bar and a toast; pressing again retries, reusing archive copies already made, so no duplicates. Finalizing a run that is already final is refused, so a run is never finalized twice. A backup failure never un-finalizes: the run stays final, the result shows a warning, the backup service audit-logs `backup_failed`, and the next start retries it.
+  - Allowed red rows change only the amount cells and the total row of the `Reytinq` sheet; rank and the `Yoxlama` sheet's computed total stay as computed (the run rows store the computed ranking).
+  - Startup recovery (`StartupRecoveryService`, before the shell shows): delete `*.xlsx.tmp` in the export folder; quarantine every leftover draft (`interrupted_before_approval`, immutable evidence) and never finish one automatically, because a draft stores no approved ranking; delete its draft file only while its hash matches, otherwise keep it and list it. A one-time dialog tells the user what happened; a clean start shows nothing.
+  - Folders default to `<data>/export`, `<data>/archive` and `<data>/backups` (settings may name them; S33 revisits).
+  - Not built in S25: opening the file in Excel and re-reading the edited file (A-024 second half), and the Share menu — both S26. Review choices do not survive a restart (open question).
+  - No new package. `packages/rating_core` and `documents/` unchanged.
+  - *Status:* Confirmed (timing by owner, A-031); recovery behaviour Assumed (safest default).
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
@@ -367,4 +377,6 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-029** (2026-12-07) Git: commit straight to `main` on the owner's GitHub account (user `zumrvd`, email `zverdiyevaa9@gmail.com`, project use only) and push to `origin main`. Repeats A-021 with the author identity; recorded in AGENTS.md.
   - *Status:* Confirmed (owner).
 - **A-030** (2026-12-07) Owner answers for S24: (1) a corrected version (v2) is confirmed with a pop-up only, no typed reason (extends A-028; the stored reason is `user_confirmed`); (2) the control summary is shown inside the `Bitir` dialog, right before approving, together with dialog B's allowed red rows.
+  - *Status:* Confirmed (owner).
+- **A-031** (2026-12-07) Owner answer for S25: the draft output file is written as soon as the result shows, even when there is nothing to review (answers the A-024 timing question).
   - *Status:* Confirmed (owner).

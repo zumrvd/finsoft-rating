@@ -1228,4 +1228,83 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get summaryConfirm => 'Təsdiqlə';
+
+  @override
+  String get failureExportFileMismatch =>
+      'Yekun fayl gözlənilən məzmunla uyğun gəlmir. Təsdiq dayandırıldı.';
+
+  @override
+  String get failureFlowNotReady =>
+      'Gün hələ təsdiqə hazır deyil. Əvvəlcə bütün xətaları həll edin.';
+
+  @override
+  String get failureFlowCorrectionPending =>
+      'Əvvəlcə düzəliş edilmiş versiyanı təsdiqləyin.';
+
+  @override
+  String get failureFlowDraftMissing =>
+      'Qaralama iş tapılmadı. Faylı yenidən seçin.';
+
+  @override
+  String get failureFlowOutputChanged =>
+      'Yekun fayl yazıldıqdan sonra dəyişib və ya silinib. Təsdiq dayandırıldı.';
+
+  @override
+  String get failureFlowArchiveMismatch =>
+      'Arxiv nüsxəsi faylın özü ilə uyğun gəlmir. Təsdiq dayandırıldı.';
+
+  @override
+  String get resultFileReady => 'Yekun fayl hazırdır';
+
+  @override
+  String get resultFileWriting => 'Yekun fayl yazılır…';
+
+  @override
+  String resultFileWriteFailed(String reason) {
+    return 'Yekun fayl yazılmadı: $reason';
+  }
+
+  @override
+  String get resultRetryWrite => 'Yenidən yaz';
+
+  @override
+  String get resultBackupWarning =>
+      'Fayl təsdiqləndi, amma ehtiyat nüsxə alınmadı. Proqram növbəti açılışda yenidən cəhd edəcək.';
+
+  @override
+  String get reviewApproving => 'Fayl təsdiqlənir…';
+
+  @override
+  String get toastFileApproved => 'Fayl təsdiqləndi';
+
+  @override
+  String get exportNoteConfirmed => 'İstifadəçi təsdiqlədi';
+
+  @override
+  String get exportNoteExcluded => 'Sətir istifadəçi tərəfindən çıxarıldı';
+
+  @override
+  String get recoveryTitle => 'Əvvəlki iş tamamlanmayıb';
+
+  @override
+  String recoveryBody(String dates) {
+    return 'Təsdiqlənməmiş iş bağlandı: $dates. Faylı yenidən seçin.';
+  }
+
+  @override
+  String recoveryRemoved(String files) {
+    return 'Silinən qaralama fayllar: $files';
+  }
+
+  @override
+  String recoveryKept(String files) {
+    return 'Dəyişdirilmiş fayllar yerində saxlanıldı: $files';
+  }
+
+  @override
+  String get recoveryFailed =>
+      'Bərpa tamamlanmadı. Proqram növbəti açılışda yenidən cəhd edəcək.';
+
+  @override
+  String get recoveryOk => 'Aydındır';
 }

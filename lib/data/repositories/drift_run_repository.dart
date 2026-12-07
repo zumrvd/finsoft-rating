@@ -334,6 +334,51 @@ final class DriftRunRepository implements RunRepository {
   }
 
   @override
+  Future<Result<StoredRun, AppFailure>> recordDraftOutput({
+    required String draftRunId,
+    required String outputPath,
+    required String outputSha256,
+    required Actor actor,
+  }) {
+    if (!_sha256.hasMatch(outputSha256)) return _invalid('output_sha256');
+    if (outputPath.trim().isEmpty) return _invalid('output_path');
+    return _guard(
+      () => _db.transaction(() async {
+        final run = await (_db.select(
+          _db.runs,
+        )..where((t) => t.id.equals(draftRunId))).getSingleOrNull();
+        if (run == null) {
+          return const Err<StoredRun, AppFailure>(
+            RunFailure(code: RunFailureCode.runNotFound),
+          );
+        }
+        if (run.status != _draft) {
+          return const Err(RunFailure(code: RunFailureCode.notDraft));
+        }
+        await (_db.update(_db.runs)..where((t) => t.id.equals(run.id))).write(
+          RunsCompanion(
+            outputPath: Value(outputPath),
+            outputSha256: Value(outputSha256),
+          ),
+        );
+        await _audit.append(
+          actorId: actor.id,
+          actorRole: actor.role,
+          actionCode: 'draft_output_recorded',
+          entityType: 'run',
+          entityId: run.id,
+          metadata: <String, Object?>{
+            'run_date': run.runDate,
+            'version_no': run.versionNo,
+            'output_sha256': outputSha256,
+          },
+        );
+        return Ok(await _loadRun(run.id));
+      }),
+    );
+  }
+
+  @override
   Future<Result<StoredRun, AppFailure>> markRunQuarantined(
     String draftRunId,
     String reasonCode,

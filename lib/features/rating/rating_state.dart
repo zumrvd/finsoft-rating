@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../application/ports/app_failure.dart';
 import '../../application/review/review_session.dart';
+import '../../application/use_cases/confirm_and_export.dart';
 import '../../application/use_cases/import_day.dart';
 
 /// The Rating page states, mapped to the guide's Bugün stages (DESIGN.md
@@ -117,6 +118,7 @@ sealed class RatingChecked extends RatingState {
     required this.outputBaseName,
     required this.reviewOpen,
     required this.review,
+    this.output = const OutputState(),
   });
 
   /// The state for [checked]'s stage. A ready day gets a fresh review
@@ -127,6 +129,7 @@ sealed class RatingChecked extends RatingState {
     required String outputBaseName,
     bool reviewOpen = false,
     ReviewSession? review,
+    OutputState output = const OutputState(),
   }) {
     final session =
         review ??
@@ -141,6 +144,7 @@ sealed class RatingChecked extends RatingState {
         outputBaseName: outputBaseName,
         reviewOpen: reviewOpen,
         review: null,
+        output: output,
       ),
       ImportStage.needsConfirmation => RatingNeedsConfirmation(
         fileName: fileName,
@@ -148,6 +152,7 @@ sealed class RatingChecked extends RatingState {
         outputBaseName: outputBaseName,
         reviewOpen: reviewOpen,
         review: null,
+        output: output,
       ),
       ImportStage.ready => RatingReady(
         fileName: fileName,
@@ -155,6 +160,7 @@ sealed class RatingChecked extends RatingState {
         outputBaseName: outputBaseName,
         reviewOpen: reviewOpen,
         review: session,
+        output: output,
       ),
     };
   }
@@ -175,19 +181,61 @@ sealed class RatingChecked extends RatingState {
   /// review then lists them first).
   final ReviewSession? review;
 
-  /// A copy with fields replaced. A new [checked] starts a new review.
+  /// The draft output file and its approval (S25).
+  final OutputState output;
+
+  /// A copy with fields replaced. A new [checked] starts a new review and
+  /// a new output (the controller rewrites the draft file).
   RatingChecked copyWith({
     ImportChecked? checked,
     String? outputBaseName,
     bool? reviewOpen,
     ReviewSession? review,
+    OutputState? output,
   }) => RatingChecked.of(
     fileName,
     checked ?? this.checked,
     outputBaseName: outputBaseName ?? this.outputBaseName,
     reviewOpen: reviewOpen ?? this.reviewOpen,
     review: review ?? (checked == null ? this.review : null),
+    output: output ?? (checked == null ? this.output : const OutputState()),
   );
+}
+
+/// The draft output file of a checked day (A-024) and its approval.
+@immutable
+final class OutputState {
+  /// Creates an [OutputState].
+  const OutputState({
+    this.file,
+    this.writing = false,
+    this.writeFailure,
+    this.approving = false,
+    this.approvalFailure,
+    this.archived,
+    this.done,
+  });
+
+  /// The written draft file (or the approved file).
+  final DraftFile? file;
+
+  /// The draft file is being written.
+  final bool writing;
+
+  /// Why the draft file could not be written (retry offered).
+  final AppFailure? writeFailure;
+
+  /// The approval is running (the button is locked: no double export).
+  final bool approving;
+
+  /// Why the last approval stopped (the run is still a draft).
+  final AppFailure? approvalFailure;
+
+  /// Archive copies of a failed approval, reused by the retry.
+  final ArchivedFiles? archived;
+
+  /// The finished approval: the run is final.
+  final ApprovalDone? done;
 }
 
 /// At least one blocking issue (the review lists and resolves them).
@@ -199,6 +247,7 @@ final class RatingBlocked extends RatingChecked {
     required super.outputBaseName,
     required super.reviewOpen,
     required super.review,
+    super.output,
   });
 }
 
@@ -211,6 +260,7 @@ final class RatingNeedsConfirmation extends RatingChecked {
     required super.outputBaseName,
     required super.reviewOpen,
     required super.review,
+    super.output,
   });
 }
 
@@ -223,6 +273,7 @@ final class RatingReady extends RatingChecked {
     required super.outputBaseName,
     required super.reviewOpen,
     required super.review,
+    super.output,
   });
 }
 

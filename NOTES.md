@@ -62,3 +62,12 @@ guide does not specify and the literal reading that was taken.
 4. **Dialog B.** With allowed red rows, the summary sits under dialog B's lines instead of opening a second dialog.
 5. **Dialog actions.** Long button labels wrap to a second line, aligned right, 8 px apart.
 
+### S25 (draft file, approval, recovery)
+
+1. **File label.** The result card says `Yekun fayl hazırdır` once the draft file exists and `Yekun fayl yazılır…` while it is written; a failed write shows the reason in errText with a `Yenidən yaz` button.
+2. **Status pill.** `Təsdiqlənməyib` (neutral) until approval, then `Təsdiqlənib` (ok).
+3. **Bottom bar.** While approving: `Fayl təsdiqlənir…` (muted); a failed approval shows its reason in errText, ahead of any other status.
+4. **Rename lock.** The pencil is hidden while the file is written or approved and after approval.
+5. **Backup warning.** A warn-coloured line under the file name when the post-run backup failed.
+6. **Recovery dialog.** Standard dialog, one `Aydındır` button (focused), lines for closed dates, deleted files and kept files.
+

@@ -3,6 +3,7 @@ import '../application/ports/backup_service.dart';
 import '../application/ports/file_store.dart';
 import '../application/ports/result_exporter.dart';
 import '../application/ports/sales_source.dart';
+import '../application/use_cases/confirm_and_export.dart';
 import '../application/use_cases/import_day.dart';
 import '../data/excel/excel_gate_failure.dart';
 import '../l10n/app_localizations.dart';
@@ -23,6 +24,7 @@ String failureMessage(AppLocalizations l10n, AppFailure failure) =>
         detailCode,
       ),
       ExportFailure(:final code) => _export(l10n, code),
+      ExportFlowFailure(:final code) => _flow(l10n, code),
       ExcelGateFailure(:final code) => _gate(l10n, code),
       FileStoreFailure(:final code) => _fileStore(l10n, code),
       SalesSourceFailure(:final code) => _sales(l10n, code),
@@ -114,7 +116,18 @@ String _export(AppLocalizations l10n, ExportFailureCode code) => switch (code) {
   ExportFailureCode.writeFailed => l10n.failureExportWriteFailed,
   ExportFailureCode.roundTripMismatch => l10n.failureExportRoundTripMismatch,
   ExportFailureCode.renameFailed => l10n.failureExportRenameFailed,
+  ExportFailureCode.fileMismatch => l10n.failureExportFileMismatch,
 };
+
+String _flow(AppLocalizations l10n, ExportFlowFailureCode code) =>
+    switch (code) {
+      ExportFlowFailureCode.notReady => l10n.failureFlowNotReady,
+      ExportFlowFailureCode.correctionPending =>
+        l10n.failureFlowCorrectionPending,
+      ExportFlowFailureCode.draftMissing => l10n.failureFlowDraftMissing,
+      ExportFlowFailureCode.outputChanged => l10n.failureFlowOutputChanged,
+      ExportFlowFailureCode.archiveMismatch => l10n.failureFlowArchiveMismatch,
+    };
 
 String _gate(AppLocalizations l10n, ExcelGateFailureCode code) =>
     switch (code) {

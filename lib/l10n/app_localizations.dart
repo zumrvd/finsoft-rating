@@ -2126,6 +2126,132 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Təsdiqlə'**
   String get summaryConfirm;
+
+  /// No description provided for @failureExportFileMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayl gözlənilən məzmunla uyğun gəlmir. Təsdiq dayandırıldı.'**
+  String get failureExportFileMismatch;
+
+  /// No description provided for @failureFlowNotReady.
+  ///
+  /// In az, this message translates to:
+  /// **'Gün hələ təsdiqə hazır deyil. Əvvəlcə bütün xətaları həll edin.'**
+  String get failureFlowNotReady;
+
+  /// No description provided for @failureFlowCorrectionPending.
+  ///
+  /// In az, this message translates to:
+  /// **'Əvvəlcə düzəliş edilmiş versiyanı təsdiqləyin.'**
+  String get failureFlowCorrectionPending;
+
+  /// No description provided for @failureFlowDraftMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Qaralama iş tapılmadı. Faylı yenidən seçin.'**
+  String get failureFlowDraftMissing;
+
+  /// No description provided for @failureFlowOutputChanged.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayl yazıldıqdan sonra dəyişib və ya silinib. Təsdiq dayandırıldı.'**
+  String get failureFlowOutputChanged;
+
+  /// No description provided for @failureFlowArchiveMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Arxiv nüsxəsi faylın özü ilə uyğun gəlmir. Təsdiq dayandırıldı.'**
+  String get failureFlowArchiveMismatch;
+
+  /// No description provided for @resultFileReady.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayl hazırdır'**
+  String get resultFileReady;
+
+  /// No description provided for @resultFileWriting.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayl yazılır…'**
+  String get resultFileWriting;
+
+  /// No description provided for @resultFileWriteFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Yekun fayl yazılmadı: {reason}'**
+  String resultFileWriteFailed(String reason);
+
+  /// No description provided for @resultRetryWrite.
+  ///
+  /// In az, this message translates to:
+  /// **'Yenidən yaz'**
+  String get resultRetryWrite;
+
+  /// No description provided for @resultBackupWarning.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl təsdiqləndi, amma ehtiyat nüsxə alınmadı. Proqram növbəti açılışda yenidən cəhd edəcək.'**
+  String get resultBackupWarning;
+
+  /// No description provided for @reviewApproving.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl təsdiqlənir…'**
+  String get reviewApproving;
+
+  /// No description provided for @toastFileApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl təsdiqləndi'**
+  String get toastFileApproved;
+
+  /// No description provided for @exportNoteConfirmed.
+  ///
+  /// In az, this message translates to:
+  /// **'İstifadəçi təsdiqlədi'**
+  String get exportNoteConfirmed;
+
+  /// No description provided for @exportNoteExcluded.
+  ///
+  /// In az, this message translates to:
+  /// **'Sətir istifadəçi tərəfindən çıxarıldı'**
+  String get exportNoteExcluded;
+
+  /// No description provided for @recoveryTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Əvvəlki iş tamamlanmayıb'**
+  String get recoveryTitle;
+
+  /// No description provided for @recoveryBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənməmiş iş bağlandı: {dates}. Faylı yenidən seçin.'**
+  String recoveryBody(String dates);
+
+  /// No description provided for @recoveryRemoved.
+  ///
+  /// In az, this message translates to:
+  /// **'Silinən qaralama fayllar: {files}'**
+  String recoveryRemoved(String files);
+
+  /// No description provided for @recoveryKept.
+  ///
+  /// In az, this message translates to:
+  /// **'Dəyişdirilmiş fayllar yerində saxlanıldı: {files}'**
+  String recoveryKept(String files);
+
+  /// No description provided for @recoveryFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Bərpa tamamlanmadı. Proqram növbəti açılışda yenidən cəhd edəcək.'**
+  String get recoveryFailed;
+
+  /// No description provided for @recoveryOk.
+  ///
+  /// In az, this message translates to:
+  /// **'Aydındır'**
+  String get recoveryOk;
 }
 
 class _AppLocalizationsDelegate

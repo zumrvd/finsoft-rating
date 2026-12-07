@@ -11,6 +11,7 @@ import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/clock.dart';
 import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
+import 'package:finsoft_rating/application/ports/result_exporter.dart';
 import 'package:finsoft_rating/application/ports/run_repository.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
 import 'package:finsoft_rating/application/use_cases/import_day.dart';
@@ -139,6 +140,30 @@ final class _FakeFileStore implements FileStore {
       throw UnimplementedError(invocation.memberName.toString());
 }
 
+/// Result writer that answers at once: widget tests run in a fake-async
+/// zone where real file writes never finish (the real export is tested in
+/// `confirm_and_export_failure_injection_test.dart`).
+final class _InstantExporter implements ResultExporter {
+  @override
+  Future<Result<ExportResult, AppFailure>> export(ExportRequest r) async {
+    final path = '${r.outputDir}/${r.baseName}.xlsx';
+    return Ok(
+      ExportResult(
+        path: path,
+        fileName: '${r.baseName}.xlsx',
+        sha256: 'b' * 64,
+        byteSize: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> verifyFile(
+    ExportRequest request,
+    String path,
+  ) async => const Ok(null);
+}
+
 /// Starts the real app on a temp data folder (debug seed on), optionally
 /// with a parser profile that does not match the mock headers.
 Future<(StartedApp, _FakeSalesSource, _FakeFileStore)> _pump(
@@ -190,6 +215,7 @@ Future<(StartedApp, _FakeSalesSource, _FakeFileStore)> _pump(
         startupProvider.overrideWith((ref) async => Ok(started!)),
         salesSourceProvider.overrideWithValue(source),
         fileStoreProvider.overrideWithValue(files),
+        resultExporterProvider.overrideWithValue(_InstantExporter()),
         pickXlsxFileProvider.overrideWithValue(
           () async => queue.isEmpty ? null : queue.removeAt(0),
         ),
@@ -323,7 +349,7 @@ void main() {
 
     // Result card.
     expect(_chips(tester), _result);
-    expect(find.text(l10n.resultFileLabel), findsOneWidget);
+    expect(find.text(l10n.resultFileReady), findsOneWidget);
     expect(
       find.text(l10n.resultFileName('${l10n.exportFileNamePrefix}_2026-12-02')),
       findsOneWidget,
@@ -370,7 +396,7 @@ void main() {
     expect(find.text(l10n.reviewTagFinal), findsOneWidget);
 
     await _tapText(tester, l10n.reviewBack);
-    expect(find.text(l10n.resultFileLabel), findsOneWidget);
+    expect(find.text(l10n.resultFileReady), findsOneWidget);
     expect(_chips(tester), _result);
 
     await _tapText(tester, l10n.ratingNewFile);

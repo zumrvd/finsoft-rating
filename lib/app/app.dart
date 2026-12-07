@@ -14,6 +14,7 @@ import '../widgets/app_toast.dart';
 import 'error_boundary.dart';
 import 'failure_l10n.dart';
 import 'providers.dart';
+import 'recovery_notice.dart';
 import 'shell/app_sidebar.dart';
 import 'shell/header_bar.dart';
 import 'shell/step_strip.dart';
@@ -53,7 +54,7 @@ final class _StartupGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return switch (ref.watch(startupProvider)) {
-      AsyncData(value: Ok()) => const AppShell(),
+      AsyncData(value: Ok()) => const RecoveryNotice(child: AppShell()),
       AsyncData(value: Err(:final error)) => _StartupErrorView(
         message: startupFailureMessage(l10n, error.code),
         code: error.displayCode,

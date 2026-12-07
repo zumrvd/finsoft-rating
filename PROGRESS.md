@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S25
+Current step: S26
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -42,7 +42,7 @@ Current step: S25
 - [x] S22D Bugün stages on the real engine: drop, preview (file check), loading (real steps), result card
 - [x] S23 `Sürətli yoxlama` review screen: issue list with pop-up decisions (A-028), two-file comparison, F2 edit, dialogs A/B, audit (D-042)
 - [x] S24 Control summary in the `Bitir` dialog and corrected-version (v2) pop-up gate (A-030, D-043)
-- [ ] S25 Confirm, safe export, startup recovery
+- [x] S25 Draft file at the result, safe approval export, startup recovery (A-031, D-044)
 - [ ] S26 Done state and Share menu — re-scope to DESIGN §9 result stage (A-005 still applies: no email draft)
 
 ## M5-M6

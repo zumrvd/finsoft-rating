@@ -15,15 +15,18 @@ import 'export_workbook.dart';
 /// `<prefix>_YYYY-MM-DD.xlsx` (v1) or `<prefix>_YYYY-MM-DD_vN.xlsx`, then
 /// `_2`, `_3`… appended while that name is taken. Never an existing path.
 /// [prefix] is `ExportLabels.fileNamePrefix` (`Reytinq` in `app_az.arb`).
+/// A user-chosen [baseName] (A-025) replaces the A-004 base.
 String resolveNonOverwritingPath(
   String outputDir,
   String prefix,
   LocalDate runDate,
-  int versionNo,
-) {
+  int versionNo, {
+  String? baseName,
+}) {
   final base =
+      baseName ??
       '${prefix}_${runDate.toIsoString()}'
-      '${versionNo > 1 ? '_v$versionNo' : ''}';
+          '${versionNo > 1 ? '_v$versionNo' : ''}';
   bool taken(String path) =>
       FileSystemEntity.typeSync(path, followLinks: false) !=
       FileSystemEntityType.notFound;
@@ -39,6 +42,8 @@ final RegExp _badSheetChars = RegExp(r'[\[\]:*?/\\]');
 // Characters Windows refuses in a file name, plus `.` (so the prefix can
 // never form a relative path part).
 final RegExp _badFileNameChars = RegExp(r'[<>:"/\\|?*.]');
+// A user file name (A-025) may hold `.` but nothing Windows refuses.
+final RegExp _badBaseNameChars = RegExp(r'[<>:"/\\|?*\u0000-\u001F]');
 final RegExp _badXmlChars = RegExp(
   '[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]',
 );
@@ -73,6 +78,24 @@ Result<ExportWorkbook, ExportFailure> buildExportWorkbook(
   if (grand != report.moneyAccounting.rankingTotalSum) {
     return _fail(ExportFailureCode.notExportable, 'total_disagrees');
   }
+  final ids = {for (final r in ranking.rankedRows) r.employeeId};
+  for (final MapEntry(:key, :value) in request.amountOverrides.entries) {
+    if (!ids.contains(key) || value.isNegative) {
+      return _fail(ExportFailureCode.invalidInput, 'amount_override');
+    }
+  }
+  final base = request.baseName;
+  if (base != null &&
+      (base.isEmpty ||
+          base.length > 120 ||
+          base != base.trim() ||
+          base.endsWith('.') ||
+          _badBaseNameChars.hasMatch(base))) {
+    return _fail(ExportFailureCode.invalidInput, 'base_name');
+  }
+  Money shown(RankedEmployeeRow r) =>
+      request.amountOverrides[r.employeeId] ?? r.total;
+  final shownGrand = Money.sum(ranking.rankedRows.map(shown));
   for (final text in [
     for (final r in ranking.rankedRows) r.displayName,
     for (final n in request.notes) ...[n.title, n.reason],
@@ -106,13 +129,13 @@ Result<ExportWorkbook, ExportFailure> buildExportWorkbook(
         ExportNumber('${r.rank}', ExportStyle.count),
         ExportText(_text(r.displayName)),
         ExportNumber('${r.approvedRowCount}', ExportStyle.count),
-        ExportNumber(r.total.toCanonicalString(), ExportStyle.money),
+        ExportNumber(shown(r).toCanonicalString(), ExportStyle.money),
       ],
     [
       ExportText(labels.totalLabel, ExportStyle.boldText),
       null,
       ExportNumber('$counts', ExportStyle.boldCount),
-      ExportNumber(grand.toCanonicalString(), ExportStyle.boldMoney),
+      ExportNumber(shownGrand.toCanonicalString(), ExportStyle.boldMoney),
     ],
   ];
   final sheets = <ExportSheet>[
@@ -190,11 +213,11 @@ Result<ExportWorkbook, ExportFailure> buildExportWorkbook(
           ExportRankRow(
             r.rank,
             _text(r.displayName),
-            r.total.minorUnits,
+            shown(r).minorUnits,
             r.approvedRowCount,
           ),
       ],
-      grandTotalMinor: grand.minorUnits,
+      grandTotalMinor: shownGrand.minorUnits,
       firstRankRow: firstRankRow,
     ),
   );
@@ -552,6 +575,7 @@ final class ExcelResultExporter implements ResultExporter {
       request.labels.fileNamePrefix,
       runDate,
       request.versionNo,
+      baseName: request.baseName,
     );
     // Same folder as the target, so the final rename stays on one volume.
     final tmp = File('$target.tmp');
@@ -607,6 +631,7 @@ final class ExcelResultExporter implements ResultExporter {
       request.labels.fileNamePrefix,
       runDate,
       request.versionNo,
+      baseName: request.baseName,
     );
     try {
       await tmp.rename(finalPath);
@@ -628,6 +653,35 @@ final class ExcelResultExporter implements ResultExporter {
         byteSize: written.length,
       ),
     );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> verifyFile(
+    ExportRequest request,
+    String path,
+  ) async {
+    final ExportWorkbook model;
+    switch (buildExportWorkbook(request)) {
+      case Ok(:final value):
+        model = value;
+      case Err(:final error):
+        return Err(error);
+    }
+    String? mismatch;
+    try {
+      mismatch = _verifier(path, model);
+    } on Object catch (e) {
+      mismatch = 'verifier_error_${e.runtimeType}';
+    }
+    if (mismatch != null) {
+      return Err(
+        ExportFailure(
+          code: ExportFailureCode.fileMismatch,
+          detailCode: mismatch,
+        ),
+      );
+    }
+    return const Ok(null);
   }
 
   static Future<void> _deleteQuietly(File file) async {
