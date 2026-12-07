@@ -5,7 +5,6 @@ import 'package:rating_core/rating_core.dart';
 import '../../app/failure_l10n.dart';
 import '../../app/providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../page_frame.dart';
 
 /// The Employees page (embeddable). S21 shows the roster size read through
 /// the providers; S27 adds the read-only list (A-019).
@@ -17,7 +16,7 @@ final class EmployeesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final count = ref.watch(rosterCountProvider);
-    final Widget body = switch (count) {
+    return switch (count) {
       AsyncData(value: Ok(:final value)) => Text(l10n.employeesCount(value)),
       AsyncData(value: Err(:final error)) => Text(failureMessage(l10n, error)),
       AsyncError(:final error) => Text(
@@ -25,6 +24,5 @@ final class EmployeesPage extends ConsumerWidget {
       ),
       _ => Text(l10n.employeesLoading),
     };
-    return PageFrame(title: l10n.employeesPageTitle, child: body);
   }
 }

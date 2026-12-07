@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/tokens.dart';
 import 'app_locale.dart';
 
 /// An unexpected error, kept as a code only: the exception text can hold
@@ -94,28 +95,27 @@ final class UnexpectedErrorBanner extends ConsumerWidget {
     final error = ref.watch(unexpectedErrorProvider);
     if (error == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     return MaterialBanner(
-      backgroundColor: scheme.errorContainer,
-      leading: Icon(Icons.error_outline, color: scheme.onErrorContainer),
+      backgroundColor: AppColors.errRow,
+      leading: const Icon(AppIcons.xcircle, color: AppColors.errText),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             l10n.unexpectedErrorTitle,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: scheme.onErrorContainer,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppColors.errText,
             ),
           ),
           Text(
             l10n.unexpectedErrorBody,
-            style: TextStyle(color: scheme.onErrorContainer),
+            style: const TextStyle(color: AppColors.errText),
           ),
           Text(
             l10n.errorCode(error.code),
-            style: TextStyle(color: scheme.onErrorContainer),
+            style: const TextStyle(color: AppColors.errText),
           ),
         ],
       ),

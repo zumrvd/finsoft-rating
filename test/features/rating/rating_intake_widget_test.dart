@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:finsoft_rating/app/app.dart';
 import 'package:finsoft_rating/app/failure_l10n.dart';
 import 'package:finsoft_rating/app/providers.dart';
+import 'package:finsoft_rating/app/shell/step_strip.dart';
 import 'package:finsoft_rating/app/startup.dart';
 import 'package:finsoft_rating/application/ports/app_failure.dart';
 import 'package:finsoft_rating/application/ports/clock.dart';
@@ -17,6 +18,7 @@ import 'package:finsoft_rating/data/repositories/drift_profile_repository.dart';
 import 'package:finsoft_rating/features/rating/rating_controller.dart';
 import 'package:finsoft_rating/features/rating/rating_state.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
+import 'package:finsoft_rating/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +236,11 @@ void main() {
     };
     expect(find.text(stageText), findsOneWidget);
     expect(checked.stage, ImportStage.ready);
+    expect(
+      tester.widgetList<StepChip>(find.byType(StepChip)).map((c) => c.status),
+      [StepStatus.done, StepStatus.active, StepStatus.future],
+    );
+    expect(find.byIcon(AppIcons.check), findsOneWidget);
 
     await _tapText(tester, l10n.ratingNewFile);
     expect(find.text(l10n.ratingDropHint), findsOneWidget);

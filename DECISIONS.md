@@ -257,6 +257,15 @@ Format per entry: ID, date, decision, reason, status.
     - The golden export was regenerated.
   - *Oracle and differential check:* `tool/reference_check.py` mirrors the core (no aliases, no mapping of unmatched names). The generator keeps a rare short spelling (1 row in 40 where available) so the unmatched path is still exercised, plus the existing unknown-name buckets. Result: 1000/1000 matched (288 exportable).
   - *Status:* Confirmed.
+- **D-040** (2026-12-07) S22C design foundation (A-017, `documents/DESIGN.md` Steps 1–3, 6–7).
+  - Tokens live in `lib/theme/tokens.dart` (colours, text styles, radii, spacing, sizes, durations, shadows, icons); the theme in `lib/theme/app_theme.dart`; shared widgets in `lib/widgets/`; the shell in `lib/app/shell/`. A guard test forbids `Color(`, `Colors.` (except `transparent`), numeric `fontSize` and `FontWeight.wNNN` outside `lib/theme`.
+  - Font: Montserrat Regular only (`assets/fonts/Montserrat-Regular.ttf`, SIL OFL 1.1, licence in `assets/fonts/OFL.txt`), from the upstream JulietaUla/Montserrat repository; bold is synthetic. No new package.
+  - Theme: Material 2, Arial fallback, page background `#E1E1E1`, body 15 px primary2, no ripple, 8 px always-visible scrollbar. Material 2 type weights are mapped to the guide's two weights (≥ w500 → bold, else normal).
+  - Severity colours follow the guide: blocking = err pair, needs confirmation = warn pair, info = blue pill pair.
+  - Shell: 230 px sidebar (logo slot, user card, gold `Gündəlik reytinq` group, `Bugün` / `Tarixçə` / `İşçilər`, `Çıxış` toast), header bar `Gündəlik reytinq · {page}`, step strip on Bugün only, white content card. Window 1440 × 900, min 1000 × 650, title `FinSoft Reytinq`. Navigation labels: `Bugün`, `Tarixçə`, `İşçilər`.
+  - Until S22D the strip reads the real Rating state: a checked day = chip 1 done, chip 2 active; every other state = chip 1 active.
+  - Owner-ordered removals (guide wins over the S21 blueprint look): the gear button and the settings placeholder dialog (Settings place is an open question for S31); the S21 "text ≥ 14 points" and Material 3 theme tests (the guide uses 11–13 px styles and Material 2). The contrast check is kept: every token text/background pair the widgets use must reach 4.5:1 (disabled text exempt, as in WCAG). The per-page headings (`ratingPageTitle` etc.) are gone because the header bar names the page.
+  - Unspecified points are listed in `NOTES.md` under "Unspecified decisions".
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
@@ -321,4 +330,6 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-025** (2026-12-07) The guide wins on rename and email: the user may rename the output file (only `A–Z a–z 0–9 _ - .` and space; empty keeps the old name; an existing file is never overwritten). The share menu has `E-poçt qaralaması`. Supersedes the fixed-name part of A-004 and the no-email part of A-005.
   - *Status:* Confirmed (owner).
 - **A-026** (2026-12-07) Money on screen keeps A-008 (`1 250,50 ₼`), not the guide's `3,420.50`.
+  - *Status:* Confirmed (owner).
+- **A-027** (2026-12-07) Owner answers to the S22B questions: (1) sorting stays the Azerbaijani alphabet order, even for English-letter names; (2) excluding an unmatched row with a written reason stays (audit-logged, counted as user-excluded money); (3) compound names (hyphens, two-word surnames) are refused by the `ad. soyad` format and will not occur; (4) AGENTS.md is updated to drop the alias wording (done in S22C).
   - *Status:* Confirmed (owner).

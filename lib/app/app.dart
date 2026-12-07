@@ -4,15 +4,24 @@ import 'package:rating_core/rating_core.dart';
 
 import '../features/employees/employees_page.dart';
 import '../features/history/history_page.dart';
+import '../features/rating/rating_controller.dart';
 import '../features/rating/rating_page.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
+import '../widgets/app_toast.dart';
 import 'error_boundary.dart';
 import 'failure_l10n.dart';
 import 'providers.dart';
-import 'theme.dart';
+import 'shell/app_sidebar.dart';
+import 'shell/header_bar.dart';
+import 'shell/step_strip.dart';
 
-/// Smallest window the layout supports (blueprint Interface section).
-const Size minWindowSize = Size(1000, 650);
+/// Smallest window the layout supports (DESIGN.md Step 1).
+const Size minWindowSize = AppSizes.windowMin;
+
+/// Window size at start (DESIGN.md Step 1).
+const Size initialWindowSize = AppSizes.windowInitial;
 
 /// Root widget for the FinSoft Rating Windows desktop application. Must sit
 /// under a `ProviderScope`.
@@ -70,7 +79,7 @@ final class _StartupLoadingView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const CircularProgressIndicator(),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(text),
           ],
         ),
@@ -106,7 +115,7 @@ final class _StartupErrorView extends StatelessWidget {
                       color: theme.colorScheme.error,
                       size: 32,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Text(
                         l10n.startupErrorTitle,
@@ -115,11 +124,11 @@ final class _StartupErrorView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(message),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text(l10n.startupErrorHint),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 SelectableText(l10n.errorCode(code)),
               ],
             ),
@@ -130,8 +139,9 @@ final class _StartupErrorView extends StatelessWidget {
   }
 }
 
-/// The main window: side navigation with the three pages and the gear
-/// button, plus the unexpected-error banner.
+/// The main window (DESIGN.md Step 6): the sidebar, then the main column
+/// with the unexpected-error banner, the header bar, the step strip on
+/// Bugün only, and the white content card. Toasts draw over everything.
 final class AppShell extends ConsumerWidget {
   /// Creates the [AppShell].
   const AppShell({super.key});
@@ -141,79 +151,63 @@ final class AppShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final page = ref.watch(selectedPageProvider);
     return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: page.index,
-            onDestinationSelected: (i) => ref
-                .read(selectedPageProvider.notifier)
-                .select(AppPage.values[i]),
-            destinations: [
-              NavigationRailDestination(
-                icon: const Icon(Icons.leaderboard_outlined),
-                selectedIcon: const Icon(Icons.leaderboard),
-                label: Text(l10n.navRating),
-              ),
-              NavigationRailDestination(
-                icon: const Icon(Icons.people_outline),
-                selectedIcon: const Icon(Icons.people),
-                label: Text(l10n.navEmployees),
-              ),
-              NavigationRailDestination(
-                icon: const Icon(Icons.history_outlined),
-                selectedIcon: const Icon(Icons.history),
-                label: Text(l10n.navHistory),
-              ),
-            ],
-            trailing: Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: IconButton(
-                    icon: const Icon(Icons.settings_outlined),
-                    tooltip: l10n.settingsTitle,
-                    onPressed: () => _showSettings(context),
-                  ),
+      body: ToastHost(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AppSidebar(),
+            Expanded(
+              child: Padding(
+                padding: AppSizes.mainPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s8,
+                  children: [
+                    const UnexpectedErrorBanner(),
+                    HeaderBar(title: l10n.headerTitle(pageLabel(l10n, page))),
+                    if (page == AppPage.rating)
+                      StepStrip(
+                        statuses: stepStatusesFor(
+                          ref.watch(ratingControllerProvider),
+                        ),
+                      ),
+                    Expanded(
+                      child: _ContentCard(
+                        child: switch (page) {
+                          AppPage.rating => const RatingPage(),
+                          AppPage.employees => const EmployeesPage(),
+                          AppPage.history => const HistoryPage(),
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Column(
-              children: [
-                const UnexpectedErrorBanner(),
-                Expanded(
-                  child: switch (page) {
-                    AppPage.rating => const RatingPage(),
-                    AppPage.employees => const EmployeesPage(),
-                    AppPage.history => const HistoryPage(),
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
 
-  /// Placeholder until the settings dialog (S31).
-  Future<void> _showSettings(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (context) {
-      final l10n = AppLocalizations.of(context);
-      return AlertDialog(
-        title: Text(l10n.settingsTitle),
-        content: Text(l10n.settingsPlaceholder),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.actionClose),
-          ),
-        ],
-      );
-    },
-  );
+/// White card, radius 8, padding 14, scrolling vertically when needed.
+final class _ContentCard extends StatelessWidget {
+  const _ContentCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.s14),
+        child: Align(alignment: Alignment.topLeft, child: child),
+      ),
+    );
+  }
 }

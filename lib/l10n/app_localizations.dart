@@ -94,22 +94,22 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('az')];
 
-  /// Product name (D-007); window and task bar title.
+  /// Product name (DESIGN.md Step 1); window and task bar title.
   ///
   /// In az, this message translates to:
-  /// **'FinSoft Rating'**
+  /// **'FinSoft Reytinq'**
   String get appTitle;
 
   /// No description provided for @navRating.
   ///
   /// In az, this message translates to:
-  /// **'Reytinq'**
+  /// **'Bugün'**
   String get navRating;
 
   /// No description provided for @navEmployees.
   ///
   /// In az, this message translates to:
-  /// **'Əməkdaşlar'**
+  /// **'İşçilər'**
   String get navEmployees;
 
   /// No description provided for @navHistory.
@@ -118,35 +118,89 @@ abstract class AppLocalizations {
   /// **'Tarixçə'**
   String get navHistory;
 
-  /// Gear button tooltip and settings dialog title.
+  /// Placeholder text in the sidebar logo circle (DESIGN.md Step 6).
   ///
   /// In az, this message translates to:
-  /// **'Ayarlar'**
-  String get settingsTitle;
+  /// **'LOGO'**
+  String get shellLogo;
 
-  /// No description provided for @settingsPlaceholder.
+  /// No description provided for @shellUserName.
   ///
   /// In az, this message translates to:
-  /// **'Ayarlar bölməsi hazırlanır. Burada ixrac qovluğu, ehtiyat nüsxələr və fayl profili ayarları olacaq.'**
-  String get settingsPlaceholder;
+  /// **'İstifadəçi adı'**
+  String get shellUserName;
 
-  /// No description provided for @ratingPageTitle.
+  /// No description provided for @shellUserRole.
   ///
   /// In az, this message translates to:
-  /// **'Günlük reytinq'**
-  String get ratingPageTitle;
+  /// **'Satış şöbəsinin rəisi'**
+  String get shellUserRole;
 
-  /// No description provided for @ratingPagePlaceholder.
+  /// Today as DD-MM-YYYY.
   ///
   /// In az, this message translates to:
-  /// **'Burada FinSoft satış faylını əlavə edəcək, yoxlamalara baxacaq və reytinqi ixrac edəcəksiniz.'**
-  String get ratingPagePlaceholder;
+  /// **'İş günü: {date}'**
+  String shellWorkDay(String date);
 
-  /// No description provided for @employeesPageTitle.
+  /// No description provided for @shellGroup.
   ///
   /// In az, this message translates to:
-  /// **'Əməkdaşlar'**
-  String get employeesPageTitle;
+  /// **'Gündəlik reytinq'**
+  String get shellGroup;
+
+  /// No description provided for @shellExit.
+  ///
+  /// In az, this message translates to:
+  /// **'Çıxış'**
+  String get shellExit;
+
+  /// No description provided for @shellExitLocked.
+  ///
+  /// In az, this message translates to:
+  /// **'Çıxış bu mərhələdə bağlıdır'**
+  String get shellExitLocked;
+
+  /// Header bar title; page is a navigation label.
+  ///
+  /// In az, this message translates to:
+  /// **'Gündəlik reytinq · {page}'**
+  String headerTitle(String page);
+
+  /// No description provided for @stepFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl'**
+  String get stepFile;
+
+  /// No description provided for @stepCheck.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlama'**
+  String get stepCheck;
+
+  /// No description provided for @stepResult.
+  ///
+  /// In az, this message translates to:
+  /// **'Nəticə'**
+  String get stepResult;
+
+  /// Step chip text, for example "1. Fayl".
+  ///
+  /// In az, this message translates to:
+  /// **'{number}. {label}'**
+  String stepChip(int number, String label);
+
+  /// No description provided for @gridCreateFilter.
+  ///
+  /// In az, this message translates to:
+  /// **'Filtr yaradın'**
+  String get gridCreateFilter;
+
+  /// No description provided for @gridTotalItems.
+  ///
+  /// In az, this message translates to:
+  /// **'Ümumi elementlər: {count}'**
+  String gridTotalItems(int count);
 
   /// No description provided for @employeesCount.
   ///
@@ -159,12 +213,6 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Əməkdaş siyahısı yüklənir…'**
   String get employeesLoading;
-
-  /// No description provided for @historyPageTitle.
-  ///
-  /// In az, this message translates to:
-  /// **'Tarixçə'**
-  String get historyPageTitle;
 
   /// No description provided for @historyPagePlaceholder.
   ///

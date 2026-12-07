@@ -18,7 +18,7 @@ Future<void> main() async {
     await windowManager.ensureInitialized();
     final options = WindowOptions(
       title: container.read(appLocalizationsProvider).appTitle,
-      size: const Size(1280, 800),
+      size: initialWindowSize,
       minimumSize: minWindowSize,
       center: true,
     );

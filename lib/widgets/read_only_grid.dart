@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme/tokens.dart';
+
+/// One grid column.
+@immutable
+final class GridColumn {
+  /// Creates a [GridColumn].
+  const GridColumn({required this.label, this.flex = 1, this.alignEnd = false});
+
+  /// Header text from `app_az.arb`.
+  final String label;
+
+  /// Share of the width.
+  final int flex;
+
+  /// Right-align the cells (numbers).
+  final bool alignEnd;
+}
+
+/// The guide's read-only data grid (DESIGN.md Step 7): a 28 px primary
+/// header, an optional filter row, 27 px zebra rows with single selection,
+/// and the footer with the page sizes and the item count. Cells are text
+/// only; nothing here can change the data.
+final class ReadOnlyGrid extends StatefulWidget {
+  /// Creates a [ReadOnlyGrid]. Every row has one cell per column.
+  const ReadOnlyGrid({
+    required this.columns,
+    required this.rows,
+    this.showFilterRow = false,
+    super.key,
+  });
+
+  /// Key of the header row.
+  static const Key headerKey = ValueKey('grid-header');
+
+  /// Key of the filter row.
+  static const Key filterRowKey = ValueKey('grid-filter');
+
+  /// Page sizes shown in the footer; the middle one is the current size.
+  static const List<int> pageSizes = [10, 20, 50, 100, 250];
+
+  /// The page size drawn on its chip.
+  static const int currentPageSize = 100;
+
+  /// Columns, left to right.
+  final List<GridColumn> columns;
+
+  /// Rows of cell texts.
+  final List<List<String>> rows;
+
+  /// Whether to show the filter row.
+  final bool showFilterRow;
+
+  @override
+  State<ReadOnlyGrid> createState() => _ReadOnlyGridState();
+}
+
+final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
+  late final List<String> _filters = List.filled(widget.columns.length, '');
+  int? _selected;
+
+  /// Indexes of rows whose cells contain every filter, case-insensitive.
+  List<int> get _visible => [
+    for (var i = 0; i < widget.rows.length; i++)
+      if (_matches(widget.rows[i])) i,
+  ];
+
+  bool _matches(List<String> row) {
+    for (var c = 0; c < _filters.length; c++) {
+      final f = _filters[c].trim().toLowerCase();
+      if (f.isNotEmpty && !row[c].toLowerCase().contains(f)) return false;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(),
+        if (widget.showFilterRow) _filterRow(),
+        for (var v = 0; v < visible.length; v++) _row(visible[v], v),
+        _footer(AppLocalizations.of(context), visible.length),
+      ],
+    );
+  }
+
+  Widget _header() => Container(
+    key: ReadOnlyGrid.headerKey,
+    height: AppSizes.gridHeaderHeight,
+    decoration: const BoxDecoration(color: AppColors.primary),
+    child: Row(
+      children: [
+        for (var c = 0; c < widget.columns.length; c++)
+          Expanded(
+            flex: widget.columns[c].flex,
+            child: _cell(
+              widget.columns[c],
+              Text(widget.columns[c].label, style: AppText.gridHeader),
+              right: c < widget.columns.length - 1
+                  ? const BorderSide(color: AppColors.headerSeparator)
+                  : BorderSide.none,
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _filterRow() => Container(
+    key: ReadOnlyGrid.filterRowKey,
+    height: AppSizes.gridFilterHeight,
+    color: AppColors.white,
+    child: Row(
+      children: [
+        for (var c = 0; c < widget.columns.length; c++)
+          Expanded(
+            flex: widget.columns[c].flex,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+              child: SizedBox(
+                height: AppSizes.gridFilterInputHeight,
+                child: TextField(
+                  style: AppText.gridCell,
+                  onChanged: (v) => setState(() {
+                    _filters[c] = v;
+                    _selected = null;
+                  }),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s4,
+                    ),
+                    suffixIcon: Icon(
+                      AppIcons.search,
+                      size: AppSizes.gridFilterIcon,
+                      color: AppColors.muted,
+                    ),
+                    suffixIconConstraints: BoxConstraints(
+                      minWidth: AppSizes.gridFilterInputHeight,
+                    ),
+                    border: _inputBorder,
+                    enabledBorder: _inputBorder,
+                    focusedBorder: _inputBorder,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  static const OutlineInputBorder _inputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppRadii.input)),
+    borderSide: BorderSide(color: AppColors.inputBorder),
+  );
+
+  Widget _row(int index, int position) {
+    final selected = _selected == index;
+    final bg = selected
+        ? AppColors.selectedRow
+        : position.isOdd
+        ? AppColors.zebra
+        : AppColors.white;
+    final style = selected
+        ? AppText.gridCell.copyWith(color: AppColors.white)
+        : AppText.gridCell;
+    return GestureDetector(
+      key: ValueKey('grid-row-$index'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _selected = index),
+      child: Container(
+        height: AppSizes.gridRowHeight,
+        decoration: BoxDecoration(color: bg),
+        child: Row(
+          children: [
+            for (var c = 0; c < widget.columns.length; c++)
+              Expanded(
+                flex: widget.columns[c].flex,
+                child: _cell(
+                  widget.columns[c],
+                  Text(
+                    widget.rows[index][c],
+                    style: style,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  right: const BorderSide(color: AppColors.gridLine),
+                  bottom: const BorderSide(color: AppColors.gridLine),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(
+    GridColumn column,
+    Widget child, {
+    BorderSide right = BorderSide.none,
+    BorderSide bottom = BorderSide.none,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+    alignment: column.alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+    foregroundDecoration: BoxDecoration(
+      border: Border(right: right, bottom: bottom),
+    ),
+    child: child,
+  );
+
+  Widget _footer(AppLocalizations l10n, int total) => Padding(
+    padding: AppSizes.gridFooterPadding,
+    child: Row(
+      children: [
+        const Icon(AppIcons.funnel, color: AppColors.primary),
+        const SizedBox(width: AppSpacing.s4),
+        Expanded(
+          child: Text(
+            l10n.gridCreateFilter,
+            style: AppText.gridFooter,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        for (final size in ReadOnlyGrid.pageSizes)
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.s4),
+            child: size == ReadOnlyGrid.currentPageSize
+                ? Container(
+                    padding: AppSizes.pageSizeChipPadding,
+                    decoration: BoxDecoration(
+                      color: AppColors.pageSizeChip,
+                      borderRadius: BorderRadius.circular(AppRadii.input),
+                    ),
+                    child: Text(size.toString(), style: AppText.gridFooter),
+                  )
+                : Padding(
+                    padding: AppSizes.pageSizeChipPadding,
+                    child: Text(size.toString(), style: AppText.gridFooter),
+                  ),
+          ),
+        const SizedBox(width: AppSpacing.s16),
+        Text(l10n.gridTotalItems(total), style: AppText.gridFooter),
+      ],
+    ),
+  );
+}

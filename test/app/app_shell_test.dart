@@ -6,13 +6,18 @@ import 'package:finsoft_rating/app/app.dart';
 import 'package:finsoft_rating/app/error_boundary.dart';
 import 'package:finsoft_rating/app/providers.dart';
 import 'package:finsoft_rating/app/startup.dart';
-import 'package:finsoft_rating/app/theme.dart';
+import 'package:finsoft_rating/app/shell/app_sidebar.dart';
+import 'package:finsoft_rating/app/shell/header_bar.dart';
+import 'package:finsoft_rating/app/shell/step_strip.dart';
+import 'package:finsoft_rating/application/ports/clock.dart';
 import 'package:finsoft_rating/features/employees/employees_page.dart';
 import 'package:finsoft_rating/features/history/history_page.dart';
 import 'package:finsoft_rating/features/rating/rating_page.dart';
+import 'package:finsoft_rating/features/rating/rating_state.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finsoft_rating/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rating_core/rating_core.dart';
 
@@ -37,9 +42,14 @@ Future<StartedApp> _pumpStartedApp(
     };
   });
   addTearDown(() => tester.runAsync(started!.db.close));
+  await tester.binding.setSurfaceSize(initialWindowSize);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [startupProvider.overrideWith((ref) async => Ok(started!))],
+      overrides: [
+        startupProvider.overrideWith((ref) async => Ok(started!)),
+        clockProvider.overrideWithValue(const _NoonClock()),
+      ],
       child: const FinSoftRatingApp(),
     ),
   );
@@ -50,27 +60,151 @@ Future<StartedApp> _pumpStartedApp(
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
 
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  final hi = la > lb ? la : lb;
-  final lo = la > lb ? lb : la;
-  return (hi + 0.05) / (lo + 0.05);
+/// Noon UTC keeps the local work day the same in every time zone.
+final class _NoonClock implements Clock {
+  const _NoonClock();
+  @override
+  DateTime nowUtc() => DateTime.utc(2026, 12, 2, 12);
 }
 
 void main() {
-  testWidgets('the shell shows three destinations and the gear, all from '
-      'the ARB file', (tester) async {
+  testWidgets('the shell: a 230 px primary sidebar with logo, user card, '
+      'group and the three pages in guide order, all from the ARB file', (
+    tester,
+  ) async {
     await _pumpStartedApp(tester);
 
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text(l10n.navRating), findsOneWidget);
-    expect(find.text(l10n.navEmployees), findsOneWidget);
-    expect(find.text(l10n.navHistory), findsOneWidget);
-    expect(find.byTooltip(l10n.settingsTitle), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    final sidebar = find.byType(AppSidebar);
+    expect(tester.getSize(sidebar).width, AppSizes.sidebarWidth);
+    final deco =
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .descendant(
+                        of: sidebar,
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+    expect(deco.color, AppColors.primary);
+    expect(deco.boxShadow, AppShadows.sidebar);
+
+    expect(find.text(l10n.shellLogo), findsOneWidget);
+    expect(find.text(l10n.shellUserName), findsOneWidget);
+    expect(find.text(l10n.shellUserRole), findsOneWidget);
+    expect(find.text(l10n.shellWorkDay('02-12-2026')), findsOneWidget);
+    final group = tester.widget<Text>(find.text(l10n.shellGroup));
+    expect(group.style!.color, AppColors.gold);
+    expect(find.text(l10n.shellExit), findsOneWidget);
+
+    final today = tester.getTopLeft(find.text(l10n.navRating)).dy;
+    final history = tester.getTopLeft(find.text(l10n.navHistory)).dy;
+    final staff = tester.getTopLeft(find.text(l10n.navEmployees)).dy;
+    expect(today < history && history < staff, isTrue);
+    for (final label in [l10n.navRating, l10n.navHistory, l10n.navEmployees]) {
+      final item = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(SidebarItem),
+      );
+      expect(tester.getSize(item).height, AppSizes.subItemHeight);
+    }
+
     expect(find.byType(RatingPage), findsOneWidget);
-    expect(find.text(l10n.ratingPageTitle), findsOneWidget);
     expect(tester.widget<Title>(find.byType(Title)).title, l10n.appTitle);
+  });
+
+  testWidgets('the active page item is chip blue and bold; the header names '
+      'the page; the step strip shows on Bugün only', (tester) async {
+    await _pumpStartedApp(tester);
+
+    void expectActive(String label) {
+      for (final other in [
+        l10n.navRating,
+        l10n.navHistory,
+        l10n.navEmployees,
+      ]) {
+        final item = tester.widget<SidebarItem>(
+          find.ancestor(
+            of: find.text(other),
+            matching: find.byType(SidebarItem),
+          ),
+        );
+        expect(item.active, other == label, reason: other);
+        final style = tester.widget<Text>(find.text(other)).style!;
+        expect(
+          style.fontWeight,
+          other == label ? FontWeight.bold : FontWeight.normal,
+          reason: other,
+        );
+      }
+      final deco =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: find.text(label),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(deco.color, AppColors.chipBlue);
+      expect(find.text(l10n.headerTitle(label)), findsOneWidget);
+    }
+
+    expectActive(l10n.navRating);
+    expect(
+      tester.getSize(find.byType(HeaderBar)).height,
+      AppSizes.headerHeight,
+    );
+    expect(find.byType(StepStrip), findsOneWidget);
+    expect(find.text(l10n.stepChip(1, l10n.stepFile)), findsOneWidget);
+    expect(find.text(l10n.stepChip(2, l10n.stepCheck)), findsOneWidget);
+    expect(find.text(l10n.stepChip(3, l10n.stepResult)), findsOneWidget);
+    final chips = tester.widgetList<StepChip>(find.byType(StepChip));
+    expect(chips.map((c) => c.status), [
+      StepStatus.active,
+      StepStatus.future,
+      StepStatus.future,
+    ]);
+
+    await tester.tap(find.text(l10n.navHistory));
+    await tester.pumpAndSettle();
+    expectActive(l10n.navHistory);
+    expect(find.byType(StepStrip), findsNothing);
+
+    await tester.tap(find.text(l10n.navEmployees));
+    await tester.pumpAndSettle();
+    expectActive(l10n.navEmployees);
+    expect(find.byType(StepStrip), findsNothing);
+  });
+
+  test('step chips follow the Rating state until S22D adds the stages', () {
+    expect(stepStatusesFor(const RatingIdle()), [
+      StepStatus.active,
+      StepStatus.future,
+      StepStatus.future,
+    ]);
+    expect(stepStatusesFor(const RatingChecking(fileName: 'f.xlsx')), [
+      StepStatus.active,
+      StepStatus.future,
+      StepStatus.future,
+    ]);
+  });
+
+  testWidgets('"Çıxış" only shows the locked toast', (tester) async {
+    await _pumpStartedApp(tester);
+    await tester.tap(find.text(l10n.shellExit));
+    await tester.pump();
+    expect(find.text(l10n.shellExitLocked), findsOneWidget);
+    expect(find.byType(AppSidebar), findsOneWidget);
+    await tester.pump(AppDurations.toastFade + AppDurations.toastStay);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.shellExitLocked), findsNothing);
   });
 
   testWidgets('destinations switch cleanly and the employees page reads the '
@@ -100,83 +234,6 @@ void main() {
     await tester.tap(find.text(l10n.navEmployees));
     await tester.pumpAndSettle();
     expect(find.text(l10n.employeesCount(0)), findsOneWidget);
-  });
-
-  testWidgets('the gear opens the settings placeholder dialog', (tester) async {
-    await _pumpStartedApp(tester);
-
-    await tester.tap(find.byTooltip(l10n.settingsTitle));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text(l10n.settingsPlaceholder), findsOneWidget);
-
-    await tester.tap(find.text(l10n.actionClose));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('the theme is Material 3 with text of at least 14 points', (
-    tester,
-  ) async {
-    await _pumpStartedApp(tester);
-    final theme = Theme.of(tester.element(find.byType(RatingPage)));
-
-    expect(theme.useMaterial3, isTrue);
-    final t = theme.textTheme;
-    final styles = <String, TextStyle?>{
-      'displayLarge': t.displayLarge,
-      'displayMedium': t.displayMedium,
-      'displaySmall': t.displaySmall,
-      'headlineLarge': t.headlineLarge,
-      'headlineMedium': t.headlineMedium,
-      'headlineSmall': t.headlineSmall,
-      'titleLarge': t.titleLarge,
-      'titleMedium': t.titleMedium,
-      'titleSmall': t.titleSmall,
-      'bodyLarge': t.bodyLarge,
-      'bodyMedium': t.bodyMedium,
-      'bodySmall': t.bodySmall,
-      'labelLarge': t.labelLarge,
-      'labelMedium': t.labelMedium,
-      'labelSmall': t.labelSmall,
-    };
-    for (final MapEntry(:key, :value) in styles.entries) {
-      expect(value?.fontSize, isNotNull, reason: key);
-      expect(value!.fontSize, greaterThanOrEqualTo(14), reason: key);
-    }
-    final base = DefaultTextStyle.of(
-      tester.element(find.text(l10n.ratingDropHint)),
-    ).style;
-    expect(base.fontSize, greaterThanOrEqualTo(14));
-  });
-
-  test('theme colours are high contrast and every severity has an icon, '
-      'a colour and an ARB label', () {
-    final theme = buildAppTheme();
-    final s = theme.colorScheme;
-    expect(_contrast(s.onSurface, s.surface), greaterThanOrEqualTo(7));
-    expect(_contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5));
-    expect(_contrast(s.onError, s.error), greaterThanOrEqualTo(4.5));
-
-    final tokens = theme.extension<SeverityTokens>();
-    expect(tokens, isNotNull);
-    final icons = <IconData>{};
-    for (final severity in IssueSeverity.values) {
-      final token = tokens!.of(severity);
-      icons.add(token.icon);
-      expect(
-        _contrast(token.foreground, token.background),
-        greaterThanOrEqualTo(4.5),
-        reason: severity.name,
-      );
-    }
-    expect(icons, hasLength(IssueSeverity.values.length));
-    expect(severityLabel(l10n, IssueSeverity.blocking), l10n.severityBlocking);
-    expect(
-      severityLabel(l10n, IssueSeverity.needsConfirmation),
-      l10n.severityNeedsConfirmation,
-    );
-    expect(severityLabel(l10n, IssueSeverity.info), l10n.severityInfo);
   });
 
   testWidgets('ExportLabels come from the ARB file', (tester) async {
@@ -268,7 +325,7 @@ void main() {
       find.text(l10n.errorCode('databaseCorrupt/integrity_check_failed_1')),
       findsOneWidget,
     );
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(AppSidebar), findsNothing);
   });
 
   testWidgets('an exception thrown by startup also shows the error screen', (
@@ -287,7 +344,7 @@ void main() {
     expect(find.text(l10n.startupErrorTitle), findsOneWidget);
     expect(find.text(l10n.failureUnknown), findsOneWidget);
     expect(find.text(l10n.errorCode('StateError')), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(AppSidebar), findsNothing);
   });
 
   testWidgets('while starting, a loading view is shown', (tester) async {
@@ -300,7 +357,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text(l10n.startupLoading), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(AppSidebar), findsNothing);
   });
 
   testWidgets('an unexpected error shows a dismissible banner with its code '
@@ -358,7 +415,14 @@ void main() {
     expect(ErrorWidget.builder, appErrorWidgetBuilder);
   });
 
-  test('the minimum window size is 1000 x 650', () {
+  test('the window opens at 1440 x 900 and never gets smaller than '
+      '1000 x 650', () {
     expect(minWindowSize, const Size(1000, 650));
+    expect(initialWindowSize, const Size(1440, 900));
+  });
+
+  test('the work day is shown as DD-MM-YYYY', () {
+    expect(workDayText(DateTime(2026, 12, 2)), '02-12-2026');
+    expect(workDayText(DateTime(2027, 1, 9)), '09-01-2027');
   });
 }

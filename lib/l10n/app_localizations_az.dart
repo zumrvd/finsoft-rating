@@ -9,33 +9,66 @@ class AppLocalizationsAz extends AppLocalizations {
   AppLocalizationsAz([String locale = 'az']) : super(locale);
 
   @override
-  String get appTitle => 'FinSoft Rating';
+  String get appTitle => 'FinSoft Reytinq';
 
   @override
-  String get navRating => 'Reytinq';
+  String get navRating => 'Bugün';
 
   @override
-  String get navEmployees => 'Əməkdaşlar';
+  String get navEmployees => 'İşçilər';
 
   @override
   String get navHistory => 'Tarixçə';
 
   @override
-  String get settingsTitle => 'Ayarlar';
+  String get shellLogo => 'LOGO';
 
   @override
-  String get settingsPlaceholder =>
-      'Ayarlar bölməsi hazırlanır. Burada ixrac qovluğu, ehtiyat nüsxələr və fayl profili ayarları olacaq.';
+  String get shellUserName => 'İstifadəçi adı';
 
   @override
-  String get ratingPageTitle => 'Günlük reytinq';
+  String get shellUserRole => 'Satış şöbəsinin rəisi';
 
   @override
-  String get ratingPagePlaceholder =>
-      'Burada FinSoft satış faylını əlavə edəcək, yoxlamalara baxacaq və reytinqi ixrac edəcəksiniz.';
+  String shellWorkDay(String date) {
+    return 'İş günü: $date';
+  }
 
   @override
-  String get employeesPageTitle => 'Əməkdaşlar';
+  String get shellGroup => 'Gündəlik reytinq';
+
+  @override
+  String get shellExit => 'Çıxış';
+
+  @override
+  String get shellExitLocked => 'Çıxış bu mərhələdə bağlıdır';
+
+  @override
+  String headerTitle(String page) {
+    return 'Gündəlik reytinq · $page';
+  }
+
+  @override
+  String get stepFile => 'Fayl';
+
+  @override
+  String get stepCheck => 'Yoxlama';
+
+  @override
+  String get stepResult => 'Nəticə';
+
+  @override
+  String stepChip(int number, String label) {
+    return '$number. $label';
+  }
+
+  @override
+  String get gridCreateFilter => 'Filtr yaradın';
+
+  @override
+  String gridTotalItems(int count) {
+    return 'Ümumi elementlər: $count';
+  }
 
   @override
   String employeesCount(int count) {
@@ -50,9 +83,6 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get employeesLoading => 'Əməkdaş siyahısı yüklənir…';
-
-  @override
-  String get historyPageTitle => 'Tarixçə';
 
   @override
   String get historyPagePlaceholder =>

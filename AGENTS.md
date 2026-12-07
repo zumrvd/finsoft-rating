@@ -39,7 +39,7 @@ Strict one-way dependencies across three layers plus adapters:
 
 ## 4. Core Ranking, Name Matching & Security Rules
 
-- **`nameKey`:** Unicode NFC, trimmed, inner whitespace collapsed, case-insensitive with `I / İ / ı / i` folded as one letter. Other diacritics (`Ə/E`, `Ö/O`, `Ü/U`, `Ş/S`, `Ç/C`, `Ğ/G`) are **never** folded automatically (suggest only; human confirms and saves alias).
+- **`nameKey`:** Unicode NFC, trimmed, inner whitespace collapsed, case-insensitive with `I / İ / ı / i` folded as one letter. Other diacritics (`Ə/E`, `Ö/O`, `Ü/U`, `Ş/S`, `Ç/C`, `Ğ/G`) are **never** folded automatically. There are no aliases (A-018): an input name that does not match a roster name exactly is blocking. Roster names are lower-case English `ad. soyad` (A-020).
 - **Azerbaijani Alphabet Sort:** `A B C Ç D E Ə F G Ğ H X I İ J K Q L M N O Ö P R S Ş T U Ü V Y Z`, unknown characters after by code point. Zero-sale active employees appear at the bottom sharing the last rank, sorted in Azerbaijani alphabetical order.
 - **Competition Ranking:** `1, 2, 2, 4`; tie-breakers: total desc -> Azerbaijani alphabet key -> employee ID. Exported names always use roster spelling.
 - **Untrusted `.xlsx` Parsing:** `.xlsx` only (reject `.xlsm`, `.xls`, `.csv`, password-protected, corrupt, zip-bombs). Copy-first to private temp + SHA-256. Parse cached values only inside an isolate with a timeout.

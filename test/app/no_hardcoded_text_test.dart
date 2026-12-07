@@ -51,10 +51,10 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('widgets in lib/app and lib/features take no string literals as '
-      'user-facing text', () {
+  test('widgets in lib/app, lib/features, lib/widgets and lib/theme take '
+      'no string literals as user-facing text', () {
     final offenders = <String>[];
-    for (final dir in ['lib/app', 'lib/features']) {
+    for (final dir in ['lib/app', 'lib/features', 'lib/widgets', 'lib/theme']) {
       for (final file in _dartFiles(dir)) {
         final lines = file.readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
@@ -62,6 +62,24 @@ void main() {
             offenders.add('${file.path}:${i + 1}');
           }
         }
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('colours, font sizes and font weights other than normal and bold '
+      'live only in lib/theme (DESIGN.md rule 7)', () {
+    final literal = RegExp(
+      r'\bColor\(|\bColors\.(?!transparent\b)|Color\.from|fontSize\s*:\s*\d|'
+      r'FontWeight\.w[1-9]00',
+    );
+    final offenders = <String>[];
+    for (final file in _dartFiles('lib')) {
+      final rel = p.posix.joinAll(p.split(p.relative(file.path)));
+      if (rel.startsWith('lib/theme/') || rel.endsWith('.g.dart')) continue;
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (literal.hasMatch(_code(lines[i]))) offenders.add('$rel:${i + 1}');
       }
     }
     expect(offenders, isEmpty);

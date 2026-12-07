@@ -1,20 +1,63 @@
 {
   "@@locale": "az",
-  "appTitle": "FinSoft Rating",
+  "appTitle": "FinSoft Reytinq",
   "@appTitle": {
-    "description": "Product name (D-007); window and task bar title."
+    "description": "Product name (DESIGN.md Step 1); window and task bar title."
   },
-  "navRating": "Reytinq",
-  "navEmployees": "Əməkdaşlar",
+  "navRating": "Bugün",
+  "navEmployees": "İşçilər",
   "navHistory": "Tarixçə",
-  "settingsTitle": "Ayarlar",
-  "@settingsTitle": {
-    "description": "Gear button tooltip and settings dialog title."
+  "shellLogo": "LOGO",
+  "@shellLogo": {
+    "description": "Placeholder text in the sidebar logo circle (DESIGN.md Step 6)."
   },
-  "settingsPlaceholder": "Ayarlar bölməsi hazırlanır. Burada ixrac qovluğu, ehtiyat nüsxələr və fayl profili ayarları olacaq.",
-  "ratingPageTitle": "Günlük reytinq",
-  "ratingPagePlaceholder": "Burada FinSoft satış faylını əlavə edəcək, yoxlamalara baxacaq və reytinqi ixrac edəcəksiniz.",
-  "employeesPageTitle": "Əməkdaşlar",
+  "shellUserName": "İstifadəçi adı",
+  "shellUserRole": "Satış şöbəsinin rəisi",
+  "shellWorkDay": "İş günü: {date}",
+  "@shellWorkDay": {
+    "description": "Today as DD-MM-YYYY.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shellGroup": "Gündəlik reytinq",
+  "shellExit": "Çıxış",
+  "shellExitLocked": "Çıxış bu mərhələdə bağlıdır",
+  "headerTitle": "Gündəlik reytinq · {page}",
+  "@headerTitle": {
+    "description": "Header bar title; page is a navigation label.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "stepFile": "Fayl",
+  "stepCheck": "Yoxlama",
+  "stepResult": "Nəticə",
+  "stepChip": "{number}. {label}",
+  "@stepChip": {
+    "description": "Step chip text, for example \"1. Fayl\".",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "gridCreateFilter": "Filtr yaradın",
+  "gridTotalItems": "Ümumi elementlər: {count}",
+  "@gridTotalItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "employeesCount": "{count, plural, =0{Siyahıda hələ əməkdaş yoxdur.} other{Siyahıda {count} əməkdaş var.}}",
   "@employeesCount": {
     "placeholders": {
@@ -24,7 +67,6 @@
     }
   },
   "employeesLoading": "Əməkdaş siyahısı yüklənir…",
-  "historyPageTitle": "Tarixçə",
   "historyPagePlaceholder": "Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.",
   "actionClose": "Bağla",
   "actionCancel": "Ləğv et",

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rating_core/rating_core.dart';
 
 import '../../../app/failure_l10n.dart';
-import '../../../app/theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../application/ports/parser_profile.dart';
 import '../../../l10n/app_localizations.dart';
 import '../rating_controller.dart';
