@@ -46,10 +46,6 @@ void main() {
       activeEmp('e2', 'İlkin Babayev', externalId: 'EXT-002'),
       inactiveEmp('e3', 'Nigar Həsənova', externalId: 'EXT-003'),
     ],
-    aliases: <EmployeeAlias>[
-      EmployeeAlias(id: 'a1', employeeId: 'e1', aliasName: 'Elvin Memmedov'),
-      EmployeeAlias(id: 'a2', employeeId: 'e3', aliasName: 'Nigar H.'),
-    ],
   );
 
   group('ApprovedSale & ValidatedDay', () {
@@ -166,7 +162,7 @@ void main() {
           ),
           dataRow(
             rowIndex: 4,
-            employeeName: 'Elvin Memmedov',
+            employeeName: 'ELVIN MƏMMƏDOV',
             saleId: 'S-101',
             amount: Money.fromMinorUnits(3000),
           ),
@@ -538,17 +534,13 @@ void main() {
       },
     );
 
-    test('detects roster duplicate active nameKey and ambiguous alias', () {
+    test('detects every roster duplicate active nameKey', () {
       final badRoster = RosterSnapshot(
         employees: <Employee>[
           activeEmp('e1', 'Aysel Quliyeva'),
           activeEmp('e2', 'AYSEL QULİYEVA'),
-          activeEmp('e3', 'Rəşad Əliyev'),
-          activeEmp('e4', 'Kamran Vəliyev'),
-        ],
-        aliases: <EmployeeAlias>[
-          EmployeeAlias(id: 'a1', employeeId: 'e3', aliasName: 'Rəşad'),
-          EmployeeAlias(id: 'a2', employeeId: 'e4', aliasName: 'Rəşad'),
+          activeEmp('e3', 'Rəşad'),
+          activeEmp('e4', 'rəşad'),
         ],
       );
 
@@ -569,56 +561,47 @@ void main() {
       );
     });
 
-    test(
-      'detects row-level ambiguity for externalId, active alias collision, and inactive collision',
-      () {
-        final roster = RosterSnapshot(
-          employees: <Employee>[
-            activeEmp('e1', 'Elvin Məmmədov', externalId: 'DUP-EXT'),
-            activeEmp('e2', 'Kamran Vəliyev', externalId: 'DUP-EXT'),
-            activeEmp('e3', 'Nigar Həsənova'),
-            activeEmp('e4', 'Leyla Abbasova'),
-            inactiveEmp('e5', 'Fərid Əliyev'),
-            inactiveEmp('e6', 'FƏRİD ƏLİYEV'),
-          ],
-          aliases: <EmployeeAlias>[
-            EmployeeAlias(
-              id: 'a1',
-              employeeId: 'e4',
-              aliasName: 'Nigar Həsənova',
-            ),
-          ],
-        );
+    test('detects row-level ambiguity for externalId, active name collision, '
+        'and inactive collision', () {
+      final roster = RosterSnapshot(
+        employees: <Employee>[
+          activeEmp('e1', 'Elvin Məmmədov', externalId: 'DUP-EXT'),
+          activeEmp('e2', 'Kamran Vəliyev', externalId: 'DUP-EXT'),
+          activeEmp('e3', 'Nigar Həsənova'),
+          activeEmp('e4', 'NIGAR HƏSƏNOVA'),
+          inactiveEmp('e5', 'Fərid Əliyev'),
+          inactiveEmp('e6', 'FƏRİD ƏLİYEV'),
+        ],
+      );
 
-        final input = DayInput(
-          rows: <RawSaleRow>[
-            dataRow(
-              rowIndex: 2,
-              employeeExternalId: 'DUP-EXT',
-              employeeName: 'X',
-            ),
-            dataRow(rowIndex: 3, employeeName: 'Nigar Həsənova'),
-            dataRow(rowIndex: 4, employeeName: 'Fərid Əliyev'),
-          ],
-        );
+      final input = DayInput(
+        rows: <RawSaleRow>[
+          dataRow(
+            rowIndex: 2,
+            employeeExternalId: 'DUP-EXT',
+            employeeName: 'X',
+          ),
+          dataRow(rowIndex: 3, employeeName: 'Nigar Həsənova'),
+          dataRow(rowIndex: 4, employeeName: 'Fərid Əliyev'),
+        ],
+      );
 
-        final result = validateDay(input, roster, RatingSettings());
+      final result = validateDay(input, roster, RatingSettings());
 
-        expect(result.rowAccounting.isBalanced, isTrue);
-        expect(result.rowAccounting.rejectedCount, 3);
-        // S14A F4: e3's name colliding with e4's alias is now also detected
-        // at roster level.
-        expect(result.issues.map((i) => i.id), <String>[
-          'ambiguousEmployeeMatch:roster:nigar həsənova',
-          'ambiguousEmployeeMatch:row:2',
-          'ambiguousEmployeeMatch:row:3',
-          'ambiguousEmployeeMatch:row:4',
-        ]);
-      },
-    );
+      expect(result.rowAccounting.isBalanced, isTrue);
+      expect(result.rowAccounting.rejectedCount, 3);
+      // S14A F4: e3 and e4 share a name key, so it is detected at roster
+      // level too.
+      expect(result.issues.map((i) => i.id), <String>[
+        'ambiguousEmployeeMatch:roster:nigar həsənova',
+        'ambiguousEmployeeMatch:row:2',
+        'ambiguousEmployeeMatch:row:3',
+        'ambiguousEmployeeMatch:row:4',
+      ]);
+    });
 
     test(
-      'unresolvedEmployee supports mappedEmployeeId only when confirmed and valid',
+      'unresolvedEmployee ignores any mapping: an unmatched name stays blocking (A-018)',
       () {
         final input = DayInput(
           rows: <RawSaleRow>[
@@ -666,93 +649,91 @@ void main() {
         );
 
         expect(result.rowAccounting.isBalanced, isTrue);
-        expect(result.rowAccounting.approvedCount, 1);
-        expect(result.rowAccounting.rejectedCount, 2);
-        expect(result.approvedSales.single.employeeId, 'e1');
-        // S14A F3 (D-021): the valid mapping on row 2 stays as a resolved
-        // trace issue; rows 3 and 4 stay unresolved.
+        expect(result.rowAccounting.approvedCount, 0);
+        expect(result.rowAccounting.rejectedCount, 3);
+        expect(result.approvedSales, isEmpty);
+        // A-018: no aliases and no manual mapping; even a confirmed,
+        // reasoned mapping to a real employee leaves the row unresolved.
         expect(result.issues.map((i) => i.id), <String>[
           'unresolvedEmployee:row:2',
           'unresolvedEmployee:row:3',
           'unresolvedEmployee:row:4',
         ]);
         expect(result.issues.map((i) => i.isResolved), <bool>[
-          true,
+          false,
           false,
           false,
         ]);
       },
     );
 
-    test(
-      'inactive employee via externalId, nameKey, and alias emits inactiveEmployeeWithSales',
-      () {
-        final input = DayInput(
-          rows: <RawSaleRow>[
-            dataRow(
-              rowIndex: 2,
-              employeeExternalId: 'EXT-003',
-              amount: Money.fromMinorUnits(1000),
-            ),
-            dataRow(
-              rowIndex: 3,
-              employeeName: 'Nigar Həsənova',
-              amount: Money.fromMinorUnits(2000),
-            ),
-            dataRow(
-              rowIndex: 4,
-              employeeName: 'Nigar H.',
-              amount: Money.fromMinorUnits(3000),
-            ),
-          ],
-        );
-
-        final result = validateDay(
-          input,
-          sampleRoster(),
-          RatingSettings(
-            resolutions: <String, IssueResolution>{
-              'inactiveEmployeeWithSales:row:2': IssueResolution(
-                issueId: 'inactiveEmployeeWithSales:row:2',
-                confirmed: true,
-                reason: 'Arxiv əməkdaşı təsdiqləndi',
-              ),
-              'inactiveEmployeeWithSales:row:4': IssueResolution(
-                issueId: 'inactiveEmployeeWithSales:row:4',
-                confirmed: true,
-                excludeRow: true,
-                reason: 'Passiv əməkdaş sətri istisna edildi',
-              ),
-            },
+    test('inactive employee via externalId and nameKey (two spellings) emits '
+        'inactiveEmployeeWithSales', () {
+      final input = DayInput(
+        rows: <RawSaleRow>[
+          dataRow(
+            rowIndex: 2,
+            employeeExternalId: 'EXT-003',
+            amount: Money.fromMinorUnits(1000),
           ),
-        );
-
-        expect(result.rowAccounting.isBalanced, isTrue);
-        expect(result.rowAccounting.approvedCount, 2);
-        expect(result.rowAccounting.userExcludedCount, 1);
-        expect(result.userExcludedAmount, Money.fromMinorUnits(3000));
-        expect(result.hasUnconfirmedIssues, isTrue);
-
-        final row2Issue = result.issues.firstWhere(
-          (i) => i.id == 'inactiveEmployeeWithSales:row:2',
-        );
-        final row3Issue = result.issues.firstWhere(
-          (i) => i.id == 'inactiveEmployeeWithSales:row:3',
-        );
-        final row4Issue = result.issues.firstWhere(
-          (i) => i.id == 'inactiveEmployeeWithSales:row:4',
-        );
-        expect(row2Issue.isResolved, isTrue);
-        expect(row3Issue.isResolved, isFalse);
-        expect(row4Issue.isResolved, isTrue);
-        expect(
-          result.issues.any(
-            (i) => i.id == 'userExcludedRow:row:4' && i.isResolved,
+          dataRow(
+            rowIndex: 3,
+            employeeName: 'Nigar Həsənova',
+            amount: Money.fromMinorUnits(2000),
           ),
-          isTrue,
-        );
-      },
-    );
+          dataRow(
+            rowIndex: 4,
+            employeeName: 'NIGAR HƏSƏNOVA',
+            amount: Money.fromMinorUnits(3000),
+          ),
+        ],
+      );
+
+      final result = validateDay(
+        input,
+        sampleRoster(),
+        RatingSettings(
+          resolutions: <String, IssueResolution>{
+            'inactiveEmployeeWithSales:row:2': IssueResolution(
+              issueId: 'inactiveEmployeeWithSales:row:2',
+              confirmed: true,
+              reason: 'Arxiv əməkdaşı təsdiqləndi',
+            ),
+            'inactiveEmployeeWithSales:row:4': IssueResolution(
+              issueId: 'inactiveEmployeeWithSales:row:4',
+              confirmed: true,
+              excludeRow: true,
+              reason: 'Passiv əməkdaş sətri istisna edildi',
+            ),
+          },
+        ),
+      );
+
+      expect(result.rowAccounting.isBalanced, isTrue);
+      expect(result.rowAccounting.approvedCount, 2);
+      expect(result.rowAccounting.userExcludedCount, 1);
+      expect(result.userExcludedAmount, Money.fromMinorUnits(3000));
+      expect(result.hasUnconfirmedIssues, isTrue);
+
+      final row2Issue = result.issues.firstWhere(
+        (i) => i.id == 'inactiveEmployeeWithSales:row:2',
+      );
+      final row3Issue = result.issues.firstWhere(
+        (i) => i.id == 'inactiveEmployeeWithSales:row:3',
+      );
+      final row4Issue = result.issues.firstWhere(
+        (i) => i.id == 'inactiveEmployeeWithSales:row:4',
+      );
+      expect(row2Issue.isResolved, isTrue);
+      expect(row3Issue.isResolved, isFalse);
+      expect(row4Issue.isResolved, isTrue);
+      expect(
+        result.issues.any(
+          (i) => i.id == 'userExcludedRow:row:4' && i.isResolved,
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('Amount flags & duplicate rules', () {

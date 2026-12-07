@@ -159,12 +159,8 @@ class AppLocalizationsAz extends AppLocalizations {
       'Bu adda aktiv əməkdaş artıq var.';
 
   @override
-  String get failureRosterDuplicateAlias =>
-      'Bu alternativ ad artıq istifadə olunur.';
-
-  @override
-  String get failureRosterNameCollidesWithAlias =>
-      'Bu ad başqa əməkdaşın alternativ adı ilə üst-üstə düşür.';
+  String get failureRosterInvalidNameFormat =>
+      'Ad düzgün yazılmayıb. Ad yalnız ingilis əlifbası ilə, kiçik hərflə yazılır: ad. soyad (məsələn: orkhan. hasanov).';
 
   @override
   String get failureRosterDuplicateExternalId =>
@@ -172,9 +168,6 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get failureRosterEmployeeNotFound => 'Əməkdaş tapılmadı.';
-
-  @override
-  String get failureRosterAliasNotFound => 'Alternativ ad tapılmadı.';
 
   @override
   String get failureRunNotFound => 'Hesablama tapılmadı.';

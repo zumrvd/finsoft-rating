@@ -241,54 +241,47 @@ void main() {
       },
     );
 
-    test(
-      'produces exact blueprint ranking and reconciliation when "Aysel M." is resolved via EmployeeAlias',
-      () {
-        final roster = buildMockBlueprintRoster(
-          aliases: <EmployeeAlias>[
-            EmployeeAlias(
-              id: 'alias-aysel-m',
-              employeeId: mockAyselEmployeeId,
-              aliasName: mockAyselShortName,
-            ),
-          ],
-        );
+    test('produces exact blueprint ranking and reconciliation when row 8 uses '
+        'the exact roster spelling "Aysel Məmmədova" (A-018)', () {
+      final result = buildRanking(
+        buildMockBlueprintDay(
+          selectedDate: mockBlueprintRunDate,
+          row8Name: mockAyselCanonicalName,
+        ),
+        buildMockBlueprintRoster(),
+        RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
+      );
 
-        final result = buildRanking(
-          buildMockBlueprintDay(selectedDate: mockBlueprintRunDate),
-          roster,
-          RatingSettings(excludedStatuses: mockBlueprintExcludedStatuses),
-        );
+      expectBlueprintResolvedOutcome(result);
+    });
 
-        expectBlueprintResolvedOutcome(result);
-      },
-    );
+    test('A-018: a confirmed mapping cannot resolve "Aysel M."; the run stays '
+        'blocked', () {
+      final settings = RatingSettings(
+        excludedStatuses: mockBlueprintExcludedStatuses,
+        resolutions: <String, IssueResolution>{
+          mockAyselUnresolvedIssueId: IssueResolution(
+            issueId: mockAyselUnresolvedIssueId,
+            confirmed: true,
+            reason: 'Matched short name to Aysel Məmmədova',
+            mappedEmployeeId: mockAyselEmployeeId,
+          ),
+        },
+      );
 
-    test(
-      'produces exact blueprint ranking and reconciliation when "Aysel M." is resolved via IssueResolution.mappedEmployeeId',
-      () {
-        final settings = RatingSettings(
-          excludedStatuses: mockBlueprintExcludedStatuses,
-          resolutions: <String, IssueResolution>{
-            mockAyselUnresolvedIssueId: IssueResolution(
-              issueId: mockAyselUnresolvedIssueId,
-              confirmed: true,
-              reason: 'Matched short name to Aysel Məmmədova',
-              mappedEmployeeId: mockAyselEmployeeId,
-              saveAlias: true,
-            ),
-          },
-        );
+      final result = buildRanking(
+        buildMockBlueprintDay(selectedDate: mockBlueprintRunDate),
+        buildMockBlueprintRoster(),
+        settings,
+      );
 
-        final result = buildRanking(
-          buildMockBlueprintDay(selectedDate: mockBlueprintRunDate),
-          buildMockBlueprintRoster(),
-          settings,
-        );
-
-        expectBlueprintResolvedOutcome(result);
-      },
-    );
+      expect(result.canExport, isFalse);
+      final issue = result.issues.singleWhere(
+        (i) => i.id == mockAyselUnresolvedIssueId,
+      );
+      expect(issue.severity, IssueSeverity.blocking);
+      expect(issue.isResolved, isFalse);
+    });
 
     test(
       'balances reconciliation and excludes 300.00 when row 8 ("Aysel M.") is excluded by user',
@@ -346,19 +339,12 @@ void main() {
     test(
       'passes when a total row matches 8870.50 and blocks with totalRowMismatch when changed to 8870.51',
       () {
-        final roster = buildMockBlueprintRoster(
-          aliases: <EmployeeAlias>[
-            EmployeeAlias(
-              id: 'alias-aysel-m',
-              employeeId: mockAyselEmployeeId,
-              aliasName: mockAyselShortName,
-            ),
-          ],
-        );
+        final roster = buildMockBlueprintRoster();
 
         final matchingResult = buildRanking(
           buildMockBlueprintDay(
             selectedDate: mockBlueprintRunDate,
+            row8Name: mockAyselCanonicalName,
             extraRows: <RawSaleRow>[buildMockBlueprintTotalRow('8870.50')],
           ),
           roster,
@@ -379,6 +365,7 @@ void main() {
         final mismatchResult = buildRanking(
           buildMockBlueprintDay(
             selectedDate: mockBlueprintRunDate,
+            row8Name: mockAyselCanonicalName,
             extraRows: <RawSaleRow>[buildMockBlueprintTotalRow('8870.51')],
           ),
           roster,

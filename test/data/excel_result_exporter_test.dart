@@ -53,22 +53,24 @@ Directory _tempDir() {
 }
 
 const List<(String, String)> _roster = [
-  ('emp-01', 'Nigar Əliyeva'),
-  ('emp-02', 'Elçin Hüseynov'),
-  ('emp-03', 'Günel Qasımova'),
-  ('emp-04', 'İlkin Rzayev'),
-  ('emp-05', 'Aysel Məmmədova'),
-  ('emp-06', 'Tural Quliyev'),
-  ('emp-07', 'Çinarə Babayeva'),
-  ('emp-08', 'Ramin Əhmədov'),
-  ('emp-09', 'Şəfa Nəbiyeva'),
-  ('emp-10', 'Ülvi Cəfərov'),
-  ('emp-11', 'Leyla Isgəndərova'),
-  ('emp-12', 'Orxan Həsənli'),
+  ('emp-01', 'nigar. aliyeva'),
+  ('emp-02', 'elchin. huseynov'),
+  ('emp-03', 'gunel. gasimova'),
+  ('emp-04', 'ilkin. rzayev'),
+  ('emp-05', 'aysel. mammadova'),
+  ('emp-06', 'tural. guliyev'),
+  ('emp-07', 'chinare. babayeva'),
+  ('emp-08', 'ramin. ahmadov'),
+  ('emp-09', 'shafa. nabiyeva'),
+  ('emp-10', 'ulvi. jafarov'),
+  ('emp-11', 'leyla. isgenderova'),
+  ('emp-12', 'orkhan. hasanov'),
 ];
 
 /// The blueprint mock ranking, read from the S17 fixture by the S19 reader.
-Future<RankingResult> _blueprintRanking({bool alias = true}) async {
+/// With [fullRoster] false, `aysel. mammadova` is left out of the roster, so
+/// row 8 stays unresolved and the ranking cannot be exported.
+Future<RankingResult> _blueprintRanking({bool fullRoster = true}) async {
   final temp = _tempDir();
   final profile = ParserProfile.defaultMockProfile();
   final read = await ExcelSalesSource(LocalFileStore(_FixedClock())).readDay(
@@ -86,11 +88,8 @@ Future<RankingResult> _blueprintRanking({bool alias = true}) async {
     RosterSnapshot(
       employees: [
         for (final (id, name) in _roster)
-          Employee(id: id, fullName: name, isActive: true),
-      ],
-      aliases: [
-        if (alias)
-          EmployeeAlias(id: 'a1', employeeId: 'emp-05', aliasName: 'Aysel M.'),
+          if (fullRoster || id != 'emp-05')
+            Employee(id: id, fullName: name, isActive: true),
       ],
     ),
     RatingSettings(
@@ -121,7 +120,7 @@ RankingResult _injectionRanking() {
   ];
   final ranking = buildRanking(
     DayInput(selectedDate: _runDate, rows: rows),
-    RosterSnapshot(employees: employees, aliases: const []),
+    RosterSnapshot(employees: employees),
     RatingSettings(),
   );
   expect(ranking.canExport, isTrue);
@@ -240,7 +239,7 @@ void main() {
       );
       expect(
         [for (var c = 1; c <= 4; c++) text(3, c)],
-        ['1', 'Nigar Əliyeva', '2', '3420.50'],
+        ['1', 'nigar. aliyeva', '2', '3420.50'],
       );
       expect(text(4, 1), '2');
       expect(text(5, 1), '2');
@@ -460,7 +459,7 @@ void main() {
     });
 
     test('a ranking that cannot be exported writes nothing', () async {
-      final ranking = await _blueprintRanking(alias: false);
+      final ranking = await _blueprintRanking(fullRoster: false);
       expect(ranking.canExport, isFalse);
       final out = _tempDir();
       final error = _err(

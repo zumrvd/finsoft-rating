@@ -32,28 +32,24 @@ String _fixture(String name) => p.join('test', 'fixtures', name);
 final LocalDate _runDate = LocalDate(2026, 12, 2);
 
 const List<(String, String)> _roster = [
-  ('emp-01', 'Nigar Əliyeva'),
-  ('emp-02', 'Elçin Hüseynov'),
-  ('emp-03', 'Günel Qasımova'),
-  ('emp-04', 'İlkin Rzayev'),
-  ('emp-05', 'Aysel Məmmədova'),
-  ('emp-06', 'Tural Quliyev'),
-  ('emp-07', 'Çinarə Babayeva'),
-  ('emp-08', 'Ramin Əhmədov'),
-  ('emp-09', 'Şəfa Nəbiyeva'),
-  ('emp-10', 'Ülvi Cəfərov'),
-  ('emp-11', 'Leyla Isgəndərova'),
-  ('emp-12', 'Orxan Həsənli'),
+  ('emp-01', 'nigar. aliyeva'),
+  ('emp-02', 'elchin. huseynov'),
+  ('emp-03', 'gunel. gasimova'),
+  ('emp-04', 'ilkin. rzayev'),
+  ('emp-05', 'aysel. mammadova'),
+  ('emp-06', 'tural. guliyev'),
+  ('emp-07', 'chinare. babayeva'),
+  ('emp-08', 'ramin. ahmadov'),
+  ('emp-09', 'shafa. nabiyeva'),
+  ('emp-10', 'ulvi. jafarov'),
+  ('emp-11', 'leyla. isgenderova'),
+  ('emp-12', 'orkhan. hasanov'),
 ];
 
-RosterSnapshot _mockRoster({bool ayselAlias = false}) => RosterSnapshot(
+RosterSnapshot _mockRoster() => RosterSnapshot(
   employees: [
     for (final (id, name) in _roster)
       Employee(id: id, fullName: name, isActive: true),
-  ],
-  aliases: [
-    if (ayselAlias)
-      EmployeeAlias(id: 'al-1', employeeId: 'emp-05', aliasName: 'Aysel M.'),
   ],
 );
 
@@ -162,7 +158,7 @@ void main() {
         expect(_row(day, 2).amount, Money.fromMinorUnits(152050));
         expect(_row(day, 2).date, _runDate);
         expect(_row(day, 2).status, 'Approved');
-        expect(_row(day, 6).employeeName, 'GÜNEL QASIMOVA');
+        expect(_row(day, 6).employeeName, 'gunel. gasimova');
         expect(_row(day, 10).date, LocalDate(2026, 12, 1));
         final flags = day.structuralFlags;
         expect(flags.hiddenSheets, isEmpty);
@@ -173,11 +169,7 @@ void main() {
         expect(flags.missingStatusColumn, isFalse);
 
         final profile = ParserProfile.defaultMockProfile();
-        final result = buildRanking(
-          day,
-          _mockRoster(ayselAlias: true),
-          _settings(profile),
-        );
+        final result = buildRanking(day, _mockRoster(), _settings(profile));
         expect(result.canExport, isTrue);
         expect(result.reconciliation!.allPassed, isTrue);
         final rows = result.reconciliation!.rowAccounting;
@@ -272,7 +264,7 @@ void main() {
         expect(flags.mergedCellsInData, isTrue);
         expect(flags.missingStatusColumn, isFalse);
         // The hidden row is still read: hiding never drops data silently.
-        expect(_row(day, 5).employeeName, 'İlkin Rzayev');
+        expect(_row(day, 5).employeeName, 'ilkin. rzayev');
         expect(_row(day, 8).employeeName, isNull);
       },
     );
@@ -463,7 +455,7 @@ void main() {
         ),
       ).day;
       expect(day.rows.map((r) => r.employeeName), [
-        'Nigar Əliyeva',
+        'nigar. aliyeva',
         "=CMD|' /C calc'!A0",
         '+1+1',
         '-2+3',
@@ -524,7 +516,7 @@ void main() {
         await _read(path, temp, profile: _profileWith(sheetName: 'Arxiv')),
       );
       expect(archive.sheetName, 'Arxiv');
-      expect(archive.day.rows.single.employeeName, 'Ramin Əhmədov');
+      expect(archive.day.rows.single.employeeName, 'ramin. ahmadov');
       expect(archive.day.structuralFlags.hiddenSheets, ['Arxiv', 'Sistem']);
       expect(archive.day.rows.single.location.sheet, 'Arxiv');
 
@@ -669,12 +661,12 @@ void main() {
           // Row 3: formula with cached string and number values.
           '<x:row r="3"><x:c r="A3" t="str"><x:f>TEXT(1,"x")</x:f>'
           '<x:v>2026-12-02</x:v></x:c>'
-          '<x:c r="B3" t="inlineStr"><x:is><x:t>Nigar Əliyeva</x:t></x:is></x:c>'
+          '<x:c r="B3" t="inlineStr"><x:is><x:t>nigar. aliyeva</x:t></x:is></x:c>'
           '<x:c r="C3" t="inlineStr"><x:is><x:t>Approved</x:t></x:is></x:c>'
           '<x:c r="D3"><x:f>1+1</x:f><x:v>2</x:v></x:c></x:row>'
           // Row 4: error cell in the amount column.
           '<x:row r="4"><x:c r="A4" t="inlineStr"><x:is><x:t>2026-12-02</x:t></x:is></x:c>'
-          '<x:c r="B4" t="inlineStr"><x:is><x:t>Nigar Əliyeva</x:t></x:is></x:c>'
+          '<x:c r="B4" t="inlineStr"><x:is><x:t>nigar. aliyeva</x:t></x:is></x:c>'
           '<x:c r="C4" t="inlineStr"><x:is><x:t>Approved</x:t></x:is></x:c>'
           '<x:c r="D4" t="e"><x:v>#N/A</x:v></x:c></x:row>'
           // Row 5: shared formula without a cached value in the name column.
@@ -684,7 +676,7 @@ void main() {
           '<x:c r="D5"><x:v>7</x:v></x:c></x:row>'
           // Row 6: boolean in the date column.
           '<x:row r="6"><x:c r="A6" t="b"><x:v>1</x:v></x:c>'
-          '<x:c r="B6" t="inlineStr"><x:is><x:t>Nigar Əliyeva</x:t></x:is></x:c>'
+          '<x:c r="B6" t="inlineStr"><x:is><x:t>nigar. aliyeva</x:t></x:is></x:c>'
           '<x:c r="C6" t="inlineStr"><x:is><x:t>Approved</x:t></x:is></x:c>'
           '<x:c r="D6"><x:v>1</x:v></x:c></x:row>'
           // Row 7: a "Cəmi:" label in column A marks a total row.
@@ -727,7 +719,7 @@ void main() {
         final temp = _tempDir();
         final data = worksheet(
           '<sheetData>${header()}'
-          '${dataRow(2, '2026-12-02', 'Nigar Əliyeva', 'Approved', '5')}'
+          '${dataRow(2, '2026-12-02', 'nigar. aliyeva', 'Approved', '5')}'
           '</sheetData>',
         );
         final reading = _ok(
@@ -756,7 +748,7 @@ void main() {
       final temp = _tempDir();
       final xml = worksheet(
         '<sheetData>${header()}<row r="2">${nc('A2', '44896')}'
-        '${inl('B2', 'Nigar Əliyeva')}${inl('C2', 'Approved')}'
+        '${inl('B2', 'nigar. aliyeva')}${inl('C2', 'Approved')}'
         '${nc('D2', '5')}</row></sheetData>',
       );
       final day = _ok(
@@ -774,7 +766,7 @@ void main() {
         '<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/>'
         '<sheetData><row r="1">${inl('A1', 'Hesabat')}</row>'
         '${header(row: 2).replaceFirst('<row r="2">', '<row r="2" hidden="0">')}'
-        '${dataRow(3, '2026-12-02', 'Nigar Əliyeva', 'Approved', '5')}'
+        '${dataRow(3, '2026-12-02', 'nigar. aliyeva', 'Approved', '5')}'
         '</sheetData><mergeCells count="1"><mergeCell ref="A1:D1"/></mergeCells>',
       );
       final day = _ok(

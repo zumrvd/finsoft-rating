@@ -353,7 +353,7 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
     settings_raw = dataset["settings"]
     day_raw = dataset["dayInput"]
 
-    # Normalize roster employees and aliases identically to domain constructors.
+    # Normalize roster employees identically to the domain constructors.
     employees: list[dict[str, Any]] = []
     employees_by_id: dict[str, dict[str, Any]] = {}
     employees_by_external_id: dict[str, list[dict[str, Any]]] = {}
@@ -389,25 +389,12 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
         else:
             inactive_by_name_key.setdefault(key, {})[emp_id] = emp
 
-    # S14A F4: a key is ambiguous when it can reach more than one distinct
-    # employee (active direct names plus alias targets) or when two active
-    # employees share it. This covers a name key colliding with another
-    # employee's alias key and an alias key shared by two employees.
+    # A-018: there are no aliases, so a key is ambiguous only when two active
+    # employees share it.
     reachable_by_key: dict[str, set[str]] = {}
     for emp in employees:
         if emp["isActive"]:
             reachable_by_key.setdefault(emp["nameKey"], set()).add(emp["id"])
-    for alias_raw in roster_raw.get("aliases", []):
-        alias_name = normalize_display_name(str(alias_raw["aliasName"]))
-        target_id = str(alias_raw["employeeId"])
-        key = build_name_key(alias_name)
-        reachable_by_key.setdefault(key, set()).add(target_id)
-        target = employees_by_id.get(target_id)
-        if target is not None:
-            if target["isActive"]:
-                active_by_name_key.setdefault(key, {})[target_id] = target
-            else:
-                inactive_by_name_key.setdefault(key, {})[target_id] = target
 
     for key in sorted(reachable_by_key):
         if len(reachable_by_key[key]) > 1 or active_direct_name_count.get(key, 0) > 1:
@@ -791,24 +778,12 @@ def evaluate_dataset(dataset: dict[str, Any]) -> dict[str, Any]:
                 user_excluded_count += 1
                 user_excluded_amount += amount_minor
                 continue
-            mapped = _valid_mapping_target(res, employees_by_id)
-            if mapped is not None:
-                resolved = mapped
-                # S14A F3: a valid mapping stays visible as a resolved issue.
-                issues.append(
-                    {
-                        "id": unresolved_issue_id,
-                        "code": "unresolvedEmployee",
-                        "severity": "needsConfirmation",
-                        "isResolved": True,
-                    }
-                )
-            if resolved is None:
-                rejected_count += 1
-                issues.append(
-                    _issue("unresolvedEmployee", "blocking", unresolved_issue_id)
-                )
-                continue
+            # A-018: no aliases and no manual mapping of an unmatched name.
+            rejected_count += 1
+            issues.append(
+                _issue("unresolvedEmployee", "blocking", unresolved_issue_id)
+            )
+            continue
 
         excluded_by_confirmation_flag = False
         if not resolved["isActive"]:

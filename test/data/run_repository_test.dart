@@ -25,8 +25,8 @@ final class _FakeClock implements Clock {
 }
 
 // All names, hashes and amounts below are mock data.
-const _nameA = 'Test İşçi Bir';
-const _nameB = 'Test İşçi İki';
+const _nameA = 'test. bir';
+const _nameB = 'test. iki';
 const _totalA = 777123; // 7 771,23
 const _totalB = 345601; // 3 456,01
 final _sourceHash = 'a' * 64;

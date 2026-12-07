@@ -71,82 +71,13 @@ final class Employee {
       'isActive: $isActive)';
 }
 
-/// Confirmed alternate spelling mapped to an [Employee].
-final class EmployeeAlias {
-  /// Creates a validated [EmployeeAlias].
-  ///
-  /// [id] and [employeeId] must not be empty or whitespace-only. [aliasName]
-  /// is normalized via [normalizeDisplayName] and must be non-empty. Throws
-  /// [ArgumentError] otherwise.
-  EmployeeAlias({
-    required this.id,
-    required this.employeeId,
-    required String aliasName,
-  }) : aliasName = _validateAliasName(aliasName) {
-    if (id.trim().isEmpty) {
-      throw ArgumentError.value(id, 'id', 'Alias id must not be empty.');
-    }
-    if (employeeId.trim().isEmpty) {
-      throw ArgumentError.value(
-        employeeId,
-        'employeeId',
-        'Alias employeeId must not be empty.',
-      );
-    }
-  }
-
-  static String _validateAliasName(String raw) {
-    final normalized = normalizeDisplayName(raw);
-    if (normalized.isEmpty) {
-      throw ArgumentError.value(
-        raw,
-        'aliasName',
-        'Alias name must not be empty.',
-      );
-    }
-    return normalized;
-  }
-
-  /// Identifier of this alias entry.
-  final String id;
-
-  /// Identifier of the target [Employee].
-  final String employeeId;
-
-  /// Normalized alternate display spelling.
-  final String aliasName;
-
-  /// Deterministic matching key derived from [aliasName] via [buildNameKey].
-  String get aliasKey => buildNameKey(aliasName);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is EmployeeAlias &&
-          id == other.id &&
-          employeeId == other.employeeId &&
-          aliasName == other.aliasName);
-
-  @override
-  int get hashCode => Object.hash(id, employeeId, aliasName);
-
-  @override
-  String toString() =>
-      'EmployeeAlias(id: $id, employeeId: $employeeId, aliasName: $aliasName)';
-}
-
-/// Immutable point-in-time snapshot of roster [employees] and [aliases].
+/// Immutable point-in-time snapshot of roster [employees]. There are no
+/// aliases: input names must match roster spelling exactly (A-018).
 final class RosterSnapshot {
-  /// Creates an immutable [RosterSnapshot] wrapping [employees] and [aliases].
-  RosterSnapshot({
-    List<Employee> employees = const <Employee>[],
-    List<EmployeeAlias> aliases = const <EmployeeAlias>[],
-  }) : employees = List<Employee>.unmodifiable(employees),
-       aliases = List<EmployeeAlias>.unmodifiable(aliases);
+  /// Creates an immutable [RosterSnapshot] wrapping [employees].
+  RosterSnapshot({List<Employee> employees = const <Employee>[]})
+    : employees = List<Employee>.unmodifiable(employees);
 
   /// Unmodifiable list of roster employees.
   final List<Employee> employees;
-
-  /// Unmodifiable list of confirmed employee name aliases.
-  final List<EmployeeAlias> aliases;
 }

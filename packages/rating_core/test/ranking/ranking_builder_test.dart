@@ -96,16 +96,13 @@ void main() {
     );
 
     test(
-      'preserves canonical roster display spelling on case and alias matches',
+      'preserves canonical roster display spelling on case-only matches',
       () {
         final roster = RosterSnapshot(
           employees: <Employee>[
             activeEmp('e1', 'Günel Qasımova'),
             activeEmp('e2', 'Aysel Məmmədova'),
             activeEmp('e3', 'İlkin Rzayev'),
-          ],
-          aliases: <EmployeeAlias>[
-            EmployeeAlias(id: 'a1', employeeId: 'e2', aliasName: 'Aysel M.'),
           ],
         );
         final day = DayInput(
@@ -117,7 +114,7 @@ void main() {
             ),
             dataRow(
               rowIndex: 2,
-              employeeName: 'Aysel M.',
+              employeeName: 'aysel  MƏMMƏDOVA ',
               amount: Money.fromMinorUnits(30000),
             ),
             dataRow(

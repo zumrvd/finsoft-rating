@@ -75,15 +75,15 @@ void main() {
       final cells = _sheetCells(fileBytes('finsoft_mock_basic.xlsx'));
       const csv = [
         ['Date', 'Employee', 'Status', 'Amount'],
-        ['2026-12-02', 'Nigar Əliyeva', 'Approved', '1520.5'],
-        ['2026-12-02', 'Nigar Əliyeva', 'Approved', '1900'],
-        ['2026-12-02', 'Elçin Hüseynov', 'Approved', '1200'],
-        ['2026-12-02', 'Elçin Hüseynov', 'Approved', '900'],
-        ['2026-12-02', 'GÜNEL QASIMOVA', 'Approved', '2100'],
-        ['2026-12-02', 'İlkin Rzayev', 'Approved', '950'],
-        ['2026-12-02', 'Ramin Əhmədov', 'Cancelled', '400'],
-        ['2026-12-02', 'Aysel M.', 'Approved', '300'],
-        ['2026-12-01', 'Tural Quliyev', 'Approved', '500'],
+        ['2026-12-02', 'nigar. aliyeva', 'Approved', '1520.5'],
+        ['2026-12-02', 'nigar. aliyeva', 'Approved', '1900'],
+        ['2026-12-02', 'elchin. huseynov', 'Approved', '1200'],
+        ['2026-12-02', 'elchin. huseynov', 'Approved', '900'],
+        ['2026-12-02', 'gunel. gasimova', 'Approved', '2100'],
+        ['2026-12-02', 'ilkin. rzayev', 'Approved', '950'],
+        ['2026-12-02', 'ramin. ahmadov', 'Cancelled', '400'],
+        ['2026-12-02', 'aysel. mammadova', 'Approved', '300'],
+        ['2026-12-01', 'tural. guliyev', 'Approved', '500'],
       ];
       for (var r = 0; r < csv.length; r++) {
         for (var c = 0; c < 4; c++) {

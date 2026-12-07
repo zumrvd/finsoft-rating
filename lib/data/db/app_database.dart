@@ -17,7 +17,6 @@ part 'app_database.g.dart';
   tables: [
     AppMeta,
     Employees,
-    EmployeeAliases,
     ParserProfiles,
     Runs,
     RunRows,

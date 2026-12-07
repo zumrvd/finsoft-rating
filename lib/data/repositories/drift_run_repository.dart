@@ -512,7 +512,6 @@ final class DriftRunRepository implements RunRepository {
                 if (resolution != null)
                   'resolution': <String, Object?>{
                     'mappedEmployeeId': resolution.mappedEmployeeId,
-                    'saveAlias': resolution.saveAlias,
                     'excludeRow': resolution.excludeRow,
                   },
               }),

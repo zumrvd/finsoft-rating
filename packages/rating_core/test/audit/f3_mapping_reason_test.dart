@@ -1,8 +1,8 @@
 import 'package:rating_core/rating_core.dart';
 import 'package:test/test.dart';
 
-/// S14A F3: a manual employee mapping needs a non-empty reason and leaves an
-/// auditable, resolved trace in the result (D-021).
+/// S14A F3 (D-021) as changed by A-018: an unmatched name can never be
+/// mapped to an employee, with or without a reason.
 void main() {
   final runDate = LocalDate(2026, 12, 1);
   const issueId = 'unresolvedEmployee:row:3';
@@ -66,26 +66,21 @@ void main() {
     });
   }
 
-  test('a valid mapping stays in the result as a resolved, auditable issue', () {
+  test('A-018: even a reasoned mapping to a real employee is ignored; the '
+      'unmatched name stays blocking and nothing is ranked from it', () {
     final result = buildRanking(day, roster, mapping('Qısa ad yoxlanıldı'));
 
-    expect(result.canExport, isTrue);
-    final trace = result.issues.singleWhere((i) => i.id == issueId);
-    expect(trace.code, ValidationIssueCode.unresolvedEmployee);
-    expect(trace.isResolved, isTrue);
-    expect(trace.severity, isNot(IssueSeverity.blocking));
-    expect(trace.rowIndex, 3);
-    expect(trace.params['mappedEmployeeId'], 'e2');
-    expect(trace.params['resolution'], 'mapped');
-    // The reason itself stays with the caller's resolution, keyed by issue ID.
-    expect(
-      mapping('Qısa ad yoxlanıldı').resolutions[trace.id]!.reason,
-      'Qısa ad yoxlanıldı',
-    );
+    expect(result.canExport, isFalse);
+    final issue = result.issues.singleWhere((i) => i.id == issueId);
+    expect(issue.code, ValidationIssueCode.unresolvedEmployee);
+    expect(issue.isResolved, isFalse);
+    expect(issue.severity, IssueSeverity.blocking);
+    expect(issue.params.containsKey('mappedEmployeeId'), isFalse);
+    expect(result.rankedRows, isEmpty);
 
-    final aysel = result.rankedRows.singleWhere((r) => r.employeeId == 'e2');
-    expect(aysel.total, Money.fromMinorUnits(3000));
-    expect(result.reconciliation!.rowAccounting.approvedCount, 2);
+    final validated = validateDay(day, roster, mapping('Qısa ad yoxlanıldı'));
+    expect(validated.rowAccounting.approvedCount, 1);
+    expect(validated.rowAccounting.rejectedCount, 1);
   });
 
   test('a valid mapping to an unknown employee ID stays blocking', () {

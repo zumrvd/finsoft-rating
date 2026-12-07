@@ -33,11 +33,21 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
       _Book([
         _Sheet('Sheet1', [
           _header,
-          [_t('2026-12-02'), _t('Nigar Əliyeva'), _t('Approved'), _n('1520.5')],
-          [_t('2026-12-02'), _t('Elçin Hüseynov'), _t('Approved'), _n('1200')],
           [
             _t('2026-12-02'),
-            _t('Günel Qasımova'),
+            _t('nigar. aliyeva'),
+            _t('Approved'),
+            _n('1520.5'),
+          ],
+          [
+            _t('2026-12-02'),
+            _t('elchin. huseynov'),
+            _t('Approved'),
+            _n('1200'),
+          ],
+          [
+            _t('2026-12-02'),
+            _t('gunel. gasimova'),
             _t('Approved'),
             const _Formula('SUM(D2:D3)'),
           ],
@@ -57,9 +67,9 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
       _Book([
         _Sheet('Sheet1', [
           [_t('Date'), _t('Employee'), _t('Amount')],
-          [_t('2026-12-02'), _t('Nigar Əliyeva'), _n('1520.5')],
-          [_t('2026-12-02'), _t('Elçin Hüseynov'), _n('1200')],
-          [_t('2026-12-02'), _t('Aysel Məmmədova'), _n('300')],
+          [_t('2026-12-02'), _t('nigar. aliyeva'), _n('1520.5')],
+          [_t('2026-12-02'), _t('elchin. huseynov'), _n('1200')],
+          [_t('2026-12-02'), _t('aysel. mammadova'), _n('300')],
         ]),
       ]),
     ),
@@ -67,7 +77,7 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
       _Book([
         _Sheet('Sheet1', [
           _header,
-          [_t('2026-12-02'), _t('Nigar Əliyeva'), _t('Approved'), _n('100')],
+          [_t('2026-12-02'), _t('nigar. aliyeva'), _t('Approved'), _n('100')],
           [
             _t('2026-12-02'),
             _t("=CMD|' /C calc'!A0"),
@@ -84,12 +94,17 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
       _Book([
         _Sheet('Sheet1', [
           _header,
-          [_t('2026-12-02'), _t('Nigar Əliyeva'), _t('APPROVED'), _n('100')],
-          [_t('2026-12-02'), _t('Elçin Hüseynov'), _t(' Approved '), _n('200')],
-          [_t('2026-12-02'), _t('Günel Qasımova'), null, _n('300')],
-          [_t('2026-12-02'), _t('İlkin Rzayev'), _t('pending'), _n('400')],
-          [_t('2026-12-02'), _t('Ramin Əhmədov'), _t('Cancelled'), _n('500')],
-          [_t('2026-12-02'), _t('Aysel Məmmədova'), _t('approved'), _n('600')],
+          [_t('2026-12-02'), _t('nigar. aliyeva'), _t('APPROVED'), _n('100')],
+          [
+            _t('2026-12-02'),
+            _t('elchin. huseynov'),
+            _t(' Approved '),
+            _n('200'),
+          ],
+          [_t('2026-12-02'), _t('gunel. gasimova'), null, _n('300')],
+          [_t('2026-12-02'), _t('ilkin. rzayev'), _t('pending'), _n('400')],
+          [_t('2026-12-02'), _t('ramin. ahmadov'), _t('Cancelled'), _n('500')],
+          [_t('2026-12-02'), _t('aysel. mammadova'), _t('approved'), _n('600')],
         ]),
       ]),
     ),
@@ -99,20 +114,20 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
           _header,
           [
             _n('46358', style: _dateStyle), // 2026-12-02
-            _t('Nigar Əliyeva'),
+            _t('nigar. aliyeva'),
             _t('Approved'),
             _n('1520.5'),
           ],
           [
             _n('46358.75', style: _dateTimeStyle), // 2026-12-02 18:00
-            _t('Elçin Hüseynov'),
+            _t('elchin. huseynov'),
             _t('Approved'),
             _n('1200'),
           ],
-          [_t('02.12.2026'), _t('Günel Qasımova'), _t('Approved'), _n('2100')],
+          [_t('02.12.2026'), _t('gunel. gasimova'), _t('Approved'), _n('2100')],
           [
             _n('46357', style: _dateStyle), // 2026-12-01
-            _t('Tural Quliyev'),
+            _t('tural. guliyev'),
             _t('Approved'),
             _n('500'),
           ],
@@ -125,14 +140,14 @@ Map<String, List<int>> buildFixtures({bool includeZipBomb = true}) {
           [..._header, _t('Amount')],
           [
             _t('2026-12-02'),
-            _t('Nigar Əliyeva'),
+            _t('nigar. aliyeva'),
             _t('Approved'),
             _n('1520.5'),
             _n('1600'),
           ],
           [
             _t('2026-12-02'),
-            _t('Elçin Hüseynov'),
+            _t('elchin. huseynov'),
             _t('Approved'),
             _n('1200'),
             _n('1250'),
@@ -186,15 +201,15 @@ final List<_Cell?> _header = [
 final List<List<_Cell?>> _basicRows = [
   _header,
   for (final (date, name, status, amount) in const [
-    ('2026-12-02', 'Nigar Əliyeva', 'Approved', '1520.5'),
-    ('2026-12-02', 'Nigar Əliyeva', 'Approved', '1900'),
-    ('2026-12-02', 'Elçin Hüseynov', 'Approved', '1200'),
-    ('2026-12-02', 'Elçin Hüseynov', 'Approved', '900'),
-    ('2026-12-02', 'GÜNEL QASIMOVA', 'Approved', '2100'),
-    ('2026-12-02', 'İlkin Rzayev', 'Approved', '950'),
-    ('2026-12-02', 'Ramin Əhmədov', 'Cancelled', '400'),
-    ('2026-12-02', 'Aysel M.', 'Approved', '300'),
-    ('2026-12-01', 'Tural Quliyev', 'Approved', '500'),
+    ('2026-12-02', 'nigar. aliyeva', 'Approved', '1520.5'),
+    ('2026-12-02', 'nigar. aliyeva', 'Approved', '1900'),
+    ('2026-12-02', 'elchin. huseynov', 'Approved', '1200'),
+    ('2026-12-02', 'elchin. huseynov', 'Approved', '900'),
+    ('2026-12-02', 'gunel. gasimova', 'Approved', '2100'),
+    ('2026-12-02', 'ilkin. rzayev', 'Approved', '950'),
+    ('2026-12-02', 'ramin. ahmadov', 'Cancelled', '400'),
+    ('2026-12-02', 'aysel. mammadova', 'Approved', '300'),
+    ('2026-12-01', 'tural. guliyev', 'Approved', '500'),
   ])
     [_t(date), _t(name), _t(status), _n(amount)],
 ];
@@ -202,20 +217,20 @@ final List<List<_Cell?>> _basicRows = [
 _Book _edgeCasesBook() {
   // (date, name, amount cell, amount in minor units for the total row)
   final details = <(String, String, _Cell, int)>[
-    ('2026-12-02', 'Nigar Əliyeva', _n('1250.5'), 125050),
-    ('2026-12-02', 'Elçin Hüseynov', _n('-150'), -15000), // negative
+    ('2026-12-02', 'nigar. aliyeva', _n('1250.5'), 125050),
+    ('2026-12-02', 'elchin. huseynov', _n('-150'), -15000), // negative
     ('', '', _n('0'), 0), // marker: blank row (skipped below)
-    ('2026-12-02', 'Günel Qasımova', _n('150000'), 15000000), // > ceiling
-    ('2026-12-02', 'İlkin Rzayev', _n('950'), 95000),
-    ('2026-12-02', 'İlkin Rzayev', _n('950'), 95000), // duplicate
-    ('2026-12-03', 'Tural Quliyev', _n('500'), 50000), // second date
-    ('2026-12-01', 'Aysel Məmmədova', _n('300'), 30000), // third date
-    ('2026-12-02', 'Ramin Əhmədov', _n('0'), 0), // zero
+    ('2026-12-02', 'gunel. gasimova', _n('150000'), 15000000), // > ceiling
+    ('2026-12-02', 'ilkin. rzayev', _n('950'), 95000),
+    ('2026-12-02', 'ilkin. rzayev', _n('950'), 95000), // duplicate
+    ('2026-12-03', 'tural. guliyev', _n('500'), 50000), // second date
+    ('2026-12-01', 'aysel. mammadova', _n('300'), 30000), // third date
+    ('2026-12-02', 'ramin. ahmadov', _n('0'), 0), // zero
     ('', '', _n('0'), 0), // blank row
-    ('2026-12-02', 'Leyla Isgəndərova', _t('1,250.50'), 125050),
-    ('2026-12-02', 'Orxan Həsənli', _t('950.00 ₼'), 95000),
-    ('2026-12-02', 'Şəfa Nəbiyeva', _n('700', style: _currencyStyle), 70000),
-    ('2026-12-02', 'Ülvi Cəfərov', _t('1 250,50'), 125050),
+    ('2026-12-02', 'leyla. isgenderova', _t('1,250.50'), 125050),
+    ('2026-12-02', 'orkhan. hasanov', _t('950.00 ₼'), 95000),
+    ('2026-12-02', 'shafa. nabiyeva', _n('700', style: _currencyStyle), 70000),
+    ('2026-12-02', 'ulvi. jafarov', _t('1 250,50'), 125050),
   ];
   final total = details.fold<int>(0, (sum, d) => sum + d.$4);
   return _Book([
@@ -236,20 +251,20 @@ _Book _hiddenAndFilterBook() => _Book([
     'Sheet1',
     [
       [..._header, _t('Note')],
-      [_t('2026-12-02'), _t('Nigar Əliyeva'), _t('Approved'), _n('1520.5')],
-      [_t('2026-12-02'), _t('Elçin Hüseynov'), _t('Approved'), _n('1200')],
-      [_t('2026-12-02'), _t('Günel Qasımova'), _t('Approved'), _n('2100')],
+      [_t('2026-12-02'), _t('nigar. aliyeva'), _t('Approved'), _n('1520.5')],
+      [_t('2026-12-02'), _t('elchin. huseynov'), _t('Approved'), _n('1200')],
+      [_t('2026-12-02'), _t('gunel. gasimova'), _t('Approved'), _n('2100')],
       // Row 5 is hidden.
-      [_t('2026-12-02'), _t('İlkin Rzayev'), _t('Approved'), _n('950')],
+      [_t('2026-12-02'), _t('ilkin. rzayev'), _t('Approved'), _n('950')],
       [
         _t('2026-12-02'),
-        _t('Aysel Məmmədova'),
+        _t('aysel. mammadova'),
         _t('Approved'),
         _n('300'),
         _t('gizli qeyd'),
       ],
       // B7:B8 merged: the name sits in B7 only.
-      [_t('2026-12-02'), _t('Tural Quliyev'), _t('Approved'), _n('500')],
+      [_t('2026-12-02'), _t('tural. guliyev'), _t('Approved'), _n('500')],
       [_t('2026-12-02'), null, _t('Approved'), _n('250')],
     ],
     hiddenRows: const {5},
@@ -259,7 +274,7 @@ _Book _hiddenAndFilterBook() => _Book([
   ),
   _Sheet('Arxiv', [
     _header,
-    [_t('2026-12-02'), _t('Ramin Əhmədov'), _t('Approved'), _n('400')],
+    [_t('2026-12-02'), _t('ramin. ahmadov'), _t('Approved'), _n('400')],
   ], state: 'hidden'),
   _Sheet('Sistem', [
     [_t('x')],
@@ -268,18 +283,18 @@ _Book _hiddenAndFilterBook() => _Book([
 
 _Book _employeesImportBook() {
   const roster = [
-    'Nigar Əliyeva',
-    'Elçin Hüseynov',
-    'Günel Qasımova',
-    'İlkin Rzayev',
-    'Aysel Məmmədova',
-    'Tural Quliyev',
-    'Çinarə Babayeva',
-    'Ramin Əhmədov',
-    'Şəfa Nəbiyeva',
-    'Ülvi Cəfərov',
-    'Leyla Isgəndərova',
-    'Orxan Həsənli',
+    'nigar. aliyeva',
+    'elchin. huseynov',
+    'gunel. gasimova',
+    'ilkin. rzayev',
+    'aysel. mammadova',
+    'tural. guliyev',
+    'chinare. babayeva',
+    'ramin. ahmadov',
+    'shafa. nabiyeva',
+    'ulvi. jafarov',
+    'leyla. isgenderova',
+    'orkhan. hasanov',
   ];
   return _Book([
     _Sheet('Sheet1', [

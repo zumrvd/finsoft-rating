@@ -13,17 +13,17 @@ abstract base class AppFailure implements Exception {
   final Object? cause;
 }
 
-/// Machine-readable failure codes for roster and alias operations.
+/// Machine-readable failure codes for roster operations.
 enum RosterFailureCode {
   emptyName,
   nameTooLong,
   formulaInjectionPrefix,
+
+  /// The name is not `ad. soyad` in lower-case English letters (A-020).
+  invalidNameFormat,
   duplicateActiveName,
-  duplicateAlias,
-  nameCollidesWithAlias,
   duplicateExternalId,
   employeeNotFound,
-  aliasNotFound,
   databaseError,
 }
 

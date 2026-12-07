@@ -160,19 +160,14 @@ void main() {
     });
   });
 
+  // A-018: aliases are gone, so roster-level ambiguity comes only from two
+  // active employees whose names share a name key.
   group('roster-level ambiguity', () {
-    test('detects a name key colliding with another employee alias key', () {
+    test('two active employees whose names fold to the same key', () {
       final roster = RosterSnapshot(
         employees: <Employee>[
           Employee(id: 'e3', fullName: 'Nigar Həsənova', isActive: true),
-          Employee(id: 'e4', fullName: 'Leyla Abbasova', isActive: true),
-        ],
-        aliases: <EmployeeAlias>[
-          EmployeeAlias(
-            id: 'a1',
-            employeeId: 'e4',
-            aliasName: 'NIGAR HƏSƏNOVA',
-          ),
+          Employee(id: 'e4', fullName: 'NIGAR HƏSƏNOVA', isActive: true),
         ],
       );
       final validated = validateDay(
@@ -188,35 +183,11 @@ void main() {
       expect(issue.params['matchCount'], '2');
     });
 
-    test('detects an alias key shared by two employees', () {
+    test('an inactive namesake does not make the roster ambiguous', () {
       final roster = RosterSnapshot(
         employees: <Employee>[
           Employee(id: 'e3', fullName: 'Rəşad Əliyev', isActive: true),
-          Employee(id: 'e4', fullName: 'Kamran Vəliyev', isActive: true),
-        ],
-        aliases: <EmployeeAlias>[
-          EmployeeAlias(id: 'a1', employeeId: 'e3', aliasName: 'R. K.'),
-          EmployeeAlias(id: 'a2', employeeId: 'e4', aliasName: 'r. k.'),
-        ],
-      );
-      final validated = validateDay(
-        DayInput(selectedDate: runDate),
-        roster,
-        RatingSettings(),
-      );
-      final issue = validated.issues.singleWhere(
-        (i) => i.id == 'ambiguousEmployeeMatch:roster:r. k.',
-      );
-      expect(issue.params['candidateEmployeeIds'], 'e3,e4');
-    });
-
-    test('an alias equal to the employee own name is not ambiguous', () {
-      final roster = RosterSnapshot(
-        employees: <Employee>[
-          Employee(id: 'e3', fullName: 'Rəşad Əliyev', isActive: true),
-        ],
-        aliases: <EmployeeAlias>[
-          EmployeeAlias(id: 'a1', employeeId: 'e3', aliasName: 'RƏŞAD ƏLİYEV'),
+          Employee(id: 'e4', fullName: 'RƏŞAD ƏLİYEV', isActive: false),
         ],
       );
       final validated = validateDay(

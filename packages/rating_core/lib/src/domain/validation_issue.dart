@@ -51,7 +51,7 @@ enum ValidationIssueCode {
   /// Employee name or external ID could not be matched to an active employee.
   unresolvedEmployee,
 
-  /// Employee name matched more than one roster entry or alias.
+  /// Employee name or external ID matched more than one roster entry.
   ambiguousEmployeeMatch,
 
   /// Duplicate sale ID appeared in the imported rows.
@@ -132,7 +132,6 @@ final class IssueResolution {
     required this.confirmed,
     this.reason = '',
     this.mappedEmployeeId,
-    this.saveAlias = false,
     this.excludeRow = false,
   }) {
     if (issueId.trim().isEmpty) {
@@ -153,11 +152,9 @@ final class IssueResolution {
   /// Operator-recorded justification text.
   final String reason;
 
-  /// Employee ID manually chosen to resolve an unresolved/ambiguous name.
+  /// Employee ID chosen among the candidates of an ambiguous match. An
+  /// unresolved (unmatched) name can never be mapped (A-018).
   final String? mappedEmployeeId;
-
-  /// Whether the chosen mapping should be persisted as an [EmployeeAlias].
-  final bool saveAlias;
 
   /// Whether the operator chose to exclude the offending row from ranking.
   final bool excludeRow;

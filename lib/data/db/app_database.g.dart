@@ -919,388 +919,6 @@ class EmployeesCompanion extends UpdateCompanion<EmployeeRow> {
   }
 }
 
-class $EmployeeAliasesTable extends EmployeeAliases
-    with TableInfo<$EmployeeAliasesTable, EmployeeAliasRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $EmployeeAliasesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
-    'employeeId',
-  );
-  @override
-  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
-    'employee_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES employees (id)',
-    ),
-  );
-  static const VerificationMeta _aliasNameMeta = const VerificationMeta(
-    'aliasName',
-  );
-  @override
-  late final GeneratedColumn<String> aliasName = GeneratedColumn<String>(
-    'alias_name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _aliasKeyMeta = const VerificationMeta(
-    'aliasKey',
-  );
-  @override
-  late final GeneratedColumn<String> aliasKey = GeneratedColumn<String>(
-    'alias_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    employeeId,
-    aliasName,
-    aliasKey,
-    createdAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'employee_aliases';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<EmployeeAliasRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('employee_id')) {
-      context.handle(
-        _employeeIdMeta,
-        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_employeeIdMeta);
-    }
-    if (data.containsKey('alias_name')) {
-      context.handle(
-        _aliasNameMeta,
-        aliasName.isAcceptableOrUnknown(data['alias_name']!, _aliasNameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_aliasNameMeta);
-    }
-    if (data.containsKey('alias_key')) {
-      context.handle(
-        _aliasKeyMeta,
-        aliasKey.isAcceptableOrUnknown(data['alias_key']!, _aliasKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_aliasKeyMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  EmployeeAliasRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return EmployeeAliasRow(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      employeeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}employee_id'],
-      )!,
-      aliasName: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}alias_name'],
-      )!,
-      aliasKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}alias_key'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}created_at'],
-      )!,
-    );
-  }
-
-  @override
-  $EmployeeAliasesTable createAlias(String alias) {
-    return $EmployeeAliasesTable(attachedDatabase, alias);
-  }
-
-  @override
-  bool get isStrict => true;
-}
-
-class EmployeeAliasRow extends DataClass
-    implements Insertable<EmployeeAliasRow> {
-  /// UUID primary key.
-  final String id;
-
-  /// Owning employee ID.
-  final String employeeId;
-
-  /// Original alias display text.
-  final String aliasName;
-
-  /// Unique normalized matching key (`buildNameKey`).
-  final String aliasKey;
-
-  /// UTC ISO-8601 creation timestamp.
-  final String createdAt;
-  const EmployeeAliasRow({
-    required this.id,
-    required this.employeeId,
-    required this.aliasName,
-    required this.aliasKey,
-    required this.createdAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['employee_id'] = Variable<String>(employeeId);
-    map['alias_name'] = Variable<String>(aliasName);
-    map['alias_key'] = Variable<String>(aliasKey);
-    map['created_at'] = Variable<String>(createdAt);
-    return map;
-  }
-
-  EmployeeAliasesCompanion toCompanion(bool nullToAbsent) {
-    return EmployeeAliasesCompanion(
-      id: Value(id),
-      employeeId: Value(employeeId),
-      aliasName: Value(aliasName),
-      aliasKey: Value(aliasKey),
-      createdAt: Value(createdAt),
-    );
-  }
-
-  factory EmployeeAliasRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return EmployeeAliasRow(
-      id: serializer.fromJson<String>(json['id']),
-      employeeId: serializer.fromJson<String>(json['employeeId']),
-      aliasName: serializer.fromJson<String>(json['aliasName']),
-      aliasKey: serializer.fromJson<String>(json['aliasKey']),
-      createdAt: serializer.fromJson<String>(json['createdAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'employeeId': serializer.toJson<String>(employeeId),
-      'aliasName': serializer.toJson<String>(aliasName),
-      'aliasKey': serializer.toJson<String>(aliasKey),
-      'createdAt': serializer.toJson<String>(createdAt),
-    };
-  }
-
-  EmployeeAliasRow copyWith({
-    String? id,
-    String? employeeId,
-    String? aliasName,
-    String? aliasKey,
-    String? createdAt,
-  }) => EmployeeAliasRow(
-    id: id ?? this.id,
-    employeeId: employeeId ?? this.employeeId,
-    aliasName: aliasName ?? this.aliasName,
-    aliasKey: aliasKey ?? this.aliasKey,
-    createdAt: createdAt ?? this.createdAt,
-  );
-  EmployeeAliasRow copyWithCompanion(EmployeeAliasesCompanion data) {
-    return EmployeeAliasRow(
-      id: data.id.present ? data.id.value : this.id,
-      employeeId: data.employeeId.present
-          ? data.employeeId.value
-          : this.employeeId,
-      aliasName: data.aliasName.present ? data.aliasName.value : this.aliasName,
-      aliasKey: data.aliasKey.present ? data.aliasKey.value : this.aliasKey,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('EmployeeAliasRow(')
-          ..write('id: $id, ')
-          ..write('employeeId: $employeeId, ')
-          ..write('aliasName: $aliasName, ')
-          ..write('aliasKey: $aliasKey, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(id, employeeId, aliasName, aliasKey, createdAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is EmployeeAliasRow &&
-          other.id == this.id &&
-          other.employeeId == this.employeeId &&
-          other.aliasName == this.aliasName &&
-          other.aliasKey == this.aliasKey &&
-          other.createdAt == this.createdAt);
-}
-
-class EmployeeAliasesCompanion extends UpdateCompanion<EmployeeAliasRow> {
-  final Value<String> id;
-  final Value<String> employeeId;
-  final Value<String> aliasName;
-  final Value<String> aliasKey;
-  final Value<String> createdAt;
-  final Value<int> rowid;
-  const EmployeeAliasesCompanion({
-    this.id = const Value.absent(),
-    this.employeeId = const Value.absent(),
-    this.aliasName = const Value.absent(),
-    this.aliasKey = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  EmployeeAliasesCompanion.insert({
-    required String id,
-    required String employeeId,
-    required String aliasName,
-    required String aliasKey,
-    required String createdAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       employeeId = Value(employeeId),
-       aliasName = Value(aliasName),
-       aliasKey = Value(aliasKey),
-       createdAt = Value(createdAt);
-  static Insertable<EmployeeAliasRow> custom({
-    Expression<String>? id,
-    Expression<String>? employeeId,
-    Expression<String>? aliasName,
-    Expression<String>? aliasKey,
-    Expression<String>? createdAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (employeeId != null) 'employee_id': employeeId,
-      if (aliasName != null) 'alias_name': aliasName,
-      if (aliasKey != null) 'alias_key': aliasKey,
-      if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  EmployeeAliasesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? employeeId,
-    Value<String>? aliasName,
-    Value<String>? aliasKey,
-    Value<String>? createdAt,
-    Value<int>? rowid,
-  }) {
-    return EmployeeAliasesCompanion(
-      id: id ?? this.id,
-      employeeId: employeeId ?? this.employeeId,
-      aliasName: aliasName ?? this.aliasName,
-      aliasKey: aliasKey ?? this.aliasKey,
-      createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (employeeId.present) {
-      map['employee_id'] = Variable<String>(employeeId.value);
-    }
-    if (aliasName.present) {
-      map['alias_name'] = Variable<String>(aliasName.value);
-    }
-    if (aliasKey.present) {
-      map['alias_key'] = Variable<String>(aliasKey.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<String>(createdAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('EmployeeAliasesCompanion(')
-          ..write('id: $id, ')
-          ..write('employeeId: $employeeId, ')
-          ..write('aliasName: $aliasName, ')
-          ..write('aliasKey: $aliasKey, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $ParserProfilesTable extends ParserProfiles
     with TableInfo<$ParserProfilesTable, ParserProfileRow> {
   @override
@@ -4970,9 +4588,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
   late final $EmployeesTable employees = $EmployeesTable(this);
-  late final $EmployeeAliasesTable employeeAliases = $EmployeeAliasesTable(
-    this,
-  );
   late final $ParserProfilesTable parserProfiles = $ParserProfilesTable(this);
   late final $RunsTable runs = $RunsTable(this);
   late final $RunRowsTable runRows = $RunRowsTable(this);
@@ -4986,7 +4601,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appMeta,
     employees,
-    employeeAliases,
     parserProfiles,
     runs,
     runRows,
@@ -5250,26 +4864,6 @@ final class $$EmployeesTableReferences
     extends BaseReferences<_$AppDatabase, $EmployeesTable, EmployeeRow> {
   $$EmployeesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$EmployeeAliasesTable, List<EmployeeAliasRow>>
-  _employeeAliasesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.employeeAliases,
-    aliasName: 'employees__id__employee_aliases__employee_id',
-  );
-
-  $$EmployeeAliasesTableProcessedTableManager get employeeAliasesRefs {
-    final manager = $$EmployeeAliasesTableTableManager(
-      $_db,
-      $_db.employeeAliases,
-    ).filter((f) => f.employeeId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _employeeAliasesRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$RunRowsTable, List<RunRowRecord>>
   _runRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.runRows,
@@ -5332,31 +4926,6 @@ class $$EmployeesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  Expression<bool> employeeAliasesRefs(
-    Expression<bool> Function($$EmployeeAliasesTableFilterComposer f) f,
-  ) {
-    final $$EmployeeAliasesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.employeeAliases,
-      getReferencedColumn: (t) => t.employeeId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EmployeeAliasesTableFilterComposer(
-            $db: $db,
-            $table: $db.employeeAliases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<bool> runRowsRefs(
     Expression<bool> Function($$RunRowsTableFilterComposer f) f,
@@ -5461,31 +5030,6 @@ class $$EmployeesTableAnnotationComposer
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  Expression<T> employeeAliasesRefs<T extends Object>(
-    Expression<T> Function($$EmployeeAliasesTableAnnotationComposer a) f,
-  ) {
-    final $$EmployeeAliasesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.employeeAliases,
-      getReferencedColumn: (t) => t.employeeId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EmployeeAliasesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.employeeAliases,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> runRowsRefs<T extends Object>(
     Expression<T> Function($$RunRowsTableAnnotationComposer a) f,
   ) {
@@ -5525,7 +5069,7 @@ class $$EmployeesTableTableManager
           $$EmployeesTableUpdateCompanionBuilder,
           (EmployeeRow, $$EmployeesTableReferences),
           EmployeeRow,
-          PrefetchHooks Function({bool employeeAliasesRefs, bool runRowsRefs})
+          PrefetchHooks Function({bool runRowsRefs})
         > {
   $$EmployeesTableTableManager(_$AppDatabase db, $EmployeesTable table)
     : super(
@@ -5586,61 +5130,33 @@ class $$EmployeesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({employeeAliasesRefs = false, runRowsRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (employeeAliasesRefs) db.employeeAliases,
-                    if (runRowsRefs) db.runRows,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (employeeAliasesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          EmployeeRow,
-                          $EmployeesTable,
-                          EmployeeAliasRow,
-                          $EmployeeAliasesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$EmployeesTableReferences
-                              ._employeeAliasesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$EmployeesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).employeeAliasesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'employee_id',
-                          typedResults: items,
-                        ),
-                      if (runRowsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          EmployeeRow,
-                          $EmployeesTable,
-                          RunRowRecord,
-                          $RunRowsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$EmployeesTableReferences
-                              ._runRowsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$EmployeesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).runRowsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'employee_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
+          prefetchHooksCallback: ({runRowsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (runRowsRefs) db.runRows],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (runRowsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      EmployeeRow,
+                      $EmployeesTable,
+                      RunRowRecord,
+                      $RunRowsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$EmployeesTableReferences
+                          ._runRowsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$EmployeesTableReferences(db, table, p0).runRowsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'employee_id',
+                      typedResults: items,
+                    ),
+                ];
               },
+            );
+          },
         ),
       );
 }
@@ -5657,333 +5173,7 @@ typedef $$EmployeesTableProcessedTableManager =
       $$EmployeesTableUpdateCompanionBuilder,
       (EmployeeRow, $$EmployeesTableReferences),
       EmployeeRow,
-      PrefetchHooks Function({bool employeeAliasesRefs, bool runRowsRefs})
-    >;
-typedef $$EmployeeAliasesTableCreateCompanionBuilder =
-    EmployeeAliasesCompanion Function({
-      required String id,
-      required String employeeId,
-      required String aliasName,
-      required String aliasKey,
-      required String createdAt,
-      Value<int> rowid,
-    });
-typedef $$EmployeeAliasesTableUpdateCompanionBuilder =
-    EmployeeAliasesCompanion Function({
-      Value<String> id,
-      Value<String> employeeId,
-      Value<String> aliasName,
-      Value<String> aliasKey,
-      Value<String> createdAt,
-      Value<int> rowid,
-    });
-
-final class $$EmployeeAliasesTableReferences
-    extends
-        BaseReferences<_$AppDatabase, $EmployeeAliasesTable, EmployeeAliasRow> {
-  $$EmployeeAliasesTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $EmployeesTable _employeeIdTable(_$AppDatabase db) =>
-      db.employees.createAlias('employee_aliases__employee_id__employees__id');
-
-  $$EmployeesTableProcessedTableManager get employeeId {
-    final $_column = $_itemColumn<String>('employee_id')!;
-
-    final manager = $$EmployeesTableTableManager(
-      $_db,
-      $_db.employees,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_employeeIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$EmployeeAliasesTableFilterComposer
-    extends Composer<_$AppDatabase, $EmployeeAliasesTable> {
-  $$EmployeeAliasesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get aliasName => $composableBuilder(
-    column: $table.aliasName,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get aliasKey => $composableBuilder(
-    column: $table.aliasKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$EmployeesTableFilterComposer get employeeId {
-    final $$EmployeesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.employeeId,
-      referencedTable: $db.employees,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EmployeesTableFilterComposer(
-            $db: $db,
-            $table: $db.employees,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$EmployeeAliasesTableOrderingComposer
-    extends Composer<_$AppDatabase, $EmployeeAliasesTable> {
-  $$EmployeeAliasesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get aliasName => $composableBuilder(
-    column: $table.aliasName,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get aliasKey => $composableBuilder(
-    column: $table.aliasKey,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$EmployeesTableOrderingComposer get employeeId {
-    final $$EmployeesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.employeeId,
-      referencedTable: $db.employees,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EmployeesTableOrderingComposer(
-            $db: $db,
-            $table: $db.employees,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$EmployeeAliasesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $EmployeeAliasesTable> {
-  $$EmployeeAliasesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get aliasName =>
-      $composableBuilder(column: $table.aliasName, builder: (column) => column);
-
-  GeneratedColumn<String> get aliasKey =>
-      $composableBuilder(column: $table.aliasKey, builder: (column) => column);
-
-  GeneratedColumn<String> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  $$EmployeesTableAnnotationComposer get employeeId {
-    final $$EmployeesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.employeeId,
-      referencedTable: $db.employees,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$EmployeesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.employees,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$EmployeeAliasesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $EmployeeAliasesTable,
-          EmployeeAliasRow,
-          $$EmployeeAliasesTableFilterComposer,
-          $$EmployeeAliasesTableOrderingComposer,
-          $$EmployeeAliasesTableAnnotationComposer,
-          $$EmployeeAliasesTableCreateCompanionBuilder,
-          $$EmployeeAliasesTableUpdateCompanionBuilder,
-          (EmployeeAliasRow, $$EmployeeAliasesTableReferences),
-          EmployeeAliasRow,
-          PrefetchHooks Function({bool employeeId})
-        > {
-  $$EmployeeAliasesTableTableManager(
-    _$AppDatabase db,
-    $EmployeeAliasesTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$EmployeeAliasesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$EmployeeAliasesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$EmployeeAliasesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> employeeId = const Value.absent(),
-                Value<String> aliasName = const Value.absent(),
-                Value<String> aliasKey = const Value.absent(),
-                Value<String> createdAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => EmployeeAliasesCompanion(
-                id: id,
-                employeeId: employeeId,
-                aliasName: aliasName,
-                aliasKey: aliasKey,
-                createdAt: createdAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String employeeId,
-                required String aliasName,
-                required String aliasKey,
-                required String createdAt,
-                Value<int> rowid = const Value.absent(),
-              }) => EmployeeAliasesCompanion.insert(
-                id: id,
-                employeeId: employeeId,
-                aliasName: aliasName,
-                aliasKey: aliasKey,
-                createdAt: createdAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$EmployeeAliasesTable, EmployeeAliasRow>(table),
-                  $$EmployeeAliasesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({employeeId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (employeeId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.employeeId,
-                                referencedTable:
-                                    $$EmployeeAliasesTableReferences
-                                        ._employeeIdTable(db),
-                                referencedColumn:
-                                    $$EmployeeAliasesTableReferences
-                                        ._employeeIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$EmployeeAliasesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $EmployeeAliasesTable,
-      EmployeeAliasRow,
-      $$EmployeeAliasesTableFilterComposer,
-      $$EmployeeAliasesTableOrderingComposer,
-      $$EmployeeAliasesTableAnnotationComposer,
-      $$EmployeeAliasesTableCreateCompanionBuilder,
-      $$EmployeeAliasesTableUpdateCompanionBuilder,
-      (EmployeeAliasRow, $$EmployeeAliasesTableReferences),
-      EmployeeAliasRow,
-      PrefetchHooks Function({bool employeeId})
+      PrefetchHooks Function({bool runRowsRefs})
     >;
 typedef $$ParserProfilesTableCreateCompanionBuilder =
     ParserProfilesCompanion Function({
@@ -8542,8 +7732,6 @@ class $AppDatabaseManager {
       $$AppMetaTableTableManager(_db, _db.appMeta);
   $$EmployeesTableTableManager get employees =>
       $$EmployeesTableTableManager(_db, _db.employees);
-  $$EmployeeAliasesTableTableManager get employeeAliases =>
-      $$EmployeeAliasesTableTableManager(_db, _db.employeeAliases);
   $$ParserProfilesTableTableManager get parserProfiles =>
       $$ParserProfilesTableTableManager(_db, _db.parserProfiles);
   $$RunsTableTableManager get runs => $$RunsTableTableManager(_db, _db.runs);

@@ -74,35 +74,6 @@ class Employees extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// Confirmed name aliases mapping raw spreadsheet names to employees.
-@DataClassName('EmployeeAliasRow')
-class EmployeeAliases extends Table {
-  @override
-  String get tableName => 'employee_aliases';
-
-  @override
-  bool get isStrict => true;
-
-  /// UUID primary key.
-  TextColumn get id => text()();
-
-  /// Owning employee ID.
-  TextColumn get employeeId =>
-      text().named('employee_id').references(Employees, #id)();
-
-  /// Original alias display text.
-  TextColumn get aliasName => text().named('alias_name')();
-
-  /// Unique normalized matching key (`buildNameKey`).
-  TextColumn get aliasKey => text().named('alias_key').unique()();
-
-  /// UTC ISO-8601 creation timestamp.
-  TextColumn get createdAt => text().named('created_at')();
-
-  @override
-  Set<Column<Object>> get primaryKey => {id};
-}
-
 /// Immutable versioned Excel parser profiles.
 @DataClassName('ParserProfileRow')
 class ParserProfiles extends Table {

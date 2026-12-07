@@ -4,34 +4,36 @@ import 'package:rating_core/rating_core.dart';
 final LocalDate _runDate = LocalDate(2026, 12, 2);
 final LocalDate _otherDate = LocalDate(2026, 12, 1);
 
-const List<({String name, String alias})> _employeePool =
-    <({String name, String alias})>[
-      (name: 'Nigar Əliyeva', alias: 'N. Əliyeva'),
-      (name: 'Elçin Hüseynov', alias: 'E. Hüseynov'),
-      (name: 'Günel Qasımova', alias: 'G. Qasımova'),
-      (name: 'İlkin Rzayev', alias: 'İ. Rzayev'),
-      (name: 'Aysel Məmmədova', alias: 'Aysel M.'),
-      (name: 'Tural Quliyev', alias: 'T. Quliyev'),
-      (name: 'Çinarə Babayeva', alias: 'Ç. Babayeva'),
-      (name: 'Ramin Əhmədov', alias: 'R. Əhmədov'),
-      (name: 'Şəfa Nəbiyeva', alias: 'Ş. Nəbiyeva'),
-      (name: 'Ülvi Cəfərov', alias: 'Ü. Cəfərov'),
-      (name: 'Leyla İsgəndərova', alias: 'L. İsgəndərova'),
-      (name: 'Orxan Həsənli', alias: 'O. Həsənli'),
-      (name: 'Fərid Kərimov', alias: 'F. Kərimov'),
-      (name: 'Səbinə Vəliyeva', alias: 'S. Vəliyeva'),
-      (name: 'Murad Abbasov', alias: 'M. Abbasov'),
-      (name: 'Zəhra Orucova', alias: 'Z. Orucova'),
-      (name: 'Bəhruz Sadiqov', alias: 'B. Sadiqov'),
-      (name: 'Dilarə Xəlilova', alias: 'D. Xəlilova'),
-      (name: 'Həsən İbrahimov', alias: 'H. İbrahimov'),
-      (name: 'Xədicə Tağıyeva', alias: 'X. Tağıyeva'),
-    ];
+/// Roster names. A row may spell a name in upper case with extra spaces
+/// ([_RowSpec.useCaseVariant]), which still matches by name key; there are
+/// no aliases (A-018).
+const List<String> _employeePool = <String>[
+  'Nigar Əliyeva',
+  'Elçin Hüseynov',
+  'Günel Qasımova',
+  'İlkin Rzayev',
+  'Aysel Məmmədova',
+  'Tural Quliyev',
+  'Çinarə Babayeva',
+  'Ramin Əhmədov',
+  'Şəfa Nəbiyeva',
+  'Ülvi Cəfərov',
+  'Leyla İsgəndərova',
+  'Orxan Həsənli',
+  'Fərid Kərimov',
+  'Səbinə Vəliyeva',
+  'Murad Abbasov',
+  'Zəhra Orucova',
+  'Bəhruz Sadiqov',
+  'Dilarə Xəlilova',
+  'Həsən İbrahimov',
+  'Xədicə Tağıyeva',
+];
 
 final class _RowSpec {
   const _RowSpec({
     required this.employeeIndex,
-    required this.useAlias,
+    required this.useCaseVariant,
     required this.useOtherDate,
     required this.isBlank,
     required this.status,
@@ -39,7 +41,7 @@ final class _RowSpec {
   });
 
   final int employeeIndex;
-  final bool useAlias;
+  final bool useCaseVariant;
   final bool useOtherDate;
   final bool isBlank;
   final String status;
@@ -75,13 +77,13 @@ Generator<_RowSpec> _rowSpecGenerator() {
     any.choose(<int>[0, 1, 25, 100, 25050, 50000, 125075, 250000]),
     (
       int empIndex,
-      bool useAlias,
+      bool useCaseVariant,
       int dateOrBlankBucket,
       String status,
       int minorUnits,
     ) => _RowSpec(
       employeeIndex: empIndex,
-      useAlias: useAlias,
+      useCaseVariant: useCaseVariant,
       useOtherDate: dateOrBlankBucket == 8,
       isBlank: dateOrBlankBucket == 9,
       status: status,
@@ -112,7 +114,6 @@ Generator<_Scenario> _scenarioGenerator({
       int modeBits,
     ) {
       final employees = <Employee>[];
-      final aliases = <EmployeeAlias>[];
       var hasActive = false;
 
       for (var i = 0; i < rosterSize; i++) {
@@ -125,16 +126,9 @@ Generator<_Scenario> _scenarioGenerator({
         employees.add(
           Employee(
             id: id,
-            fullName: spec.name,
+            fullName: spec,
             externalId: 'EXT-$id',
             isActive: isActive,
-          ),
-        );
-        aliases.add(
-          EmployeeAlias(
-            id: 'alias-${(i + 1).toString().padLeft(2, '0')}',
-            employeeId: id,
-            aliasName: spec.alias,
           ),
         );
       }
@@ -171,7 +165,9 @@ Generator<_Scenario> _scenarioGenerator({
             location: location,
             kind: RowKind.data,
             date: date,
-            employeeName: spec.useAlias ? empSpec.alias : empSpec.name,
+            employeeName: spec.useCaseVariant
+                ? ' ${empSpec.toUpperCase()}  '
+                : empSpec,
             saleId: 'SALE-$rowIndex',
             status: status,
             amount: Money.fromMinorUnits(amountUnits),
@@ -185,7 +181,7 @@ Generator<_Scenario> _scenarioGenerator({
       final zeroTargetIndex = seed % rosterSize;
 
       return _Scenario(
-        roster: RosterSnapshot(employees: employees, aliases: aliases),
+        roster: RosterSnapshot(employees: employees),
         rows: rows,
         allowZeroSaleActiveEmployees: allowZeroActive,
         flagZeroAmounts: flagZero,

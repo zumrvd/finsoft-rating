@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S22B
+Current step: S22C
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -37,7 +37,7 @@ Current step: S22B
 - [x] S21 App shell, theme, ARB localization (app_az.arb, Azerbaijani only), providers, mock source. All strings are Azerbaijani from here on; move the S01 placeholder and ExportLabels values into ARB
 - [x] S22 Add file and checks state
 - [x] S22A Owner answers and re-plan: `Sıra` header, `DD.MM.YYYY` sheet date, CI Windows build, design guide stored (A-017…A-022, D-038)
-- [ ] S22B Remove aliases completely (core, database, repositories, tests, reference oracle) and enforce the `ad. soyad` lower-case English name format (A-018, A-020)
+- [x] S22B Remove aliases completely (core, database, repositories, tests, reference oracle) and enforce the `ad. soyad` lower-case English name format (A-018, A-020)
 - [ ] S22C Design foundation per `documents/DESIGN.md`: tokens, Montserrat, Material 2 theme, shell (sidebar `Bugün`/`Tarixçə`/`İşçilər`, header bar, step strip), shared widgets (buttons, pills, toast, dialog, read-only grid)
 - [ ] S22D Bugün stages on the real engine: drop, preview (file check), loading (real steps), result card
 - [ ] S23 Issues panel and resolutions — to be re-scoped as the `Sürətli yoxlama` review screen (DESIGN §10, A-017)

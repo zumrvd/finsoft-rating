@@ -50,25 +50,25 @@ void main() {
         addTearDown(f.db.close);
 
         final created = await f.repo.createEmployee(
-          fullName: '  Aysel   Məmmədova  ',
+          fullName: '  aysel.   mammadova  ',
           externalId: ' FS-101 ',
           actor: actor,
         );
         expect(created, isA<Ok<Employee, AppFailure>>());
         final emp = (created as Ok<Employee, AppFailure>).value;
-        expect(emp.fullName, 'Aysel Məmmədova');
+        expect(emp.fullName, 'aysel. mammadova');
         expect(emp.externalId, 'FS-101');
         expect(emp.isActive, isTrue);
 
         final updated = await f.repo.updateEmployee(
           employeeId: emp.id,
-          fullName: 'Aysel Həsənova',
+          fullName: 'aysel. hasanova',
           externalId: null,
           actor: actor,
         );
         expect(updated, isA<Ok<Employee, AppFailure>>());
         final updatedEmp = (updated as Ok<Employee, AppFailure>).value;
-        expect(updatedEmp.fullName, 'Aysel Həsənova');
+        expect(updatedEmp.fullName, 'aysel. hasanova');
         expect(updatedEmp.externalId, isNull);
 
         final deactivated = await f.repo.setEmployeeActive(
@@ -109,9 +109,9 @@ void main() {
           'employee_reactivated',
         ]);
         for (final row in auditRows) {
-          expect(row.metadataJson, isNot(contains('Aysel')));
-          expect(row.metadataJson, isNot(contains('Məmmədova')));
-          expect(row.metadataJson, isNot(contains('Həsənova')));
+          expect(row.metadataJson, isNot(contains('aysel')));
+          expect(row.metadataJson, isNot(contains('mammadova')));
+          expect(row.metadataJson, isNot(contains('hasanova')));
         }
       },
     );
@@ -147,24 +147,12 @@ void main() {
           expect(err.code, RosterFailureCode.formulaInjectionPrefix);
         }
 
-        // Also check alias rejection
+        // A valid name is still accepted after the refusals.
         final okEmp = await f.repo.createEmployee(
-          fullName: 'Nigar Əliyeva',
+          fullName: 'nigar. aliyeva',
           actor: actor,
         );
-        final empId = (okEmp as Ok<Employee, AppFailure>).value.id;
-
-        final badAlias = await f.repo.addAlias(
-          employeeId: empId,
-          aliasName: ' =1+1',
-          actor: actor,
-        );
-        expect(badAlias, isA<Err<EmployeeAlias, AppFailure>>());
-        expect(
-          ((badAlias as Err<EmployeeAlias, AppFailure>).error as RosterFailure)
-              .code,
-          RosterFailureCode.formulaInjectionPrefix,
-        );
+        expect(okEmp, isA<Ok<Employee, AppFailure>>());
 
         final chain = await f.audit.verifyChain();
         expect(chain.totalEntries, 1);
@@ -197,21 +185,21 @@ void main() {
     });
   });
 
-  group('DriftRosterRepository duplicate nameKey & aliases', () {
+  group('DriftRosterRepository duplicate nameKey & roster snapshot', () {
     test(
-      'blocks duplicate active nameKey ("İlkin" vs "ILKIN") and allows reuse after deactivation',
+      'blocks a duplicate active name and allows reuse after deactivation',
       () async {
         final f = buildFixture();
         addTearDown(f.db.close);
 
         final first = await f.repo.createEmployee(
-          fullName: 'İlkin',
+          fullName: 'ilkin. rzayev',
           actor: actor,
         );
         final firstEmp = (first as Ok<Employee, AppFailure>).value;
 
         final dup = await f.repo.createEmployee(
-          fullName: 'ILKIN',
+          fullName: 'ilkin. rzayev',
           actor: actor,
         );
         expect(dup, isA<Err<Employee, AppFailure>>());
@@ -227,7 +215,7 @@ void main() {
           actor: actor,
         );
         final replacement = await f.repo.createEmployee(
-          fullName: 'ILKIN',
+          fullName: 'ilkin. rzayev',
           actor: actor,
         );
         expect(replacement, isA<Ok<Employee, AppFailure>>());
@@ -247,93 +235,53 @@ void main() {
       },
     );
 
-    test(
-      'alias CRUD, duplicate rejection, and loadRosterSnapshot round-trip into rating_core',
-      () async {
-        final f = buildFixture();
-        addTearDown(f.db.close);
+    test('loadRosterSnapshot round-trips into rating_core; only the exact '
+        'roster spelling matches (A-018)', () async {
+      final f = buildFixture();
+      addTearDown(f.db.close);
 
-        final empRes = await f.repo.createEmployee(
-          fullName: 'Aysel Məmmədova',
-          actor: actor,
-        );
-        final emp = (empRes as Ok<Employee, AppFailure>).value;
+      final empRes = await f.repo.createEmployee(
+        fullName: 'aysel. mammadova',
+        actor: actor,
+      );
+      final emp = (empRes as Ok<Employee, AppFailure>).value;
 
-        final aliasRes = await f.repo.addAlias(
-          employeeId: emp.id,
-          aliasName: 'Aysel M.',
-          actor: actor,
-        );
-        expect(aliasRes, isA<Ok<EmployeeAlias, AppFailure>>());
-        final alias = (aliasRes as Ok<EmployeeAlias, AppFailure>).value;
+      final snapRes = await f.repo.loadRosterSnapshot();
+      final snapshot = (snapRes as Ok<RosterSnapshot, AppFailure>).value;
+      expect(snapshot.employees.single.id, emp.id);
 
-        // Duplicate aliasKey rejected.
-        final dupAlias = await f.repo.addAlias(
-          employeeId: emp.id,
-          aliasName: 'aysel m.',
-          actor: actor,
-        );
-        expect(dupAlias, isA<Err<EmployeeAlias, AppFailure>>());
-        expect(
-          ((dupAlias as Err<EmployeeAlias, AppFailure>).error as RosterFailure)
-              .code,
-          RosterFailureCode.duplicateAlias,
-        );
+      DayInput day(String name) => DayInput(
+        rows: [
+          RawSaleRow(
+            rowIndex: 2,
+            location: CellLocation(sheet: 'Sales', row: 2, column: 'A'),
+            kind: RowKind.data,
+            date: LocalDate(2026, 12, 6),
+            employeeName: name,
+            amount: Money.fromMinorUnits(50000),
+            status: 'Approved',
+          ),
+        ],
+      );
+      final exact = buildRanking(
+        day('aysel. mammadova'),
+        snapshot,
+        RatingSettings(),
+      );
+      expect(exact.canExport, isTrue);
+      expect(exact.rankedRows.single.employeeId, emp.id);
+      expect(exact.rankedRows.single.total, Money.fromMinorUnits(50000));
 
-        // Alias colliding with active employee nameKey rejected.
-        final collideWithName = await f.repo.addAlias(
-          employeeId: emp.id,
-          aliasName: 'AYSEL MƏMMƏDOVA',
-          actor: actor,
-        );
-        expect(collideWithName, isA<Err<EmployeeAlias, AppFailure>>());
-        expect(
-          ((collideWithName as Err<EmployeeAlias, AppFailure>).error
-                  as RosterFailure)
-              .code,
-          RosterFailureCode.duplicateAlias,
-        );
+      final short = buildRanking(day('Aysel M.'), snapshot, RatingSettings());
+      expect(short.canExport, isFalse);
+      expect(
+        short.issues.map((i) => i.code),
+        contains(ValidationIssueCode.unresolvedEmployee),
+      );
 
-        // Round-trip into rating_core.buildRanking.
-        final snapRes = await f.repo.loadRosterSnapshot();
-        final snapshot = (snapRes as Ok<RosterSnapshot, AppFailure>).value;
-        expect(snapshot.employees.length, 1);
-        expect(snapshot.aliases.length, 1);
-
-        final day = DayInput(
-          rows: [
-            RawSaleRow(
-              rowIndex: 2,
-              location: CellLocation(sheet: 'Sales', row: 2, column: 'A'),
-              kind: RowKind.data,
-              date: LocalDate(2026, 12, 6),
-              employeeName: 'Aysel M.',
-              amount: Money.fromMinorUnits(50000),
-              status: 'Approved',
-            ),
-          ],
-        );
-        final ranking = buildRanking(day, snapshot, RatingSettings());
-        expect(ranking.canExport, isTrue);
-        expect(ranking.rankedRows.single.employeeId, emp.id);
-        expect(ranking.rankedRows.single.total, Money.fromMinorUnits(50000));
-
-        // Remove alias and verify list + audit chain.
-        final removed = await f.repo.removeAlias(
-          aliasId: alias.id,
-          actor: actor,
-        );
-        expect(removed, isA<Ok<void, AppFailure>>());
-        final aliasesAfter = await f.repo.listAliases(employeeId: emp.id);
-        expect(
-          (aliasesAfter as Ok<List<EmployeeAlias>, AppFailure>).value,
-          isEmpty,
-        );
-
-        final chain = await f.audit.verifyChain();
-        expect(chain.isValid, isTrue);
-        expect(chain.totalEntries, 3);
-      },
-    );
+      final chain = await f.audit.verifyChain();
+      expect(chain.isValid, isTrue);
+      expect(chain.totalEntries, 1);
+    });
   });
 }

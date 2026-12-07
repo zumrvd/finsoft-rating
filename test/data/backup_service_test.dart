@@ -32,8 +32,8 @@ final class _FakeClock implements Clock {
 
 // All names, hashes and amounts are mock data.
 const _actor = Actor(id: 'op-1', role: 'operator');
-const _nameA = 'Test İşçi Bir';
-const _nameB = 'Test İşçi İki';
+const _nameA = 'test. bir';
+const _nameB = 'test. iki';
 final _date = LocalDate(2026, 12, 4);
 
 T _ok<T>(Result<T, AppFailure> r) => switch (r) {
@@ -253,7 +253,7 @@ Future<void> _addThirdEmployee(_Live live) async {
     live.clock,
     nextId: live.nextId,
   );
-  _ok(await roster.createEmployee(fullName: 'Test İşçi Üç', actor: _actor));
+  _ok(await roster.createEmployee(fullName: 'test. uch', actor: _actor));
 }
 
 void main() {
@@ -582,7 +582,7 @@ void main() {
         live.clock,
         nextId: live.nextId,
       );
-      _ok(await roster.createEmployee(fullName: 'Test İşçi Üç', actor: _actor));
+      _ok(await roster.createEmployee(fullName: 'test. uch', actor: _actor));
 
       final result = await live.backups.restoreBackup(
         backupPath: backup.backupPath,
@@ -712,7 +712,7 @@ void main() {
         live.clock,
         nextId: live.nextId,
       );
-      _ok(await roster.createEmployee(fullName: 'Test İşçi Üç', actor: _actor));
+      _ok(await roster.createEmployee(fullName: 'test. uch', actor: _actor));
       // Block the staging file so the copy step fails after the close.
       Directory('${live.path}.restore.tmp').createSync();
 

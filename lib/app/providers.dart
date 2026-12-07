@@ -118,7 +118,7 @@ final auditLogServiceProvider = Provider<AuditLogService>(
   ),
 );
 
-/// Employees and aliases.
+/// Employees (read-only roster, no aliases; A-018, A-019).
 final rosterRepositoryProvider = Provider<RosterRepository>(
   (ref) => DriftRosterRepository(
     ref.watch(appDatabaseProvider),

@@ -14,6 +14,7 @@ export 'src/money/money_parse_result.dart';
 export 'src/money/money_parser.dart';
 export 'src/names/azerbaijani_collation.dart';
 export 'src/names/name_normalizer.dart';
+export 'src/names/roster_name.dart';
 export 'src/names/status_key.dart';
 export 'src/names/unicode_nfc.dart';
 export 'src/ranking/ranking_builder.dart';

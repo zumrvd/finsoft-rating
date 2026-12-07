@@ -673,35 +673,13 @@ _RosterIndex _buildRosterIndex(
     }
   }
 
-  // Every employee a key can reach: active direct names plus alias targets.
-  // More than one distinct target (or two active employees with the same
-  // name) makes the key ambiguous, which covers duplicate names, a name
-  // colliding with another employee's alias, and an alias shared by two
-  // employees.
+  // Two active employees with the same name key make the key ambiguous.
   final targetsByKey = <String, Set<String>>{};
   for (final employee in roster.employees) {
     if (employee.isActive) {
       targetsByKey
           .putIfAbsent(employee.nameKey, () => <String>{})
           .add(employee.id);
-    }
-  }
-  for (final alias in roster.aliases) {
-    final key = alias.aliasKey;
-    targetsByKey.putIfAbsent(key, () => <String>{}).add(alias.employeeId);
-    final target = employeesById[alias.employeeId];
-    if (target != null) {
-      if (target.isActive) {
-        activeByNameKey.putIfAbsent(
-          key,
-          () => <String, Employee>{},
-        )[target.id] = target;
-      } else {
-        inactiveByNameKey.putIfAbsent(
-          key,
-          () => <String, Employee>{},
-        )[target.id] = target;
-      }
     }
   }
 
@@ -1063,20 +1041,7 @@ _EmployeeResolutionOutcome _resolveEmployee({
     'nameKey': ?nameKey,
   };
 
-  final mapped = _validMappingTarget(resolution, rosterIndex.employeesById);
-  if (mapped != null) {
-    issues.add(
-      _mappedTraceIssue(
-        unresolvedIssueId,
-        ValidationIssueCode.unresolvedEmployee,
-        row,
-        params,
-        mapped,
-      ),
-    );
-    return _EmployeeResolutionOutcome.resolved(mapped);
-  }
-
+  // A-018: no aliases and no manual mapping of an unmatched name.
   issues.add(
     ValidationIssue(
       id: unresolvedIssueId,

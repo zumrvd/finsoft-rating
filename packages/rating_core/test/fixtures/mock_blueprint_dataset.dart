@@ -42,16 +42,17 @@ final List<Employee> mockBlueprintEmployees =
       Employee(id: 'emp-12', fullName: 'Orxan Həsənli', isActive: true),
     ]);
 
-/// Builds a [RosterSnapshot] with the 12 blueprint employees and optional
-/// confirmed [aliases].
-RosterSnapshot buildMockBlueprintRoster({
-  List<EmployeeAlias> aliases = const <EmployeeAlias>[],
-}) => RosterSnapshot(employees: mockBlueprintEmployees, aliases: aliases);
+/// Builds a [RosterSnapshot] with the 12 blueprint employees.
+RosterSnapshot buildMockBlueprintRoster() =>
+    RosterSnapshot(employees: mockBlueprintEmployees);
 
 /// Builds the exact 9-row reference dataset from `documents/BLUEPRINT.md`
 /// Section 11, optionally appending [extraRows] (e.g. a total row).
+/// [row8Name] is the name written in row 8: the blueprint's short spelling
+/// `Aysel M.` by default (unresolved, A-018), or the exact roster spelling.
 List<RawSaleRow> buildMockBlueprintRows({
   List<RawSaleRow> extraRows = const <RawSaleRow>[],
+  String row8Name = mockAyselShortName,
 }) {
   RawSaleRow dataRow({
     required int rowIndex,
@@ -124,7 +125,7 @@ List<RawSaleRow> buildMockBlueprintRows({
     dataRow(
       rowIndex: 8,
       rawDate: '2026-12-02',
-      employeeName: mockAyselShortName,
+      employeeName: row8Name,
       status: 'Approved',
       rawAmount: '300.00',
     ),
@@ -143,9 +144,10 @@ List<RawSaleRow> buildMockBlueprintRows({
 DayInput buildMockBlueprintDay({
   LocalDate? selectedDate,
   List<RawSaleRow> extraRows = const <RawSaleRow>[],
+  String row8Name = mockAyselShortName,
 }) => DayInput(
   selectedDate: selectedDate,
-  rows: buildMockBlueprintRows(extraRows: extraRows),
+  rows: buildMockBlueprintRows(extraRows: extraRows, row8Name: row8Name),
 );
 
 /// Builds a [RowKind.totalOrSubtotal] row at [rowIndex] (default `10`) by

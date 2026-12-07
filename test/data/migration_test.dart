@@ -15,7 +15,6 @@ const Map<int, List<String>> schemaTablesByVersion = {
   1: [
     'app_meta',
     'audit_log',
-    'employee_aliases',
     'employees',
     'parser_profiles',
     'run_issues',

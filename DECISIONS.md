@@ -238,6 +238,26 @@ Format per entry: ID, date, decision, reason, status.
 - **D-038** (2026-12-07) Owner answers on S20/S21 questions: the export rank header is `Sıra` (was `Yer`); the run date inside the workbook is text `DD.MM.YYYY` (`02.12.2026`), still a text cell (A-003), while file names keep ISO dates (A-004); CI now runs `flutter build windows --debug`. The golden workbook was regenerated with `UPDATE_GOLDENS=1`.
   - *Status:* Confirmed (owner).
 
+- **D-039** (2026-12-07) S22B removes aliases and enforces the roster name format (A-018, A-020).
+  - *Core (`rating_core`):*
+    - `EmployeeAlias`, `RosterSnapshot.aliases` and `IssueResolution.saveAlias` are removed.
+    - An unmatched name (`unresolvedEmployee`) can no longer be mapped to an employee, with or without a reason. It stays blocking. Excluding the row with a reason (`excludeRow`, audit-logged, counted in user-excluded money) is still possible, because that is the general exclusion rule, not alias matching.
+    - Mapping among the candidates of an `ambiguousEmployeeMatch` (two employees with the same external ID or name key) is kept.
+    - Roster-level ambiguity now comes only from two active employees sharing a name key.
+    - New `isValidRosterName(name)`: exactly `^[a-z]+\. [a-z]+$` and at most 100 characters (one first name, dot, one space, one surname). The core does not enforce it on `Employee`, so the matching and ranking rules stay format-agnostic. The roster repository enforces it.
+    - Sorting is unchanged (Azerbaijani alphabet order). For lower-case English names it differs from English a–z only at `q`, `x` and `w`; see the open question in the S22B report.
+  - *Database and repositories:*
+    - The `employee_aliases` table is dropped from schema v1 in place (A-016, pre-release).
+    - `listAliases`, `addAlias`, `removeAlias` and the alias collision check are removed.
+    - `RosterFailureCode` loses `duplicateAlias`, `nameCollidesWithAlias` and `aliasNotFound`, and gains `invalidNameFormat` (ARB `failureRosterInvalidNameFormat`).
+    - Create and update clean outer and double spaces first, then refuse any name that is not `ad. soyad`. Letters are never changed for the user. Check order: formula prefix, empty, too long, format, so each refusal keeps its most specific code.
+  - *Mock data:*
+    - The debug seed is the 12 design-guide names (`aysel. mammadova` … `ulvi. jafarov`).
+    - The spreadsheet fixtures use the same spelling (regenerated). The blueprint row 8 is now `aysel. mammadova` instead of `Aysel M.`, so the basic file matches the roster exactly.
+    - The golden export was regenerated.
+  - *Oracle and differential check:* `tool/reference_check.py` mirrors the core (no aliases, no mapping of unmatched names). The generator keeps a rare short spelling (1 row in 40 where available) so the unmatched path is still exercised, plus the existing unknown-name buckets. Result: 1000/1000 matched (288 exportable).
+  - *Status:* Confirmed.
+
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
 Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` numbers reserved by the pre-written step prompts. Where an amendment conflicts with a `D-` entry, the blueprint or AGENTS.md, the amendment wins.
@@ -285,7 +305,7 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-017** (2026-12-07) The owner design guide is adopted: `documents/DESIGN.md` (converted from `documents/Build Instructions.docx`). It is binding for the look and the screens: FinSoft blue `#013F7C`, Montserrat, Material 2, three sidebar pages `Bugün` / `Tarixçə` / `İşçilər`, the Bugün stages drop → preview → loading → result, and the full-page review `Sürətli yoxlama`. It is applied to the REAL app ("restyle the real app"): the real engine (core, database, Excel adapter, use cases) stays and drives the screens. The guide's "interface only, mock data, no file/database" rules applied to its own prototype; they do not remove the real engine. Where the guide's package rule conflicts with the real app (Riverpod, file_picker, drift, path_provider are needed by the engine), the existing pins stay. Remaining conflicts are listed as open questions in the step that meets them, not resolved silently.
   - *Status:* Confirmed (owner).
 - **A-018** (2026-12-07) Aliases ("alternativ ad") are removed completely. The owner states that input names always match the roster spelling exactly, so no alias table, alias suggestions or alias screens exist. An input name that does not match is a blocking issue (fail closed); the guide's "Ad uyğunlaşdırıldı" row and "Alternativ yazılış (FinSoft)" column are not built. Supersedes the alias parts of the blueprint, D-entries and A-014.
-  - *Status:* Confirmed (owner). Implementation: step S22B.
+  - *Status:* Confirmed (owner). Implemented in S22B (D-039).
 - **A-019** (2026-12-07) The İşçilər page is a read-only list. The roster comes from another source; the chief cannot add, edit or deactivate anyone in the app. The blueprint's M5 roster management (ManageRoster add/edit/deactivate, the S28 employee import UI) is cancelled. Which source feeds the roster is not decided yet (open question); until then the debug mock roster seed is used.
   - *Status:* Confirmed (owner); roster source pending.
 - **A-020** (2026-12-07) Name format is final: roster names are written in lower-case English letters as `ad. soyad` (example `orkhan. hasanov`). Core rules (nameKey, sorting, validation) will be adjusted to this format in S22B.

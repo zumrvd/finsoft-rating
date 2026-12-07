@@ -37,12 +37,8 @@ final class DriftRosterRepository implements RosterRepository {
   Future<Result<RosterSnapshot, AppFailure>> loadRosterSnapshot() async {
     try {
       final employeeRows = await _db.select(_db.employees).get();
-      final aliasRows = await _db.select(_db.employeeAliases).get();
-
       final employees = employeeRows.map(_toDomainEmployee).toList();
-      final aliases = aliasRows.map(_toDomainAlias).toList();
-
-      return Ok(RosterSnapshot(employees: employees, aliases: aliases));
+      return Ok(RosterSnapshot(employees: employees));
     } on SqliteException catch (e) {
       return Err(
         RosterFailure(
@@ -74,37 +70,6 @@ final class DriftRosterRepository implements RosterRepository {
       }
       final rows = await query.get();
       return Ok(rows.map(_toDomainEmployee).toList());
-    } on SqliteException catch (e) {
-      return Err(
-        RosterFailure(
-          code: RosterFailureCode.databaseError,
-          detailCode: 'sqlite_${e.extendedResultCode}',
-          cause: e,
-        ),
-      );
-    } on DbFailure catch (e) {
-      return Err(
-        RosterFailure(
-          code: RosterFailureCode.databaseError,
-          detailCode: e.detailCode,
-          cause: e,
-        ),
-      );
-    }
-  }
-
-  @override
-  Future<Result<List<EmployeeAlias>, AppFailure>> listAliases({
-    String? employeeId,
-  }) async {
-    try {
-      final query = _db.select(_db.employeeAliases)
-        ..orderBy([(t) => OrderingTerm.asc(t.aliasName)]);
-      if (employeeId != null) {
-        query.where((t) => t.employeeId.equals(employeeId));
-      }
-      final rows = await query.get();
-      return Ok(rows.map(_toDomainAlias).toList());
     } on SqliteException catch (e) {
       return Err(
         RosterFailure(
@@ -240,7 +205,7 @@ final class DriftRosterRepository implements RosterRepository {
             }
 
             // Inactive employees are re-checked for active uniqueness on
-            // reactivation; alias collisions are checked regardless.
+            // reactivation; external IDs are checked regardless.
             final collision = await _findCollision(
               employeeId: employeeId,
               nameKey: nameKey,
@@ -376,146 +341,6 @@ final class DriftRosterRepository implements RosterRepository {
     }
   }
 
-  @override
-  Future<Result<EmployeeAlias, AppFailure>> addAlias({
-    required String employeeId,
-    required String aliasName,
-    required Actor actor,
-  }) async {
-    final nameCheck = _validateSafeName(aliasName);
-    switch (nameCheck) {
-      case Err(:final error):
-        return Err(error);
-      case Ok(:final value):
-        final normalized = value;
-        final aliasKey = buildNameKey(normalized);
-
-        try {
-          return await _db.transaction(() async {
-            final employee = await (_db.select(
-              _db.employees,
-            )..where((t) => t.id.equals(employeeId))).getSingleOrNull();
-            if (employee == null) {
-              return const Err(
-                RosterFailure(code: RosterFailureCode.employeeNotFound),
-              );
-            }
-
-            final activeNameConflict =
-                await (_db.select(_db.employees)..where(
-                      (t) => t.nameKey.equals(aliasKey) & t.isActive.equals(1),
-                    ))
-                    .getSingleOrNull();
-            if (activeNameConflict != null) {
-              return const Err(
-                RosterFailure(code: RosterFailureCode.duplicateAlias),
-              );
-            }
-
-            final aliasConflict = await (_db.select(
-              _db.employeeAliases,
-            )..where((t) => t.aliasKey.equals(aliasKey))).getSingleOrNull();
-            if (aliasConflict != null) {
-              return const Err(
-                RosterFailure(code: RosterFailureCode.duplicateAlias),
-              );
-            }
-
-            final id = _nextId();
-            final nowIso = _clock.nowUtc().toUtc().toIso8601String();
-            final inserted = await _db
-                .into(_db.employeeAliases)
-                .insertReturning(
-                  EmployeeAliasesCompanion.insert(
-                    id: id,
-                    employeeId: employeeId,
-                    aliasName: normalized,
-                    aliasKey: aliasKey,
-                    createdAt: nowIso,
-                  ),
-                );
-
-            await _auditLog.append(
-              actorId: actor.id,
-              actorRole: actor.role,
-              actionCode: 'alias_added',
-              entityType: 'employee_alias',
-              entityId: id,
-              metadata: <String, Object?>{'employee_id': employeeId},
-            );
-
-            return Ok(_toDomainAlias(inserted));
-          });
-        } on SqliteException catch (e) {
-          return Err(
-            RosterFailure(
-              code: RosterFailureCode.databaseError,
-              detailCode: 'sqlite_${e.extendedResultCode}',
-              cause: e,
-            ),
-          );
-        } on DbFailure catch (e) {
-          return Err(
-            RosterFailure(
-              code: RosterFailureCode.databaseError,
-              detailCode: e.detailCode,
-              cause: e,
-            ),
-          );
-        }
-    }
-  }
-
-  @override
-  Future<Result<void, AppFailure>> removeAlias({
-    required String aliasId,
-    required Actor actor,
-  }) async {
-    try {
-      return await _db.transaction(() async {
-        final existing = await (_db.select(
-          _db.employeeAliases,
-        )..where((t) => t.id.equals(aliasId))).getSingleOrNull();
-        if (existing == null) {
-          return const Err(
-            RosterFailure(code: RosterFailureCode.aliasNotFound),
-          );
-        }
-
-        await (_db.delete(
-          _db.employeeAliases,
-        )..where((t) => t.id.equals(aliasId))).go();
-
-        await _auditLog.append(
-          actorId: actor.id,
-          actorRole: actor.role,
-          actionCode: 'alias_removed',
-          entityType: 'employee_alias',
-          entityId: aliasId,
-          metadata: <String, Object?>{'employee_id': existing.employeeId},
-        );
-
-        return const Ok(null);
-      });
-    } on SqliteException catch (e) {
-      return Err(
-        RosterFailure(
-          code: RosterFailureCode.databaseError,
-          detailCode: 'sqlite_${e.extendedResultCode}',
-          cause: e,
-        ),
-      );
-    } on DbFailure catch (e) {
-      return Err(
-        RosterFailure(
-          code: RosterFailureCode.databaseError,
-          detailCode: e.detailCode,
-          cause: e,
-        ),
-      );
-    }
-  }
-
   static Result<String, RosterFailure> _validateSafeName(String raw) {
     final trimmedRaw = raw.trimLeft();
     if (_startsWithFormulaPrefix(trimmedRaw)) {
@@ -535,6 +360,13 @@ final class DriftRosterRepository implements RosterRepository {
     }
     if (isDisplayNameTooLong(normalized)) {
       return const Err(RosterFailure(code: RosterFailureCode.nameTooLong));
+    }
+    // A-020: `ad. soyad` in lower-case English letters, checked after outer
+    // and double spaces are cleaned. Letters are never changed for the user.
+    if (!isValidRosterName(normalized)) {
+      return const Err(
+        RosterFailure(code: RosterFailureCode.invalidNameFormat),
+      );
     }
     return Ok(normalized);
   }
@@ -571,9 +403,7 @@ final class DriftRosterRepository implements RosterRepository {
   /// Returns the first roster collision for an employee (null [employeeId]
   /// for a new one) taking [nameKey] and [externalId], or null if none.
   ///
-  /// A name key may never equal another employee's alias key (active or not),
-  /// otherwise matching becomes ambiguous and the roster can reach a state no
-  /// edit can resolve. Name-key uniqueness among active employees is checked
+  /// Name-key uniqueness among active employees is checked
   /// when [checkActiveUniqueness] is true; external IDs are always unique.
   Future<RosterFailureCode?> _findCollision({
     required String? employeeId,
@@ -590,15 +420,6 @@ final class DriftRosterRepository implements RosterRepository {
       if ((await nameQuery.get()).isNotEmpty) {
         return RosterFailureCode.duplicateActiveName;
       }
-    }
-
-    final aliasQuery = _db.select(_db.employeeAliases)
-      ..where((t) => t.aliasKey.equals(nameKey));
-    if (employeeId != null) {
-      aliasQuery.where((t) => t.employeeId.equals(employeeId).not());
-    }
-    if ((await aliasQuery.get()).isNotEmpty) {
-      return RosterFailureCode.nameCollidesWithAlias;
     }
 
     // External IDs are unique across all employees, active or not (S16A).
@@ -620,11 +441,5 @@ final class DriftRosterRepository implements RosterRepository {
     fullName: row.fullName,
     externalId: row.externalId,
     isActive: row.isActive == 1,
-  );
-
-  static EmployeeAlias _toDomainAlias(EmployeeAliasRow row) => EmployeeAlias(
-    id: row.id,
-    employeeId: row.employeeId,
-    aliasName: row.aliasName,
   );
 }

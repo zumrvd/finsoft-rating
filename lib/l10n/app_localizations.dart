@@ -346,17 +346,11 @@ abstract class AppLocalizations {
   /// **'Bu adda aktiv əməkdaş artıq var.'**
   String get failureRosterDuplicateActiveName;
 
-  /// No description provided for @failureRosterDuplicateAlias.
+  /// No description provided for @failureRosterInvalidNameFormat.
   ///
   /// In az, this message translates to:
-  /// **'Bu alternativ ad artıq istifadə olunur.'**
-  String get failureRosterDuplicateAlias;
-
-  /// No description provided for @failureRosterNameCollidesWithAlias.
-  ///
-  /// In az, this message translates to:
-  /// **'Bu ad başqa əməkdaşın alternativ adı ilə üst-üstə düşür.'**
-  String get failureRosterNameCollidesWithAlias;
+  /// **'Ad düzgün yazılmayıb. Ad yalnız ingilis əlifbası ilə, kiçik hərflə yazılır: ad. soyad (məsələn: orkhan. hasanov).'**
+  String get failureRosterInvalidNameFormat;
 
   /// No description provided for @failureRosterDuplicateExternalId.
   ///
@@ -369,12 +363,6 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Əməkdaş tapılmadı.'**
   String get failureRosterEmployeeNotFound;
-
-  /// No description provided for @failureRosterAliasNotFound.
-  ///
-  /// In az, this message translates to:
-  /// **'Alternativ ad tapılmadı.'**
-  String get failureRosterAliasNotFound;
 
   /// No description provided for @failureRunNotFound.
   ///

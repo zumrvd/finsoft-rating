@@ -51,13 +51,10 @@ String _roster(AppLocalizations l10n, RosterFailureCode code) => switch (code) {
   RosterFailureCode.formulaInjectionPrefix => l10n.failureRosterFormulaPrefix,
   RosterFailureCode.duplicateActiveName =>
     l10n.failureRosterDuplicateActiveName,
-  RosterFailureCode.duplicateAlias => l10n.failureRosterDuplicateAlias,
-  RosterFailureCode.nameCollidesWithAlias =>
-    l10n.failureRosterNameCollidesWithAlias,
+  RosterFailureCode.invalidNameFormat => l10n.failureRosterInvalidNameFormat,
   RosterFailureCode.duplicateExternalId =>
     l10n.failureRosterDuplicateExternalId,
   RosterFailureCode.employeeNotFound => l10n.failureRosterEmployeeNotFound,
-  RosterFailureCode.aliasNotFound => l10n.failureRosterAliasNotFound,
   RosterFailureCode.databaseError => l10n.failureDatabase,
 };
 

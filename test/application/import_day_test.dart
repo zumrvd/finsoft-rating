@@ -117,12 +117,13 @@ void main() {
     expect(checked.selectedDate, _d2);
     expect(checked.nextVersion, 1);
     expect(checked.latestFinal, isNull);
-    // "Aysel M." is not in the roster yet: blocked until S23 resolves it.
+    // A-018: the file spells every name exactly as the roster, so every
+    // row matches and the day is ready.
     expect(
       checked.ranking.issues.map((i) => i.code),
-      contains(ValidationIssueCode.unresolvedEmployee),
+      isNot(contains(ValidationIssueCode.unresolvedEmployee)),
     );
-    expect(checked.stage, ImportStage.blocked);
+    expect(checked.stage, ImportStage.ready);
 
     final draft = checked.draft!;
     expect(draft.status, RunStatus.draft);

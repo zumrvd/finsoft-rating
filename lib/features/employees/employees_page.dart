@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../page_frame.dart';
 
 /// The Employees page (embeddable). S21 shows the roster size read through
-/// the providers; S27–S28 add the list, edit, aliases and import.
+/// the providers; S27 adds the read-only list (A-019).
 final class EmployeesPage extends ConsumerWidget {
   /// Creates the [EmployeesPage].
   const EmployeesPage({super.key});

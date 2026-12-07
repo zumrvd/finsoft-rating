@@ -218,7 +218,7 @@ final class DifferentialDataset {
   /// Unique dataset identifier.
   final String datasetId;
 
-  /// Employee and alias snapshot.
+  /// Employee snapshot (no aliases, A-018).
   final RosterSnapshot roster;
 
   /// Settings and operator resolutions.
@@ -241,14 +241,6 @@ final class DifferentialDataset {
               'isActive': emp.isActive,
             },
         ],
-        'aliases': <Map<String, Object?>>[
-          for (final alias in roster.aliases)
-            <String, Object?>{
-              'id': alias.id,
-              'employeeId': alias.employeeId,
-              'aliasName': alias.aliasName,
-            },
-        ],
       },
       'settings': <String, Object?>{
         'approvedStatuses': rosterApprovedStatuses(settings),
@@ -265,7 +257,6 @@ final class DifferentialDataset {
               'confirmed': entry.value.confirmed,
               'reason': entry.value.reason,
               'mappedEmployeeId': entry.value.mappedEmployeeId,
-              'saveAlias': entry.value.saveAlias,
               'excludeRow': entry.value.excludeRow,
             },
         },
@@ -532,31 +523,33 @@ bool _stringListsEqual(List<String> a, List<String> b) {
   return true;
 }
 
-const List<({String name, String alias, String externalId})> _mockRosterPool =
-    <({String name, String alias, String externalId})>[
-      (name: 'Nigar Əliyeva', alias: 'N. Əliyeva', externalId: 'FS-101'),
-      (name: 'Elçin Hüseynov', alias: 'E. Hüseynov', externalId: 'FS-102'),
-      (name: 'Günel Qasımova', alias: 'G. Qasımova', externalId: 'FS-103'),
-      (name: 'İlkin Rzayev', alias: 'ILKIN RZAYEV', externalId: 'FS-104'),
-      (name: 'Aysel Məmmədova', alias: 'Aysel M.', externalId: 'FS-105'),
-      (name: 'Tural Quliyev', alias: 'T. Quliyev', externalId: 'FS-106'),
-      (name: 'Çinarə Babayeva', alias: 'Ç. Babayeva', externalId: 'FS-107'),
-      (name: 'Ramin Əhmədov', alias: 'R. Əhmədov', externalId: 'FS-108'),
-      (name: 'Şəfa Nəbiyeva', alias: 'Ş. Nəbiyeva', externalId: 'FS-109'),
-      (name: 'Ülvi Cəfərov', alias: 'Ü. Cəfərov', externalId: 'FS-110'),
-      (
-        name: 'Leyla İsgəndərova',
-        alias: 'L. İsgəndərova',
-        externalId: 'FS-111',
-      ),
-      (name: 'Orxan Həsənli', alias: 'O. Həsənli', externalId: 'FS-112'),
-      (name: 'Ismayıl Kərimov', alias: 'I. Kərimov', externalId: 'FS-113'),
-      (name: 'İsmayıl Qədirov', alias: 'İ. Qədirov', externalId: 'FS-114'),
-      (name: 'Səbinə Vəliyeva', alias: 'S. Vəliyeva', externalId: 'FS-115'),
-      (name: 'Zəhra Orucova', alias: 'Z. Orucova', externalId: 'FS-116'),
-      (name: 'Ömər Nəsirov', alias: 'Ö. Nəsirov', externalId: 'FS-117'),
-      (name: 'Oktay Məlikov', alias: 'O. Məlikov', externalId: 'FS-118'),
-    ];
+/// Roster pool. `shortName` is a shortened spelling that, with no aliases
+/// (A-018), never matches and must stay unresolved.
+const List<({String name, String shortName, String externalId})>
+_mockRosterPool = <({String name, String shortName, String externalId})>[
+  (name: 'Nigar Əliyeva', shortName: 'N. Əliyeva', externalId: 'FS-101'),
+  (name: 'Elçin Hüseynov', shortName: 'E. Hüseynov', externalId: 'FS-102'),
+  (name: 'Günel Qasımova', shortName: 'G. Qasımova', externalId: 'FS-103'),
+  (name: 'İlkin Rzayev', shortName: 'ILKIN RZAYEV', externalId: 'FS-104'),
+  (name: 'Aysel Məmmədova', shortName: 'Aysel M.', externalId: 'FS-105'),
+  (name: 'Tural Quliyev', shortName: 'T. Quliyev', externalId: 'FS-106'),
+  (name: 'Çinarə Babayeva', shortName: 'Ç. Babayeva', externalId: 'FS-107'),
+  (name: 'Ramin Əhmədov', shortName: 'R. Əhmədov', externalId: 'FS-108'),
+  (name: 'Şəfa Nəbiyeva', shortName: 'Ş. Nəbiyeva', externalId: 'FS-109'),
+  (name: 'Ülvi Cəfərov', shortName: 'Ü. Cəfərov', externalId: 'FS-110'),
+  (
+    name: 'Leyla İsgəndərova',
+    shortName: 'L. İsgəndərova',
+    externalId: 'FS-111',
+  ),
+  (name: 'Orxan Həsənli', shortName: 'O. Həsənli', externalId: 'FS-112'),
+  (name: 'Ismayıl Kərimov', shortName: 'I. Kərimov', externalId: 'FS-113'),
+  (name: 'İsmayıl Qədirov', shortName: 'İ. Qədirov', externalId: 'FS-114'),
+  (name: 'Səbinə Vəliyeva', shortName: 'S. Vəliyeva', externalId: 'FS-115'),
+  (name: 'Zəhra Orucova', shortName: 'Z. Orucova', externalId: 'FS-116'),
+  (name: 'Ömər Nəsirov', shortName: 'Ö. Nəsirov', externalId: 'FS-117'),
+  (name: 'Oktay Məlikov', shortName: 'O. Məlikov', externalId: 'FS-118'),
+];
 
 const List<String> _approvedTokens = <String>[
   'Approved',
@@ -587,12 +580,12 @@ const int _scenarioBucketCount = 24;
 
 /// Generates [count] deterministic synthetic [DifferentialDataset] cases
 /// driven by [seed] covering exportable runs, ties, collation edge cases,
-/// zero-sale active/inactive employees, aliases, structural flags, operator
+/// zero-sale active/inactive employees, short spellings, structural flags, operator
 /// confirmations/exclusions, total rows, and blocking failure scenarios.
 ///
 /// S14A buckets: 16 uppercase Azerbaijani statuses, 17 unknown/blank
 /// statuses, 18 empty-reason mappings, 19 ambiguous matches (duplicate
-/// external IDs and name/alias collisions), 20 wrong selected date or no
+/// external IDs and duplicate names), 20 wrong selected date or no
 /// approved rows, 21 duplicate row indices, 22 negative employee totals,
 /// 23 the `allDetailRows` file total scope.
 List<DifferentialDataset> generateDifferentialDatasets({
@@ -610,7 +603,7 @@ List<DifferentialDataset> generateDifferentialDatasets({
     final datasetId = 'ds_${(i + 1).toString().padLeft(4, '0')}';
     final rosterSize = 3 + rng.nextInt(_mockRosterPool.length - 2);
     final employees = <Employee>[];
-    final aliases = <EmployeeAlias>[];
+    final shortNames = <String, String>{};
 
     // Ensure at least one active employee in each roster.
     for (var j = 0; j < rosterSize; j++) {
@@ -626,13 +619,7 @@ List<DifferentialDataset> generateDifferentialDatasets({
         ),
       );
       if (j > 0 && rng.nextBool()) {
-        aliases.add(
-          EmployeeAlias(
-            id: 'al_${j + 1}',
-            employeeId: 'emp_${j + 1}',
-            aliasName: spec.alias,
-          ),
-        );
+        shortNames['emp_${j + 1}'] = spec.shortName;
       }
     }
 
@@ -646,8 +633,8 @@ List<DifferentialDataset> generateDifferentialDatasets({
     };
 
     // Bucket 19: two employees share an external ID (row-level ambiguity
-    // that a mapping or exclusion can clear) and, sometimes, a name/alias
-    // collision (roster-level ambiguity that always blocks).
+    // that a mapping or exclusion can clear) and, sometimes, a duplicate
+    // name key (roster-level ambiguity that always blocks).
     if (scenarioBucket == 19 && employees.length >= 3) {
       for (var k = 0; k < 2; k++) {
         final e = employees[k];
@@ -659,18 +646,18 @@ List<DifferentialDataset> generateDifferentialDatasets({
         );
       }
       if (rng.nextInt(3) == 0) {
-        aliases.add(
-          EmployeeAlias(
-            id: 'al_collide',
-            employeeId: employees[1].id,
-            aliasName: employees[2].fullName.toUpperCase(),
+        employees.add(
+          Employee(
+            id: 'emp_collide',
+            fullName: employees[2].fullName.toUpperCase(),
+            isActive: true,
           ),
         );
       }
     }
 
-    // Occasionally inject roster-level ambiguity (duplicate nameKey or
-    // multi-target alias) on bucket 15.
+    // Occasionally inject roster-level ambiguity (duplicate nameKey) on
+    // bucket 15.
     if (scenarioBucket == 15 && rng.nextBool() && employees.length >= 2) {
       employees.add(
         Employee(
@@ -681,7 +668,7 @@ List<DifferentialDataset> generateDifferentialDatasets({
       );
     }
 
-    final roster = RosterSnapshot(employees: employees, aliases: aliases);
+    final roster = RosterSnapshot(employees: employees);
     final allowZeroSaleActive = rng.nextInt(4) != 0;
     final flagZeroAmounts = rng.nextBool();
     final ceilingMinor = rng.nextBool() ? 10000000 : 250000;
@@ -845,7 +832,8 @@ List<DifferentialDataset> generateDifferentialDatasets({
           amountMinor = ceilingMinor + 5000;
         }
 
-        // Name / alias / externalId / unresolved / oversized variants.
+        // Name / short spelling / externalId / unresolved / oversized
+        // variants. A short spelling never matches (A-018).
         String? rowName = emp.fullName;
         String? rowExternalId;
         if (emp.externalId != null && rng.nextInt(3) == 0) {
@@ -853,11 +841,9 @@ List<DifferentialDataset> generateDifferentialDatasets({
         } else if (rng.nextInt(4) == 0) {
           rowName = _decorateNameForNormalization(rng, emp.fullName);
         } else {
-          final matchingAlias = aliases
-              .where((a) => a.employeeId == emp.id)
-              .firstOrNull;
-          if (matchingAlias != null && rng.nextBool()) {
-            rowName = matchingAlias.aliasName;
+          final shortName = shortNames[emp.id];
+          if (shortName != null && rng.nextInt(40) == 0) {
+            rowName = shortName;
           }
         }
 

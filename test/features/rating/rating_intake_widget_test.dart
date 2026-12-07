@@ -83,10 +83,10 @@ final class _FakeSalesSource implements SalesSource {
       amount: Money.fromMinorUnits(minor),
     );
     final rows = noStatus
-        ? [row(2, '2026-12-02', 'Nigar Əliyeva', 152050)]
+        ? [row(2, '2026-12-02', 'nigar. aliyeva', 152050)]
         : [
-            row(2, '2026-12-01', 'Nigar Əliyeva', 100000),
-            row(3, '2026-12-02', 'Elçin Hüseynov', 120000),
+            row(2, '2026-12-01', 'nigar. aliyeva', 100000),
+            row(3, '2026-12-02', 'elchin. huseynov', 120000),
           ];
     final sha = 'b' * 64;
     return Ok(

@@ -238,7 +238,7 @@ final class ImportDay {
   /// Parser profile versions.
   final ProfileRepository profiles;
 
-  /// Employees and aliases.
+  /// Employees (no aliases, A-018).
   final RosterRepository roster;
 
   /// Application settings.

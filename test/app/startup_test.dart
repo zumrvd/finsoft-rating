@@ -51,8 +51,8 @@ void main() {
   test('the mock roster is the 12 fictional blueprint employees', () {
     expect(mockRosterNames, hasLength(12));
     expect(mockRosterNames.toSet(), hasLength(12));
-    expect(mockRosterNames, contains('Aysel Məmmədova'));
-    expect(mockRosterNames, contains('Orxan Həsənli'));
+    expect(mockRosterNames, contains('aysel. mammadova'));
+    expect(mockRosterNames, contains('orkhan. hasanov'));
   });
 
   test('debug seed inserts the 12 mock employees and the default profile, '
@@ -113,7 +113,7 @@ void main() {
       empty.db,
       AuditLogService(empty.db),
       const SystemClock(),
-    ).createEmployee(fullName: 'Test İşçi', actor: AppStartup.systemActor);
+    ).createEmployee(fullName: 'test. ishchi', actor: AppStartup.systemActor);
     expect(created, isA<Ok<Employee, AppFailure>>());
     await empty.db.close();
     final notSeeded = await _start(other.path, seed: true);

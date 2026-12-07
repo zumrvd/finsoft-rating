@@ -37,130 +37,71 @@ void main() {
     });
   });
 
-  group('Employee, EmployeeAlias, and RosterSnapshot', () {
-    test(
-      'normalizes names, computes nameKey/aliasKey, and validates fields',
-      () {
-        final employee = Employee(
-          id: 'emp-1',
-          fullName: '  İlkin\u200B  Quliyev  ',
-          externalId: 'EXT-001',
-          isActive: true,
-        );
-        expect(employee.fullName, 'İlkin Quliyev');
-        expect(employee.nameKey, 'ilkin quliyev');
-        expect(employee.externalId, 'EXT-001');
-        expect(employee.isActive, isTrue);
-        expect(
-          employee,
-          equals(
-            Employee(
-              id: 'emp-1',
-              fullName: 'İlkin Quliyev',
-              externalId: 'EXT-001',
-              isActive: true,
-            ),
-          ),
-        );
-        expect(
-          employee.hashCode,
-          equals(
-            Employee(
-              id: 'emp-1',
-              fullName: 'İlkin Quliyev',
-              externalId: 'EXT-001',
-              isActive: true,
-            ).hashCode,
-          ),
-        );
-        expect(employee.toString(), contains('emp-1'));
-
-        final alias = EmployeeAlias(
-          id: 'alias-1',
-          employeeId: 'emp-1',
-          aliasName: '  ILKIN   QULIYEV ',
-        );
-        expect(alias.aliasName, 'ILKIN QULIYEV');
-        expect(alias.aliasKey, 'ilkin quliyev');
-        expect(
-          alias,
-          equals(
-            EmployeeAlias(
-              id: 'alias-1',
-              employeeId: 'emp-1',
-              aliasName: 'ILKIN QULIYEV',
-            ),
-          ),
-        );
-        expect(
-          alias.hashCode,
-          equals(
-            EmployeeAlias(
-              id: 'alias-1',
-              employeeId: 'emp-1',
-              aliasName: 'ILKIN QULIYEV',
-            ).hashCode,
-          ),
-        );
-        expect(alias.toString(), contains('alias-1'));
-
-        expect(
-          () => Employee(id: '  ', fullName: 'Aysel Vəliyeva', isActive: true),
-          throwsArgumentError,
-        );
-        expect(
-          () => Employee(id: 'emp-2', fullName: ' \u200B ', isActive: true),
-          throwsArgumentError,
-        );
-        expect(
-          () => Employee(
-            id: 'emp-3',
-            fullName: 'A' * (maxEmployeeNameLength + 1),
+  group('Employee and RosterSnapshot', () {
+    test('normalizes names, computes nameKey, and validates fields', () {
+      final employee = Employee(
+        id: 'emp-1',
+        fullName: '  İlkin\u200B  Quliyev  ',
+        externalId: 'EXT-001',
+        isActive: true,
+      );
+      expect(employee.fullName, 'İlkin Quliyev');
+      expect(employee.nameKey, 'ilkin quliyev');
+      expect(employee.externalId, 'EXT-001');
+      expect(employee.isActive, isTrue);
+      expect(
+        employee,
+        equals(
+          Employee(
+            id: 'emp-1',
+            fullName: 'İlkin Quliyev',
+            externalId: 'EXT-001',
             isActive: true,
           ),
-          throwsArgumentError,
-        );
-        expect(
-          () => EmployeeAlias(id: '', employeeId: 'emp-1', aliasName: 'Test'),
-          throwsArgumentError,
-        );
-        expect(
-          () => EmployeeAlias(id: 'a-1', employeeId: ' ', aliasName: 'Test'),
-          throwsArgumentError,
-        );
-        expect(
-          () => EmployeeAlias(id: 'a-1', employeeId: 'emp-1', aliasName: '  '),
-          throwsArgumentError,
-        );
-      },
-    );
+        ),
+      );
+      expect(
+        employee.hashCode,
+        equals(
+          Employee(
+            id: 'emp-1',
+            fullName: 'İlkin Quliyev',
+            externalId: 'EXT-001',
+            isActive: true,
+          ).hashCode,
+        ),
+      );
+      expect(employee.toString(), contains('emp-1'));
 
-    test('RosterSnapshot wraps employees and aliases as unmodifiable', () {
+      expect(
+        () => Employee(id: '  ', fullName: 'Aysel Vəliyeva', isActive: true),
+        throwsArgumentError,
+      );
+      expect(
+        () => Employee(id: 'emp-2', fullName: ' \u200B ', isActive: true),
+        throwsArgumentError,
+      );
+      expect(
+        () => Employee(
+          id: 'emp-3',
+          fullName: 'A' * (maxEmployeeNameLength + 1),
+          isActive: true,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('RosterSnapshot wraps employees as unmodifiable', () {
       final employees = <Employee>[
         Employee(id: 'emp-1', fullName: 'Aysel Məmmədova', isActive: true),
       ];
-      final aliases = <EmployeeAlias>[
-        EmployeeAlias(
-          id: 'alias-1',
-          employeeId: 'emp-1',
-          aliasName: 'Aysel Mammadova',
-        ),
-      ];
-      final roster = RosterSnapshot(employees: employees, aliases: aliases);
+      final roster = RosterSnapshot(employees: employees);
 
       employees.clear();
-      aliases.clear();
       expect(roster.employees, hasLength(1));
-      expect(roster.aliases, hasLength(1));
       expect(
         () => roster.employees.add(
           Employee(id: 'emp-2', fullName: 'Orxan Əliyev', isActive: true),
-        ),
-        throwsUnsupportedError,
-      );
-      expect(
-        () => roster.aliases.add(
-          EmployeeAlias(id: 'alias-2', employeeId: 'emp-1', aliasName: 'Aysel'),
         ),
         throwsUnsupportedError,
       );
