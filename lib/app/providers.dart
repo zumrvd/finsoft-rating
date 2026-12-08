@@ -11,6 +11,10 @@ import '../application/ports/audit_recorder.dart';
 import '../application/ports/backup_service.dart';
 import '../application/ports/clock.dart';
 import '../application/ports/file_store.dart';
+import '../application/history/correction_target.dart';
+import '../application/ports/integrity_probe.dart';
+import '../application/use_cases/verify_integrity.dart';
+import '../data/db/drift_integrity_probe.dart';
 import '../application/ports/profile_repository.dart';
 import '../application/ports/result_exporter.dart';
 import '../application/ports/roster_repository.dart';
@@ -174,6 +178,25 @@ final backupServiceProvider = Provider<BackupService>(
 );
 
 /// Copy-first staging of untrusted files.
+/// Database-side integrity checks (S30).
+final integrityProbeProvider = Provider<IntegrityProbe>(
+  (ref) => DriftIntegrityProbe(
+    ref.watch(appDatabaseProvider),
+    ref.watch(auditLogServiceProvider),
+  ),
+);
+
+/// "Bütövlüyü yoxla" (S30).
+final verifyIntegrityProvider = Provider<VerifyIntegrity>(
+  (ref) => VerifyIntegrity(
+    probe: ref.watch(integrityProbeProvider),
+    runs: ref.watch(runRepositoryProvider),
+    fileStore: ref.watch(fileStoreProvider),
+    audit: ref.watch(auditRecorderProvider),
+    actor: ref.watch(actorProvider),
+  ),
+);
+
 final fileStoreProvider = Provider<FileStore>(
   (ref) => LocalFileStore(ref.watch(clockProvider)),
 );
@@ -236,6 +259,25 @@ final class SelectedPageNotifier extends Notifier<AppPage> {
 final selectedPageProvider = NotifierProvider<SelectedPageNotifier, AppPage>(
   SelectedPageNotifier.new,
 );
+
+/// The final run a corrected version is being made for (S30), or `null`.
+/// Set on Tarixçə, read on Bugün; the two pages never import each other.
+final class CorrectionTargetNotifier extends Notifier<CorrectionTarget?> {
+  @override
+  CorrectionTarget? build() => null;
+
+  /// Starts a corrected version of [target].
+  void set(CorrectionTarget target) => state = target;
+
+  /// Leaves correction mode.
+  void clear() => state = null;
+}
+
+/// Current corrected-version target.
+final correctionTargetProvider =
+    NotifierProvider<CorrectionTargetNotifier, CorrectionTarget?>(
+      CorrectionTargetNotifier.new,
+    );
 
 /// Number of employees in the roster (active and inactive).
 final rosterCountProvider = FutureProvider<Result<int, AppFailure>>((

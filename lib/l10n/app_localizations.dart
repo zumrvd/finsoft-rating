@@ -2552,6 +2552,209 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Faylı yalnız oxu rejimində aç'**
   String get historyOpen;
+
+  /// No description provided for @failureImportCorrectionDateMismatch.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu fayl düzəliş üçün seçilmiş tarixə aid deyil. Həmin tarixin faylını seçin.'**
+  String get failureImportCorrectionDateMismatch;
+
+  /// No description provided for @failureImportCorrectionTargetChanged.
+  ///
+  /// In az, this message translates to:
+  /// **'Bu tarix üçün artıq daha yeni yekun versiya var. Düzəlişi Tarixçədən yenidən başladın.'**
+  String get failureImportCorrectionTargetChanged;
+
+  /// No description provided for @historyVerify.
+  ///
+  /// In az, this message translates to:
+  /// **'Bütövlüyü yoxla'**
+  String get historyVerify;
+
+  /// No description provided for @historyVerifying.
+  ///
+  /// In az, this message translates to:
+  /// **'Yoxlanılır…'**
+  String get historyVerifying;
+
+  /// No description provided for @historyCorrection.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş edilmiş versiya yarat'**
+  String get historyCorrection;
+
+  /// No description provided for @historyCorrectionHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Cədvəldən tarixin son yekun versiyasını seçin'**
+  String get historyCorrectionHint;
+
+  /// No description provided for @historyCorrectionBusy.
+  ///
+  /// In az, this message translates to:
+  /// **'Bugün səhifəsində fayl hələ işlənir. Bir az sonra yenidən cəhd edin.'**
+  String get historyCorrectionBusy;
+
+  /// No description provided for @historyCorrectionCloseBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Bugün səhifəsindəki açıq fayl bağlanacaq və təsdiqlənməmiş qaralama silinəcək. Davam edilsin?'**
+  String get historyCorrectionCloseBody;
+
+  /// No description provided for @correctionBanner.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş rejimi: {date} üçün v{next} hazırlanır. Yalnız bu tarixin faylını seçin. v{version} dəyişmədən qalır.'**
+  String correctionBanner(String date, int version, int next);
+
+  /// No description provided for @correctionBannerCancel.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş rejimindən çıx'**
+  String get correctionBannerCancel;
+
+  /// No description provided for @integrityTitlePassed.
+  ///
+  /// In az, this message translates to:
+  /// **'Bütövlük yoxlanıldı: hər şey qaydasındadır'**
+  String get integrityTitlePassed;
+
+  /// No description provided for @integrityTitleFailed.
+  ///
+  /// In az, this message translates to:
+  /// **'Bütövlük yoxlanışı: problem tapıldı'**
+  String get integrityTitleFailed;
+
+  /// No description provided for @integrityBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası, audit jurnalı və arxiv faylları yenidən yoxlanıldı. Heç nə dəyişdirilmədi.'**
+  String get integrityBody;
+
+  /// No description provided for @integrityDatabaseOk.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası: qaydasındadır'**
+  String get integrityDatabaseOk;
+
+  /// No description provided for @integrityDatabaseBad.
+  ///
+  /// In az, this message translates to:
+  /// **'Verilənlər bazası: zədələnib (kod: {code})'**
+  String integrityDatabaseBad(String code);
+
+  /// No description provided for @integrityTriggersOk.
+  ///
+  /// In az, this message translates to:
+  /// **'Dəyişməzlik qorunması: qaydasındadır'**
+  String get integrityTriggersOk;
+
+  /// No description provided for @integrityTriggersBad.
+  ///
+  /// In az, this message translates to:
+  /// **'Dəyişməzlik qorunması: pozulub (kod: {code})'**
+  String integrityTriggersBad(String code);
+
+  /// No description provided for @integrityAuditOk.
+  ///
+  /// In az, this message translates to:
+  /// **'Audit jurnalı: {count} qeyd, zəncir qırılmayıb'**
+  String integrityAuditOk(int count);
+
+  /// No description provided for @integrityAuditBroken.
+  ///
+  /// In az, this message translates to:
+  /// **'Audit jurnalı: zəncir {seq} nömrəli qeyddə qırılıb'**
+  String integrityAuditBroken(int seq);
+
+  /// No description provided for @integrityAuditTail.
+  ///
+  /// In az, this message translates to:
+  /// **'Audit jurnalı: son qeydlər silinib və ya dəyişdirilib'**
+  String get integrityAuditTail;
+
+  /// No description provided for @integrityAuditUnreadable.
+  ///
+  /// In az, this message translates to:
+  /// **'Audit jurnalı oxunmadı (kod: {code})'**
+  String integrityAuditUnreadable(String code);
+
+  /// No description provided for @integrityArchivesOk.
+  ///
+  /// In az, this message translates to:
+  /// **'Arxiv: {count} yekun reytinqin faylları dəyişməyib'**
+  String integrityArchivesOk(int count);
+
+  /// No description provided for @integrityArchivesBad.
+  ///
+  /// In az, this message translates to:
+  /// **'Arxiv: {count} yekun reytinqdən {failed} problemlidir'**
+  String integrityArchivesBad(int failed, int count);
+
+  /// No description provided for @integrityRunsUnreadable.
+  ///
+  /// In az, this message translates to:
+  /// **'Arxiv: reytinqlərin siyahısı oxunmadı, fayllar yoxlanılmadı'**
+  String get integrityRunsUnreadable;
+
+  /// No description provided for @integrityRunLine.
+  ///
+  /// In az, this message translates to:
+  /// **'{date} v{version}: mənbə faylı — {source}, nəticə faylı — {output}'**
+  String integrityRunLine(
+    String date,
+    int version,
+    String source,
+    String output,
+  );
+
+  /// No description provided for @integrityStateOk.
+  ///
+  /// In az, this message translates to:
+  /// **'qaydasındadır'**
+  String get integrityStateOk;
+
+  /// No description provided for @integrityStateMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'tapılmadı'**
+  String get integrityStateMissing;
+
+  /// No description provided for @integrityStateChanged.
+  ///
+  /// In az, this message translates to:
+  /// **'dəyişdirilib'**
+  String get integrityStateChanged;
+
+  /// No description provided for @integrityStateUnreadable.
+  ///
+  /// In az, this message translates to:
+  /// **'oxunmadı'**
+  String get integrityStateUnreadable;
+
+  /// No description provided for @integrityStateNotRecorded.
+  ///
+  /// In az, this message translates to:
+  /// **'yolu saxlanmayıb'**
+  String get integrityStateNotRecorded;
+
+  /// No description provided for @integrityExportTitle.
+  ///
+  /// In az, this message translates to:
+  /// **'Məlumat üçün (xəta deyil): ixrac qovluğundakı iş faylları'**
+  String get integrityExportTitle;
+
+  /// No description provided for @integrityExportLine.
+  ///
+  /// In az, this message translates to:
+  /// **'{date} v{version}: {state}'**
+  String integrityExportLine(String date, int version, String state);
+
+  /// No description provided for @integrityNotLogged.
+  ///
+  /// In az, this message translates to:
+  /// **'Diqqət: yoxlamanın nəticəsi audit jurnalına yazılmadı.'**
+  String get integrityNotLogged;
 }
 
 class _AppLocalizationsDelegate

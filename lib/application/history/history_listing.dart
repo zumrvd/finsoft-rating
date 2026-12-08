@@ -87,6 +87,13 @@ final class HistoryListing {
   /// Every final run, newest first.
   final List<HistoryRow> rows;
 
+  /// Whether [row] is the latest final version of its date, the only one
+  /// a corrected version can start from.
+  bool isLatestOfDate(HistoryRow row) => !rows.any(
+    (r) =>
+        r.run.runDate == row.run.runDate && r.run.versionNo > row.run.versionNo,
+  );
+
   /// The rows that pass [filter], in the same order.
   List<HistoryRow> filter(HistoryFilter filter) {
     final date = filter.date.trim();

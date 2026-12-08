@@ -54,6 +54,8 @@ final class ReadOnlyGrid extends StatefulWidget {
     this.cellBuilder,
     this.emptyText,
     this.filterCells,
+    this.selectedRow,
+    this.onRowTap,
     super.key,
   });
 
@@ -91,6 +93,14 @@ final class ReadOnlyGrid extends StatefulWidget {
   /// When given, the filter row shows these instead of text inputs and the
   /// caller filters [rows] itself.
   final List<Widget?>? filterCells;
+
+  /// The selected row when the caller keeps the selection ([onRowTap]
+  /// given); ignored otherwise.
+  final int? selectedRow;
+
+  /// Called with the tapped row's index. When given, the caller keeps the
+  /// selection and passes it back as [selectedRow].
+  final ValueChanged<int>? onRowTap;
 
   @override
   State<ReadOnlyGrid> createState() => _ReadOnlyGridState();
@@ -262,7 +272,8 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
   );
 
   Widget _row(int index, int position) {
-    final selected = _selected == index;
+    final selected =
+        (widget.onRowTap == null ? _selected : widget.selectedRow) == index;
     final bg = selected
         ? AppColors.selectedRow
         : position.isOdd
@@ -274,7 +285,9 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
     return GestureDetector(
       key: ValueKey('grid-row-$index'),
       behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _selected = index),
+      onTap: () => widget.onRowTap == null
+          ? setState(() => _selected = index)
+          : widget.onRowTap!(index),
       child: Container(
         height: AppSizes.gridRowHeight,
         decoration: BoxDecoration(color: bg),

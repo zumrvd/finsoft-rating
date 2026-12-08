@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S30
+Current step: S31
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -49,7 +49,7 @@ Current step: S30
 - [x] S27 İşçilər read-only list with search (A-019, DESIGN §12, D-046)
 - ~~S28 Employees Excel import~~ — cancelled (A-019; roster source pending)
 - [x] S29 Tarixçə list with filters (DESIGN §11, D-047)
-- [ ] S30 History verify and corrected version
+- [x] S30 History verify and corrected version (D-048) — M6 gate ready for review
 
 ## M7 Hardening
 - [ ] S31 Settings dialog and column-mapping UI

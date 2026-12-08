@@ -1065,5 +1065,132 @@
     }
   },
   "historyNoCount": "—",
-  "historyOpen": "Faylı yalnız oxu rejimində aç"
+  "historyOpen": "Faylı yalnız oxu rejimində aç",
+  "failureImportCorrectionDateMismatch": "Bu fayl düzəliş üçün seçilmiş tarixə aid deyil. Həmin tarixin faylını seçin.",
+  "failureImportCorrectionTargetChanged": "Bu tarix üçün artıq daha yeni yekun versiya var. Düzəlişi Tarixçədən yenidən başladın.",
+  "historyVerify": "Bütövlüyü yoxla",
+  "historyVerifying": "Yoxlanılır…",
+  "historyCorrection": "Düzəliş edilmiş versiya yarat",
+  "historyCorrectionHint": "Cədvəldən tarixin son yekun versiyasını seçin",
+  "historyCorrectionBusy": "Bugün səhifəsində fayl hələ işlənir. Bir az sonra yenidən cəhd edin.",
+  "historyCorrectionCloseBody": "Bugün səhifəsindəki açıq fayl bağlanacaq və təsdiqlənməmiş qaralama silinəcək. Davam edilsin?",
+  "correctionBanner": "Düzəliş rejimi: {date} üçün v{next} hazırlanır. Yalnız bu tarixin faylını seçin. v{version} dəyişmədən qalır.",
+  "@correctionBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "correctionBannerCancel": "Düzəliş rejimindən çıx",
+  "integrityTitlePassed": "Bütövlük yoxlanıldı: hər şey qaydasındadır",
+  "integrityTitleFailed": "Bütövlük yoxlanışı: problem tapıldı",
+  "integrityBody": "Verilənlər bazası, audit jurnalı və arxiv faylları yenidən yoxlanıldı. Heç nə dəyişdirilmədi.",
+  "integrityDatabaseOk": "Verilənlər bazası: qaydasındadır",
+  "integrityDatabaseBad": "Verilənlər bazası: zədələnib (kod: {code})",
+  "@integrityDatabaseBad": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityTriggersOk": "Dəyişməzlik qorunması: qaydasındadır",
+  "integrityTriggersBad": "Dəyişməzlik qorunması: pozulub (kod: {code})",
+  "@integrityTriggersBad": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityAuditOk": "Audit jurnalı: {count} qeyd, zəncir qırılmayıb",
+  "@integrityAuditOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityAuditBroken": "Audit jurnalı: zəncir {seq} nömrəli qeyddə qırılıb",
+  "@integrityAuditBroken": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityAuditTail": "Audit jurnalı: son qeydlər silinib və ya dəyişdirilib",
+  "integrityAuditUnreadable": "Audit jurnalı oxunmadı (kod: {code})",
+  "@integrityAuditUnreadable": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityArchivesOk": "Arxiv: {count} yekun reytinqin faylları dəyişməyib",
+  "@integrityArchivesOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityArchivesBad": "Arxiv: {count} yekun reytinqdən {failed} problemlidir",
+  "@integrityArchivesBad": {
+    "placeholders": {
+      "failed": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityRunsUnreadable": "Arxiv: reytinqlərin siyahısı oxunmadı, fayllar yoxlanılmadı",
+  "integrityRunLine": "{date} v{version}: mənbə faylı — {source}, nəticə faylı — {output}",
+  "@integrityRunLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      },
+      "source": {
+        "type": "String"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityStateOk": "qaydasındadır",
+  "integrityStateMissing": "tapılmadı",
+  "integrityStateChanged": "dəyişdirilib",
+  "integrityStateUnreadable": "oxunmadı",
+  "integrityStateNotRecorded": "yolu saxlanmayıb",
+  "integrityExportTitle": "Məlumat üçün (xəta deyil): ixrac qovluğundakı iş faylları",
+  "integrityExportLine": "{date} v{version}: {state}",
+  "@integrityExportLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "integrityNotLogged": "Diqqət: yoxlamanın nəticəsi audit jurnalına yazılmadı."
 }

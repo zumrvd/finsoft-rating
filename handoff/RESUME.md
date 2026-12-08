@@ -6,9 +6,9 @@ Paste this into the new chat:
 
 ## State (2026-12-08)
 
-- Last done: **S29** (Tarixçə list with filters; D-047). Report: `handoff/S29_report.md`. M4 gate (S26) still waits for the owner's review. S28 is cancelled (A-019).
-- Next: **S30** (History verify and corrected version). Old prompts predate the design guide, so DECISIONS and DESIGN win over them.
-- Baseline: 511 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S30** (Tarixçə `Bütövlüyü yoxla` and corrected version from history; D-048). Report: `handoff/S30_report.md`. **M6 gate ready for review**; the M4 gate (S26) also still waits for the owner's review. S28 is cancelled (A-019).
+- Next: **S31** (Settings dialog and column-mapping UI), only after the M6 gate review. Old prompts predate the design guide, so DECISIONS and DESIGN win over them.
+- Baseline: 526 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 

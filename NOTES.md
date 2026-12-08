@@ -97,3 +97,12 @@ guide does not specify and the literal reading that was taken.
 5. **Status pill width.** Scaled down instead of clipped if a label ever outgrows the 200 px column.
 6. **Status dropdown.** Bordered like the filter inputs, 12 px text, `Hamısı` first.
 7. **Open button.** Icon only (`open_in_new`, 16 px, primary) with the tooltip `Faylı yalnız oxu rejimində aç`.
+
+### S30 (Tarixçə verify and corrected version)
+
+1. **Place of the two buttons.** The guide has neither: they sit on their own right-aligned line above the checkbox row (outlined `Bütövlüyü yoxla` with a tick icon, primary `Düzəliş edilmiş versiya yarat` with a pen icon), so the guide's checkbox row is unchanged and nothing overflows at the smallest window.
+2. **Disabled correction button.** Tooltip `Cədvəldən tarixin son yekun versiyasını seçin`.
+3. **While verifying.** The button reads `Yoxlanılır…` and is locked.
+4. **Report dialog.** The shared 460 px dialog; lines with a 16 px green tick or red cross; failed runs indented in red; export-folder notes under a bold heading.
+5. **Correction banner.** The İşçilər info-line style (chip blue, info icon) with an outlined `Düzəliş rejimindən çıx` on the right; hidden inside the full-page review, which has its own bar.
+6. **Row selection on Tarixçə.** Kept by the page, so it survives filtering while the row stays visible.

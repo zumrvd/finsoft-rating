@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:rating_core/rating_core.dart';
@@ -8,6 +10,7 @@ import '../../app/issue_l10n.dart';
 import '../../app/providers.dart';
 import '../../application/output_file_name.dart';
 import '../../application/ports/app_failure.dart';
+import '../../application/history/correction_target.dart';
 import '../../application/ports/run_repository.dart';
 import '../../application/review/review_session.dart';
 import '../../application/ports/result_exporter.dart';
@@ -548,6 +551,7 @@ final class RatingController extends Notifier<RatingState> {
           );
         }
         _toast((l10n) => l10n.toastFileApproved);
+        ref.read(correctionTargetProvider.notifier).clear();
         ref.invalidate(latestFinalRunProvider);
     }
   }
@@ -716,27 +720,73 @@ final class RatingController extends Notifier<RatingState> {
     }
   }
 
-  RatingState _toState(String fileName, ImportOutcome outcome) =>
-      switch (outcome) {
-        ImportFailed(:final failure) => RatingFailed(
-          fileName: fileName,
-          failure: failure,
-        ),
-        ImportUnrecognizedLayout() => RatingLayoutUnrecognized(
-          fileName: fileName,
-          layout: outcome,
-        ),
-        ImportNeedsDateSelection() => RatingNeedsDate(
-          fileName: fileName,
-          pending: outcome,
-        ),
-        ImportPreview() => RatingPreview(fileName: fileName, preview: outcome),
-        ImportChecked() => RatingChecked.of(
-          fileName,
-          outcome,
-          outputBaseName: _export.defaultBaseName(outcome),
-        ),
+  RatingState _toState(String fileName, ImportOutcome outcome) {
+    // A corrected version started on Tarixçə takes only a file of that
+    // date while that run is still the latest final one (fail closed).
+    final refusal = ref.read(correctionTargetProvider)?.refusal(outcome);
+    if (refusal != null) {
+      final context = switch (outcome) {
+        ImportNeedsDateSelection(:final context) => context,
+        ImportPreview(:final context) => context,
+        ImportChecked(:final context) => context,
+        _ => null,
       };
+      if (context != null) unawaited(_importDay.discard(context));
+      return RatingFailed(
+        fileName: fileName,
+        failure: ImportFailure(code: refusal),
+      );
+    }
+    return switch (outcome) {
+      ImportFailed(:final failure) => RatingFailed(
+        fileName: fileName,
+        failure: failure,
+      ),
+      ImportUnrecognizedLayout() => RatingLayoutUnrecognized(
+        fileName: fileName,
+        layout: outcome,
+      ),
+      ImportNeedsDateSelection() => RatingNeedsDate(
+        fileName: fileName,
+        pending: outcome,
+      ),
+      ImportPreview() => RatingPreview(fileName: fileName, preview: outcome),
+      ImportChecked() => RatingChecked.of(
+        fileName,
+        outcome,
+        outputBaseName: _export.defaultBaseName(outcome),
+      ),
+    };
+  }
+
+  /// Whether Bugün holds a file that is not approved yet (closing it
+  /// loses that work, so Tarixçə asks first).
+  bool get hasOpenFile => switch (state) {
+    RatingIdle() || RatingFailed() => false,
+    RatingChecked(:final output) => output.done == null,
+    _ => true,
+  };
+
+  /// "Düzəliş edilmiş versiya yarat" on Tarixçə (S30): closes the current
+  /// file (an unapproved draft file still as written is deleted, as with
+  /// "Yeni fayl"), enters correction mode for [run] and shows Bugün.
+  /// Refused (returns `false`) while a file is read, checked or approved.
+  Future<bool> startCorrection(StoredRun run) async {
+    final current = state;
+    if (_busy || (current is RatingChecked && current.output.approving)) {
+      return false;
+    }
+    await _discardCurrent();
+    state = const RatingIdle();
+    ref.read(correctionTargetProvider.notifier).set(CorrectionTarget.of(run));
+    ref.read(selectedPageProvider.notifier).select(AppPage.rating);
+    return true;
+  }
+
+  /// "Düzəliş rejimindən çıx": leaves correction mode. A file already
+  /// checked for it stays as it is.
+  void cancelCorrection() =>
+      ref.read(correctionTargetProvider.notifier).clear();
 
   /// Deletes the staged copy of the file being replaced. The saved draft
   /// stays (crash recovery and replacement are S25).

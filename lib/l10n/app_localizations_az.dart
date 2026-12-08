@@ -1474,4 +1474,139 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get historyOpen => 'Faylı yalnız oxu rejimində aç';
+
+  @override
+  String get failureImportCorrectionDateMismatch =>
+      'Bu fayl düzəliş üçün seçilmiş tarixə aid deyil. Həmin tarixin faylını seçin.';
+
+  @override
+  String get failureImportCorrectionTargetChanged =>
+      'Bu tarix üçün artıq daha yeni yekun versiya var. Düzəlişi Tarixçədən yenidən başladın.';
+
+  @override
+  String get historyVerify => 'Bütövlüyü yoxla';
+
+  @override
+  String get historyVerifying => 'Yoxlanılır…';
+
+  @override
+  String get historyCorrection => 'Düzəliş edilmiş versiya yarat';
+
+  @override
+  String get historyCorrectionHint =>
+      'Cədvəldən tarixin son yekun versiyasını seçin';
+
+  @override
+  String get historyCorrectionBusy =>
+      'Bugün səhifəsində fayl hələ işlənir. Bir az sonra yenidən cəhd edin.';
+
+  @override
+  String get historyCorrectionCloseBody =>
+      'Bugün səhifəsindəki açıq fayl bağlanacaq və təsdiqlənməmiş qaralama silinəcək. Davam edilsin?';
+
+  @override
+  String correctionBanner(String date, int version, int next) {
+    return 'Düzəliş rejimi: $date üçün v$next hazırlanır. Yalnız bu tarixin faylını seçin. v$version dəyişmədən qalır.';
+  }
+
+  @override
+  String get correctionBannerCancel => 'Düzəliş rejimindən çıx';
+
+  @override
+  String get integrityTitlePassed =>
+      'Bütövlük yoxlanıldı: hər şey qaydasındadır';
+
+  @override
+  String get integrityTitleFailed => 'Bütövlük yoxlanışı: problem tapıldı';
+
+  @override
+  String get integrityBody =>
+      'Verilənlər bazası, audit jurnalı və arxiv faylları yenidən yoxlanıldı. Heç nə dəyişdirilmədi.';
+
+  @override
+  String get integrityDatabaseOk => 'Verilənlər bazası: qaydasındadır';
+
+  @override
+  String integrityDatabaseBad(String code) {
+    return 'Verilənlər bazası: zədələnib (kod: $code)';
+  }
+
+  @override
+  String get integrityTriggersOk => 'Dəyişməzlik qorunması: qaydasındadır';
+
+  @override
+  String integrityTriggersBad(String code) {
+    return 'Dəyişməzlik qorunması: pozulub (kod: $code)';
+  }
+
+  @override
+  String integrityAuditOk(int count) {
+    return 'Audit jurnalı: $count qeyd, zəncir qırılmayıb';
+  }
+
+  @override
+  String integrityAuditBroken(int seq) {
+    return 'Audit jurnalı: zəncir $seq nömrəli qeyddə qırılıb';
+  }
+
+  @override
+  String get integrityAuditTail =>
+      'Audit jurnalı: son qeydlər silinib və ya dəyişdirilib';
+
+  @override
+  String integrityAuditUnreadable(String code) {
+    return 'Audit jurnalı oxunmadı (kod: $code)';
+  }
+
+  @override
+  String integrityArchivesOk(int count) {
+    return 'Arxiv: $count yekun reytinqin faylları dəyişməyib';
+  }
+
+  @override
+  String integrityArchivesBad(int failed, int count) {
+    return 'Arxiv: $count yekun reytinqdən $failed problemlidir';
+  }
+
+  @override
+  String get integrityRunsUnreadable =>
+      'Arxiv: reytinqlərin siyahısı oxunmadı, fayllar yoxlanılmadı';
+
+  @override
+  String integrityRunLine(
+    String date,
+    int version,
+    String source,
+    String output,
+  ) {
+    return '$date v$version: mənbə faylı — $source, nəticə faylı — $output';
+  }
+
+  @override
+  String get integrityStateOk => 'qaydasındadır';
+
+  @override
+  String get integrityStateMissing => 'tapılmadı';
+
+  @override
+  String get integrityStateChanged => 'dəyişdirilib';
+
+  @override
+  String get integrityStateUnreadable => 'oxunmadı';
+
+  @override
+  String get integrityStateNotRecorded => 'yolu saxlanmayıb';
+
+  @override
+  String get integrityExportTitle =>
+      'Məlumat üçün (xəta deyil): ixrac qovluğundakı iş faylları';
+
+  @override
+  String integrityExportLine(String date, int version, String state) {
+    return '$date v$version: $state';
+  }
+
+  @override
+  String get integrityNotLogged =>
+      'Diqqət: yoxlamanın nəticəsi audit jurnalına yazılmadı.';
 }

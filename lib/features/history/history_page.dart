@@ -6,11 +6,16 @@ import '../../app/failure_l10n.dart';
 import '../../app/providers.dart';
 import '../../application/history/history_listing.dart';
 import '../../application/ports/app_failure.dart';
+import '../../application/use_cases/verify_integrity.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.dart';
+import '../rating/rating_controller.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/app_pill.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/read_only_grid.dart';
+import 'widgets/integrity_report_dialog.dart';
 
 /// Final runs as Tarixçə lists them. Read again whenever the page is built
 /// anew, so a run approved on Bugün is there.
@@ -43,6 +48,12 @@ final class HistoryPage extends ConsumerStatefulWidget {
   /// The Status filter dropdown.
   static const Key statusFilterKey = ValueKey('history-status-filter');
 
+  /// "Bütövlüyü yoxla".
+  static const Key verifyKey = ValueKey('history-verify');
+
+  /// "Düzəliş edilmiş versiya yarat".
+  static const Key correctionKey = ValueKey('history-correction');
+
   /// The open button of the run with [runId].
   static Key openKey(String runId) => ValueKey('history-open-$runId');
 
@@ -52,6 +63,8 @@ final class HistoryPage extends ConsumerStatefulWidget {
 
 final class _HistoryPageState extends ConsumerState<HistoryPage> {
   HistoryFilter _filter = const HistoryFilter();
+  String? _selectedRunId;
+  bool _verifying = false;
 
   // Kept here so the typed date survives every rebuild of the grid.
   final TextEditingController _date = TextEditingController();
@@ -84,6 +97,9 @@ final class _HistoryPageState extends ConsumerState<HistoryPage> {
 
   Widget _list(AppLocalizations l10n, HistoryListing listing) {
     final rows = listing.filter(_filter);
+    final selectedIndex = rows.indexWhere((r) => r.run.id == _selectedRunId);
+    final selected = selectedIndex < 0 ? null : rows[selectedIndex];
+    final canCorrect = selected != null && listing.isLatestOfDate(selected);
     final money = ref.watch(moneyFormatterProvider);
     String count(int? n) => n?.toString() ?? l10n.historyNoCount;
     return Column(
@@ -124,6 +140,32 @@ final class _HistoryPageState extends ConsumerState<HistoryPage> {
               ),
             ],
           ),
+        ),
+        // S30 actions, on their own line so the guide's checkbox row
+        // keeps its layout at the smallest window size.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s8,
+          children: [
+            AppButton(
+              key: HistoryPage.verifyKey,
+              label: _verifying ? l10n.historyVerifying : l10n.historyVerify,
+              icon: AppIcons.check,
+              variant: AppButtonVariant.outlined,
+              // Locked while running, so one press runs one check.
+              onPressed: _verifying ? null : _verify,
+            ),
+            Tooltip(
+              message: canCorrect ? '' : l10n.historyCorrectionHint,
+              child: AppButton(
+                key: HistoryPage.correctionKey,
+                label: l10n.historyCorrection,
+                icon: AppIcons.pen,
+                onPressed: canCorrect ? () => _startCorrection(selected) : null,
+              ),
+            ),
+          ],
         ),
         ReadOnlyGrid(
           columns: [
@@ -187,6 +229,9 @@ final class _HistoryPageState extends ConsumerState<HistoryPage> {
             _statusFilter(l10n),
             null,
           ],
+          selectedRow: selectedIndex < 0 ? null : selectedIndex,
+          onRowTap: (index) =>
+              setState(() => _selectedRunId = rows[index].run.id),
           cellBuilder: (index, column) => _cell(l10n, rows[index], column),
           emptyText: listing.rows.isEmpty
               ? l10n.historyEmpty
@@ -230,6 +275,52 @@ final class _HistoryPageState extends ConsumerState<HistoryPage> {
         );
     }
     return null;
+  }
+
+  Future<void> _verify() async {
+    setState(() => _verifying = true);
+    final IntegrityReport report;
+    try {
+      report = await ref.read(verifyIntegrityProvider).run();
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
+    if (!mounted) return;
+    await showIntegrityReport(context, report);
+  }
+
+  /// Hands the run to Bugün; an open, unapproved file there is closed
+  /// only after a yes.
+  Future<void> _startCorrection(HistoryRow row) async {
+    final rating = ref.read(ratingControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context);
+    if (rating.hasOpenFile) {
+      final yes = await showAppDialog<bool>(
+        context: context,
+        title: l10n.sureTitle,
+        body: l10n.historyCorrectionCloseBody,
+        barrierDismissible: true,
+        actionsBuilder: (dialog) => [
+          AppButton(
+            key: const ValueKey('correction-close-cancel'),
+            label: l10n.actionCancel,
+            variant: AppButtonVariant.outlined,
+            autofocus: true,
+            onPressed: () => Navigator.of(dialog).pop(false),
+          ),
+          AppButton(
+            key: const ValueKey('correction-close-yes'),
+            label: l10n.sureContinue,
+            onPressed: () => Navigator.of(dialog).pop(true),
+          ),
+        ],
+      );
+      if (yes != true) return;
+    }
+    final started = await rating.startCorrection(row.run);
+    if (!started) {
+      ref.read(toastProvider.notifier).show(l10n.historyCorrectionBusy);
+    }
   }
 
   /// Opens the archived result read-only in Excel (the archive copy, so a

@@ -212,4 +212,8 @@ String _import(AppLocalizations l10n, ImportFailureCode code) => switch (code) {
   ImportFailureCode.noCorrectionNeeded => l10n.failureImportNoCorrectionNeeded,
   ImportFailureCode.correctionTargetMissing =>
     l10n.failureImportCorrectionTargetMissing,
+  ImportFailureCode.correctionDateMismatch =>
+    l10n.failureImportCorrectionDateMismatch,
+  ImportFailureCode.correctionTargetChanged =>
+    l10n.failureImportCorrectionTargetChanged,
 };

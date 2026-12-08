@@ -16,9 +16,11 @@ import 'package:finsoft_rating/application/ports/sales_source.dart';
 import 'package:finsoft_rating/application/ports/share_actions.dart';
 import 'package:finsoft_rating/application/review/review_session.dart';
 import 'package:finsoft_rating/application/use_cases/import_day.dart';
+import 'package:finsoft_rating/features/history/history_page.dart';
 import 'package:finsoft_rating/features/rating/rating_controller.dart';
 import 'package:finsoft_rating/features/rating/rating_state.dart';
 import 'package:finsoft_rating/features/rating/widgets/control_summary.dart';
+import 'package:finsoft_rating/features/rating/widgets/correction_banner.dart';
 import 'package:finsoft_rating/features/rating/widgets/result_view.dart';
 import 'package:finsoft_rating/features/rating/widgets/review_comparison_view.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
@@ -107,6 +109,9 @@ final class _GuideSource implements SalesSource {
 final class _Disk {
   final Map<String, String> files = {};
   final List<String> archived = [];
+
+  /// Archived copies (path → SHA-256), for "Bütövlüyü yoxla".
+  final Map<String, String> archiveHashes = {};
   int writes = 0;
 
   /// How many of the next exports / archive copies fail.
@@ -224,7 +229,7 @@ final class _Files implements FileStore {
   @override
   Future<Result<String, AppFailure>> sha256OfFile(String path) async {
     if (_staged(path)) return Ok('c' * 64);
-    final sha = disk.files[path];
+    final sha = disk.files[path] ?? disk.archiveHashes[path];
     return sha == null
         ? const Err(FileStoreFailure(code: FileStoreFailureCode.sourceMissing))
         : Ok(sha);
@@ -261,13 +266,9 @@ final class _Files implements FileStore {
     }
     final target = '$archiveDir/$targetFileName';
     disk.archived.add(target);
-    return Ok(
-      StagedFile(
-        tempPath: target,
-        sha256: _staged(sourcePath) ? 'c' * 64 : disk.files[sourcePath]!,
-        byteSize: 1,
-      ),
-    );
+    final sha = _staged(sourcePath) ? 'c' * 64 : disk.files[sourcePath]!;
+    disk.archiveHashes[target] = sha;
+    return Ok(StagedFile(tempPath: target, sha256: sha, byteSize: 1));
   }
 
   @override
@@ -1371,5 +1372,192 @@ void main() {
         (_container(tester).read(ratingControllerProvider) as RatingChecked);
     expect(now.output.file!.sha256, oldSha);
     expect(now.review!.unresolvedRedCount, 0);
+  });
+
+  group('Tarixçə: verify and corrected version (S30)', () {
+    Future<void> approve(WidgetTester tester) async {
+      await _tap(tester, l10n.reviewTitle);
+      await tester.tap(find.text(l10n.reviewApproveAll(7)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('review-finish')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('finish-continue')));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.toastFileApproved), findsOneWidget);
+    }
+
+    Future<void> openHistory(WidgetTester tester) async {
+      await tester.tap(find.text(l10n.navHistory));
+      await tester.pumpAndSettle();
+      expect(find.byType(HistoryPage), findsOneWidget);
+    }
+
+    testWidgets('"Bütövlüyü yoxla" shows every check green after an '
+        'approval; a changed archive copy names the run and fails', (
+      tester,
+    ) async {
+      final disk = _Disk();
+      final app = await _pump(tester, disk: disk);
+      await approve(tester);
+      await openHistory(tester);
+
+      await tester.tap(find.byKey(HistoryPage.verifyKey));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.integrityTitlePassed), findsOneWidget);
+      expect(find.text(l10n.integrityDatabaseOk), findsOneWidget);
+      expect(find.text(l10n.integrityTriggersOk), findsOneWidget);
+      expect(find.text(l10n.integrityArchivesOk(1)), findsOneWidget);
+      // The chain had every entry before the new `integrity_verified` one.
+      final entries = (await tester.runAsync(
+        () => app.db.select(app.db.auditLog).get(),
+      ))!.length;
+      expect(find.text(l10n.integrityAuditOk(entries - 1)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('integrity-close')));
+      await tester.pumpAndSettle();
+
+      final result = disk.archiveHashes.keys.firstWhere(
+        (p) => !p.contains('source_'),
+      );
+      disk.archiveHashes[result] = '0' * 64;
+      // The exported working copy edited in Excel: information only.
+      disk.files[disk.files.keys.single] = '1' * 64;
+      await tester.tap(find.byKey(HistoryPage.verifyKey));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.integrityTitleFailed), findsOneWidget);
+      expect(find.text(l10n.integrityArchivesBad(1, 1)), findsOneWidget);
+      expect(
+        find.text(
+          l10n.integrityRunLine(
+            '2026-12-02',
+            1,
+            l10n.integrityStateOk,
+            l10n.integrityStateChanged,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.integrityExportTitle), findsOneWidget);
+      expect(
+        find.text(
+          l10n.integrityExportLine('2026-12-02', 1, l10n.integrityStateChanged),
+        ),
+        findsOneWidget,
+      );
+
+      final rows = (await tester.runAsync(
+        () => app.db.select(app.db.auditLog).get(),
+      ))!;
+      final verified = [
+        for (final r in rows)
+          if (r.actionCode == 'integrity_verified')
+            (jsonDecode(r.metadataJson) as Map<String, Object?>)['passed'],
+      ];
+      expect(verified, [true, false]);
+    });
+
+    testWidgets('"Düzəliş edilmiş versiya yarat" opens Bugün in correction '
+        'mode: another date is refused, the same date makes a v2 draft that '
+        'supersedes v1, and v1 stays final', (tester) async {
+      final app = await _pump(tester);
+      await approve(tester);
+      await openHistory(tester);
+      final button = find.byKey(HistoryPage.correctionKey);
+      expect(
+        tester.widget<AppButton>(button).onPressed,
+        isNull,
+        reason: 'no row selected',
+      );
+      await tester.tap(find.byKey(const ValueKey('grid-row-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HistoryPage), findsNothing);
+      expect(find.byKey(CorrectionBanner.bannerKey), findsOneWidget);
+      expect(
+        find.text(l10n.correctionBanner('2026-12-02', 1, 2)),
+        findsOneWidget,
+      );
+      final container = _container(tester);
+      expect(container.read(ratingControllerProvider), isA<RatingIdle>());
+
+      await _tap(tester, l10n.ratingPickFile);
+      await _tap(tester, '2026-12-01');
+      expect(
+        find.text(l10n.failureImportCorrectionDateMismatch),
+        findsOneWidget,
+      );
+      expect(container.read(ratingControllerProvider), isA<RatingFailed>());
+
+      await _tap(tester, l10n.ratingNewFile);
+      await _tap(tester, l10n.ratingPickFile);
+      await _tap(tester, '2026-12-02');
+      await _tap(tester, l10n.previewContinue);
+      expect(find.text(l10n.correctionTitle), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('correction-yes')));
+      await tester.pumpAndSettle();
+
+      final runs = (await tester.runAsync(
+        () => app.db.select(app.db.runs).get(),
+      ))!;
+      final v1 = runs.singleWhere((r) => r.versionNo == 1);
+      final v2 = runs.singleWhere((r) => r.versionNo == 2);
+      expect(v1.status, 'final');
+      expect(v2.status, 'draft');
+      expect(v2.supersedesRunId, v1.id);
+      expect(find.byKey(CorrectionBanner.bannerKey), findsOneWidget);
+
+      // Approving v2 ends correction mode.
+      await approve(tester);
+      expect(container.read(correctionTargetProvider), isNull);
+      expect(find.byKey(CorrectionBanner.bannerKey), findsNothing);
+
+      // Now only v2 (approved last, so first) can be corrected; v1 cannot.
+      await openHistory(tester);
+      await tester.tap(find.byKey(const ValueKey('grid-row-1')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppButton>(button).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('grid-row-0')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppButton>(button).onPressed, isNotNull);
+    });
+
+    testWidgets('an open, unapproved file on Bugün is closed only after a '
+        'yes; only the latest version of a date can be corrected', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await approve(tester);
+      await _tap(tester, l10n.ratingNewFile);
+      await _tap(tester, l10n.ratingPickFile);
+      await _tap(tester, '2026-12-02');
+      final container = _container(tester);
+      expect(container.read(ratingControllerProvider), isA<RatingPreview>());
+
+      await openHistory(tester);
+      await tester.tap(find.byKey(const ValueKey('grid-row-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HistoryPage.correctionKey));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.historyCorrectionCloseBody), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('correction-close-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HistoryPage), findsOneWidget);
+      expect(container.read(ratingControllerProvider), isA<RatingPreview>());
+      expect(container.read(correctionTargetProvider), isNull);
+
+      await tester.tap(find.byKey(HistoryPage.correctionKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('correction-close-yes')));
+      await tester.pumpAndSettle();
+      expect(container.read(ratingControllerProvider), isA<RatingIdle>());
+      expect(container.read(correctionTargetProvider)?.nextVersion, 2);
+      expect(find.byKey(CorrectionBanner.bannerKey), findsOneWidget);
+
+      await tester.tap(find.byKey(CorrectionBanner.cancelKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CorrectionBanner.bannerKey), findsNothing);
+      expect(container.read(correctionTargetProvider), isNull);
+    });
   });
 }

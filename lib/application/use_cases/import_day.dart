@@ -78,6 +78,14 @@ enum ImportFailureCode {
 
   /// The date has a final run but it could not be found to supersede.
   correctionTargetMissing,
+
+  /// A corrected version was started from Tarixçə for another date than
+  /// the file's (S30).
+  correctionDateMismatch,
+
+  /// The run chosen on Tarixçə is no longer the date's latest final run
+  /// (S30).
+  correctionTargetChanged,
 }
 
 /// The real steps of [ImportDay.check], reported before each starts
