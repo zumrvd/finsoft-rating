@@ -1038,6 +1038,64 @@ void main() {
     expect(runs!.single.status, 'final');
   });
 
+  testWidgets('approval stores what Tarixçə shows: orange rows, fixed and '
+      'allowed red rows, decisions and the shown total (S29)', (tester) async {
+    final app = await _pump(tester);
+    await _openWithRed(tester);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
+
+    final run = (await tester.runAsync(
+      () => app.db.select(app.db.runs).get(),
+    ))!.single;
+    expect(run.status, 'final');
+    expect(run.warnCount, 7);
+    expect(run.fixedRedCount, 0);
+    expect(run.allowedRedCount, 1);
+    expect(
+      run.decisionCount,
+      0,
+      reason: 'this mock day needs no issue decision',
+    );
+    expect(run.shownTotalMinor, 878050);
+    expect(run.grandTotalMinor, isNot(878050));
+  });
+
+  testWidgets('a red row edited back before approval is stored as fixed, '
+      'with the computed total shown (S29)', (tester) async {
+    final app = await _pump(tester);
+    await _openWithRed(tester);
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(
+      find.byKey(ReviewComparisonView.editFieldKey),
+      '2100',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+
+    final run = (await tester.runAsync(
+      () => app.db.select(app.db.runs).get(),
+    ))!.single;
+    expect(run.status, 'final');
+    expect(run.fixedRedCount, 1);
+    expect(run.allowedRedCount, 0);
+    expect(run.shownTotalMinor, run.grandTotalMinor);
+  });
+
   testWidgets('a double press approves once', (tester) async {
     final disk = _Disk();
     final app = await _pump(tester, disk: disk);

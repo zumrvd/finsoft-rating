@@ -208,12 +208,6 @@ abstract class AppLocalizations {
   /// **'Əməkdaş siyahısı yüklənir…'**
   String get employeesLoading;
 
-  /// No description provided for @historyPagePlaceholder.
-  ///
-  /// In az, this message translates to:
-  /// **'Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.'**
-  String get historyPagePlaceholder;
-
   /// No description provided for @actionClose.
   ///
   /// In az, this message translates to:
@@ -2432,6 +2426,132 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Nəticə tapılmadı'**
   String get gridNoResults;
+
+  /// No description provided for @historyLoading.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarixçə yüklənir…'**
+  String get historyLoading;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In az, this message translates to:
+  /// **'Hələ təsdiqlənmiş reytinq yoxdur.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyOnlyDifferences.
+  ///
+  /// In az, this message translates to:
+  /// **'Yalnız fərqi olanlar'**
+  String get historyOnlyDifferences;
+
+  /// No description provided for @historyOnlyAllowedRed.
+  ///
+  /// In az, this message translates to:
+  /// **'Yalnız icazəli qırmızı'**
+  String get historyOnlyAllowedRed;
+
+  /// No description provided for @historyDateHint.
+  ///
+  /// In az, this message translates to:
+  /// **'məs. 2026-11'**
+  String get historyDateHint;
+
+  /// No description provided for @historyColDate.
+  ///
+  /// In az, this message translates to:
+  /// **'Tarix'**
+  String get historyColDate;
+
+  /// No description provided for @historyColFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl'**
+  String get historyColFile;
+
+  /// No description provided for @historyColTotal.
+  ///
+  /// In az, this message translates to:
+  /// **'Cəmi'**
+  String get historyColTotal;
+
+  /// No description provided for @historyColWarn.
+  ///
+  /// In az, this message translates to:
+  /// **'Fərq'**
+  String get historyColWarn;
+
+  /// No description provided for @historyColFixed.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəldilib'**
+  String get historyColFixed;
+
+  /// No description provided for @historyColAllowed.
+  ///
+  /// In az, this message translates to:
+  /// **'İcazəli'**
+  String get historyColAllowed;
+
+  /// No description provided for @historyColStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Status'**
+  String get historyColStatus;
+
+  /// No description provided for @historyColOpen.
+  ///
+  /// In az, this message translates to:
+  /// **''**
+  String get historyColOpen;
+
+  /// No description provided for @historyStatusAll.
+  ///
+  /// In az, this message translates to:
+  /// **'Hamısı'**
+  String get historyStatusAll;
+
+  /// No description provided for @historyStatusApproved.
+  ///
+  /// In az, this message translates to:
+  /// **'Təsdiqlənib'**
+  String get historyStatusApproved;
+
+  /// No description provided for @historyStatusWithNotes.
+  ///
+  /// In az, this message translates to:
+  /// **'Qeydlərlə təsdiqlənib'**
+  String get historyStatusWithNotes;
+
+  /// No description provided for @historyStatusAllowedRed.
+  ///
+  /// In az, this message translates to:
+  /// **'İcazəli qırmızı ilə'**
+  String get historyStatusAllowedRed;
+
+  /// No description provided for @historyStatusCorrection.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş (v2)'**
+  String get historyStatusCorrection;
+
+  /// No description provided for @historyStatusCorrectionVersion.
+  ///
+  /// In az, this message translates to:
+  /// **'Düzəliş (v{version})'**
+  String historyStatusCorrectionVersion(int version);
+
+  /// No description provided for @historyNoCount.
+  ///
+  /// In az, this message translates to:
+  /// **'—'**
+  String get historyNoCount;
+
+  /// No description provided for @historyOpen.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylı yalnız oxu rejimində aç'**
+  String get historyOpen;
 }
 
 class _AppLocalizationsDelegate

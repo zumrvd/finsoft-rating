@@ -97,4 +97,51 @@ void main() {
     expect(find.text('aysel. mammadova'), findsNothing);
     expect(find.text(l10n.gridTotalItems(1)), findsOneWidget);
   });
+
+  testWidgets('custom filter cells replace the text inputs; new rows clear '
+      'the selection, a rebuild with the same rows keeps it (S29)', (
+    tester,
+  ) async {
+    var rows = _rows;
+    late StateSetter set;
+    await pumpInApp(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          set = setState;
+          return SizedBox(
+            width: 600,
+            child: ReadOnlyGrid(
+              columns: const [
+                GridColumn(label: 'A', flex: 1),
+                GridColumn(label: 'B', flex: 3),
+              ],
+              rows: [
+                for (final r in rows) [...r],
+              ],
+              filterCells: const [null, Text('custom-filter')],
+            ),
+          );
+        },
+      ),
+    );
+    expect(find.byKey(ReadOnlyGrid.filterRowKey), findsOneWidget);
+    expect(find.text('custom-filter'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.text('chinare. babayeva'));
+    await tester.pump();
+    expect(_rowDeco(tester, 'chinare. babayeva').color, AppColors.selectedRow);
+
+    set(() {}); // Same rows, new list objects.
+    await tester.pump();
+    expect(_rowDeco(tester, 'chinare. babayeva').color, AppColors.selectedRow);
+
+    set(() => rows = [_rows[0], _rows[1]]);
+    await tester.pump();
+    expect(
+      _rowDeco(tester, 'chinare. babayeva').color,
+      isNot(AppColors.selectedRow),
+    );
+  });
 }

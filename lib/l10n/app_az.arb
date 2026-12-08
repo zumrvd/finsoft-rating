@@ -59,7 +59,6 @@
     }
   },
   "employeesLoading": "Əməkdaş siyahısı yüklənir…",
-  "historyPagePlaceholder": "Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.",
   "actionClose": "Bağla",
   "actionCancel": "Ləğv et",
   "actionRetry": "Yenidən cəhd et",
@@ -1038,5 +1037,33 @@
   "employeesColStatus": "Status",
   "employeesStatusActive": "Aktiv",
   "employeesEmpty": "Siyahıda hələ aktiv işçi yoxdur.",
-  "gridNoResults": "Nəticə tapılmadı"
+  "gridNoResults": "Nəticə tapılmadı",
+  "historyLoading": "Tarixçə yüklənir…",
+  "historyEmpty": "Hələ təsdiqlənmiş reytinq yoxdur.",
+  "historyOnlyDifferences": "Yalnız fərqi olanlar",
+  "historyOnlyAllowedRed": "Yalnız icazəli qırmızı",
+  "historyDateHint": "məs. 2026-11",
+  "historyColDate": "Tarix",
+  "historyColFile": "Fayl",
+  "historyColTotal": "Cəmi",
+  "historyColWarn": "Fərq",
+  "historyColFixed": "Düzəldilib",
+  "historyColAllowed": "İcazəli",
+  "historyColStatus": "Status",
+  "historyColOpen": "",
+  "historyStatusAll": "Hamısı",
+  "historyStatusApproved": "Təsdiqlənib",
+  "historyStatusWithNotes": "Qeydlərlə təsdiqlənib",
+  "historyStatusAllowedRed": "İcazəli qırmızı ilə",
+  "historyStatusCorrection": "Düzəliş (v2)",
+  "historyStatusCorrectionVersion": "Düzəliş (v{version})",
+  "@historyStatusCorrectionVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "historyNoCount": "—",
+  "historyOpen": "Faylı yalnız oxu rejimində aç"
 }

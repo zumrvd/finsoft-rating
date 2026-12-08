@@ -189,6 +189,41 @@ class Runs extends Table {
   /// UTC ISO-8601 finalization timestamp.
   TextColumn get finalizedAt => text().named('finalized_at').nullable()();
 
+  /// Review summary, set at finalization (S29, Tarixçə): orange rows.
+  IntColumn get warnCount => integer()
+      .named('warn_count')
+      .nullable()
+      .check(const CustomExpression<bool>('warn_count >= 0'))();
+
+  /// Review summary: red rows corrected back to the computed total.
+  IntColumn get fixedRedCount => integer()
+      .named('fixed_red_count')
+      .nullable()
+      .check(const CustomExpression<bool>('fixed_red_count >= 0'))();
+
+  /// Review summary: red rows approved through dialog A (A-023).
+  IntColumn get allowedRedCount => integer()
+      .named('allowed_red_count')
+      .nullable()
+      .check(const CustomExpression<bool>('allowed_red_count >= 0'))();
+
+  /// Review summary: issue decisions taken (confirmed or excluded).
+  IntColumn get decisionCount => integer()
+      .named('decision_count')
+      .nullable()
+      .check(const CustomExpression<bool>('decision_count >= 0'))();
+
+  /// Review summary: total the final file shows (minor units; differs
+  /// from [grandTotalMinor] only by allowed red rows).
+  IntColumn get shownTotalMinor => integer()
+      .named('shown_total_minor')
+      .nullable()
+      .check(
+        const CustomExpression<bool>(
+          'shown_total_minor BETWEEN 0 AND 1000000000000000000',
+        ),
+      )();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 

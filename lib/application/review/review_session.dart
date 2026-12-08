@@ -267,7 +267,9 @@ final class ReviewSession {
     required List<ReviewAction> undoStack,
     required this.initialQueueLength,
     required this.finished,
-  }) : _shown = Map.unmodifiable(shown),
+    Set<int> everRed = const {},
+  }) : _everRed = Set.unmodifiable(everRed),
+       _shown = Map.unmodifiable(shown),
        approved = Set.unmodifiable(approved),
        allowedRed = Set.unmodifiable(allowedRed),
        undoStack = List.unmodifiable(undoStack);
@@ -313,6 +315,19 @@ final class ReviewSession {
 
   /// Whether "Bitir" was confirmed.
   final bool finished;
+
+  /// Rows that were red at some point (typed or read from the edited file).
+  final Set<int> _everRed;
+
+  /// Rows that were red and now show the computed total again
+  /// ("✕ Düzəldilib" in Tarixçə).
+  int get fixedRedCount => _everRed.where((i) => !isRed(i)).length;
+
+  /// Orange rows: rows with a reason that show the computed total.
+  int get warnRowCount => [
+    for (var i = 0; i < model.right.length; i++)
+      if (!isRed(i) && model.right[i].reason != null) i,
+  ].length;
 
   /// Total shown in the final file for row [i].
   Money shown(int i) => _shown[i] ?? model.right[i].expected;
@@ -663,6 +678,13 @@ final class ReviewSession {
     undoStack: undoStack ?? this.undoStack,
     initialQueueLength: initialQueueLength ?? this.initialQueueLength,
     finished: finished ?? this.finished,
+    everRed: shown == null
+        ? _everRed
+        : {
+            ..._everRed,
+            for (final e in shown.entries)
+              if (e.value != model.right[e.key].expected) e.key,
+          },
   );
 }
 

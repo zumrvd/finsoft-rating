@@ -249,7 +249,7 @@ void main() {
     await tester.tap(find.text(l10n.navHistory));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryPage), findsOneWidget);
-    expect(find.text(l10n.historyPagePlaceholder), findsOneWidget);
+    expect(find.text(l10n.historyEmpty), findsOneWidget);
     expect(find.byType(EmployeesPage), findsNothing);
 
     await tester.tap(find.text(l10n.navRating));

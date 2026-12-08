@@ -74,10 +74,6 @@ class AppLocalizationsAz extends AppLocalizations {
   String get employeesLoading => 'Əməkdaş siyahısı yüklənir…';
 
   @override
-  String get historyPagePlaceholder =>
-      'Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.';
-
-  @override
   String get actionClose => 'Bağla';
 
   @override
@@ -1413,4 +1409,69 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get gridNoResults => 'Nəticə tapılmadı';
+
+  @override
+  String get historyLoading => 'Tarixçə yüklənir…';
+
+  @override
+  String get historyEmpty => 'Hələ təsdiqlənmiş reytinq yoxdur.';
+
+  @override
+  String get historyOnlyDifferences => 'Yalnız fərqi olanlar';
+
+  @override
+  String get historyOnlyAllowedRed => 'Yalnız icazəli qırmızı';
+
+  @override
+  String get historyDateHint => 'məs. 2026-11';
+
+  @override
+  String get historyColDate => 'Tarix';
+
+  @override
+  String get historyColFile => 'Fayl';
+
+  @override
+  String get historyColTotal => 'Cəmi';
+
+  @override
+  String get historyColWarn => 'Fərq';
+
+  @override
+  String get historyColFixed => 'Düzəldilib';
+
+  @override
+  String get historyColAllowed => 'İcazəli';
+
+  @override
+  String get historyColStatus => 'Status';
+
+  @override
+  String get historyColOpen => '';
+
+  @override
+  String get historyStatusAll => 'Hamısı';
+
+  @override
+  String get historyStatusApproved => 'Təsdiqlənib';
+
+  @override
+  String get historyStatusWithNotes => 'Qeydlərlə təsdiqlənib';
+
+  @override
+  String get historyStatusAllowedRed => 'İcazəli qırmızı ilə';
+
+  @override
+  String get historyStatusCorrection => 'Düzəliş (v2)';
+
+  @override
+  String historyStatusCorrectionVersion(int version) {
+    return 'Düzəliş (v$version)';
+  }
+
+  @override
+  String get historyNoCount => '—';
+
+  @override
+  String get historyOpen => 'Faylı yalnız oxu rejimində aç';
 }

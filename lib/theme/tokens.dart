@@ -656,6 +656,33 @@ abstract final class AppSizes {
     horizontal: 12,
   );
 
+  /// Tarixçə top row height (DESIGN §11).
+  static const double historyTopRowHeight = 36;
+
+  /// Tarixçə checkbox size.
+  static const double historyCheckbox = 16;
+
+  /// Tarixçə grid: Tarix column.
+  static const double historyDateWidth = 110;
+
+  /// Tarixçə grid: Cəmi column.
+  static const double historyTotalWidth = 110;
+
+  /// Tarixçə grid: ⚠ Fərq column.
+  static const double historyWarnWidth = 80;
+
+  /// Tarixçə grid: ✕ Düzəldilib column.
+  static const double historyFixedWidth = 110;
+
+  /// Tarixçə grid: ✕ İcazəli column.
+  static const double historyAllowedWidth = 90;
+
+  /// Tarixçə grid: Status column.
+  static const double historyStatusWidth = 200;
+
+  /// Tarixçə grid: open button column.
+  static const double historyOpenWidth = 50;
+
   /// Rename field width.
   static const double renameFieldWidth = 230;
 

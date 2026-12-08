@@ -1551,6 +1551,68 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, RunRecord> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _warnCountMeta = const VerificationMeta(
+    'warnCount',
+  );
+  @override
+  late final GeneratedColumn<int> warnCount = GeneratedColumn<int>(
+    'warn_count',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>('warn_count >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fixedRedCountMeta = const VerificationMeta(
+    'fixedRedCount',
+  );
+  @override
+  late final GeneratedColumn<int> fixedRedCount = GeneratedColumn<int>(
+    'fixed_red_count',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>('fixed_red_count >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _allowedRedCountMeta = const VerificationMeta(
+    'allowedRedCount',
+  );
+  @override
+  late final GeneratedColumn<int> allowedRedCount = GeneratedColumn<int>(
+    'allowed_red_count',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>('allowed_red_count >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _decisionCountMeta = const VerificationMeta(
+    'decisionCount',
+  );
+  @override
+  late final GeneratedColumn<int> decisionCount = GeneratedColumn<int>(
+    'decision_count',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>('decision_count >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shownTotalMinorMeta = const VerificationMeta(
+    'shownTotalMinor',
+  );
+  @override
+  late final GeneratedColumn<int> shownTotalMinor = GeneratedColumn<int>(
+    'shown_total_minor',
+    aliasedName,
+    true,
+    check: () => const CustomExpression<bool>(
+      'shown_total_minor BETWEEN 0 AND 1000000000000000000',
+    ),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1570,6 +1632,11 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, RunRecord> {
     supersedesRunId,
     createdAt,
     finalizedAt,
+    warnCount,
+    fixedRedCount,
+    allowedRedCount,
+    decisionCount,
+    shownTotalMinor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1732,6 +1799,48 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, RunRecord> {
         ),
       );
     }
+    if (data.containsKey('warn_count')) {
+      context.handle(
+        _warnCountMeta,
+        warnCount.isAcceptableOrUnknown(data['warn_count']!, _warnCountMeta),
+      );
+    }
+    if (data.containsKey('fixed_red_count')) {
+      context.handle(
+        _fixedRedCountMeta,
+        fixedRedCount.isAcceptableOrUnknown(
+          data['fixed_red_count']!,
+          _fixedRedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('allowed_red_count')) {
+      context.handle(
+        _allowedRedCountMeta,
+        allowedRedCount.isAcceptableOrUnknown(
+          data['allowed_red_count']!,
+          _allowedRedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('decision_count')) {
+      context.handle(
+        _decisionCountMeta,
+        decisionCount.isAcceptableOrUnknown(
+          data['decision_count']!,
+          _decisionCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('shown_total_minor')) {
+      context.handle(
+        _shownTotalMinorMeta,
+        shownTotalMinor.isAcceptableOrUnknown(
+          data['shown_total_minor']!,
+          _shownTotalMinorMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1809,6 +1918,26 @@ class $RunsTable extends Runs with TableInfo<$RunsTable, RunRecord> {
         DriftSqlType.string,
         data['${effectivePrefix}finalized_at'],
       ),
+      warnCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warn_count'],
+      ),
+      fixedRedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fixed_red_count'],
+      ),
+      allowedRedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}allowed_red_count'],
+      ),
+      decisionCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}decision_count'],
+      ),
+      shownTotalMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shown_total_minor'],
+      ),
     );
   }
 
@@ -1873,6 +2002,22 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
 
   /// UTC ISO-8601 finalization timestamp.
   final String? finalizedAt;
+
+  /// Review summary, set at finalization (S29, Tarixçə): orange rows.
+  final int? warnCount;
+
+  /// Review summary: red rows corrected back to the computed total.
+  final int? fixedRedCount;
+
+  /// Review summary: red rows approved through dialog A (A-023).
+  final int? allowedRedCount;
+
+  /// Review summary: issue decisions taken (confirmed or excluded).
+  final int? decisionCount;
+
+  /// Review summary: total the final file shows (minor units; differs
+  /// from [grandTotalMinor] only by allowed red rows).
+  final int? shownTotalMinor;
   const RunRecord({
     required this.id,
     required this.runDate,
@@ -1891,6 +2036,11 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
     this.supersedesRunId,
     required this.createdAt,
     this.finalizedAt,
+    this.warnCount,
+    this.fixedRedCount,
+    this.allowedRedCount,
+    this.decisionCount,
+    this.shownTotalMinor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1925,6 +2075,21 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
     map['created_at'] = Variable<String>(createdAt);
     if (!nullToAbsent || finalizedAt != null) {
       map['finalized_at'] = Variable<String>(finalizedAt);
+    }
+    if (!nullToAbsent || warnCount != null) {
+      map['warn_count'] = Variable<int>(warnCount);
+    }
+    if (!nullToAbsent || fixedRedCount != null) {
+      map['fixed_red_count'] = Variable<int>(fixedRedCount);
+    }
+    if (!nullToAbsent || allowedRedCount != null) {
+      map['allowed_red_count'] = Variable<int>(allowedRedCount);
+    }
+    if (!nullToAbsent || decisionCount != null) {
+      map['decision_count'] = Variable<int>(decisionCount);
+    }
+    if (!nullToAbsent || shownTotalMinor != null) {
+      map['shown_total_minor'] = Variable<int>(shownTotalMinor);
     }
     return map;
   }
@@ -1962,6 +2127,21 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
       finalizedAt: finalizedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finalizedAt),
+      warnCount: warnCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warnCount),
+      fixedRedCount: fixedRedCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedRedCount),
+      allowedRedCount: allowedRedCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(allowedRedCount),
+      decisionCount: decisionCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decisionCount),
+      shownTotalMinor: shownTotalMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shownTotalMinor),
     );
   }
 
@@ -1992,6 +2172,11 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
       supersedesRunId: serializer.fromJson<String?>(json['supersedesRunId']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       finalizedAt: serializer.fromJson<String?>(json['finalizedAt']),
+      warnCount: serializer.fromJson<int?>(json['warnCount']),
+      fixedRedCount: serializer.fromJson<int?>(json['fixedRedCount']),
+      allowedRedCount: serializer.fromJson<int?>(json['allowedRedCount']),
+      decisionCount: serializer.fromJson<int?>(json['decisionCount']),
+      shownTotalMinor: serializer.fromJson<int?>(json['shownTotalMinor']),
     );
   }
   @override
@@ -2015,6 +2200,11 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
       'supersedesRunId': serializer.toJson<String?>(supersedesRunId),
       'createdAt': serializer.toJson<String>(createdAt),
       'finalizedAt': serializer.toJson<String?>(finalizedAt),
+      'warnCount': serializer.toJson<int?>(warnCount),
+      'fixedRedCount': serializer.toJson<int?>(fixedRedCount),
+      'allowedRedCount': serializer.toJson<int?>(allowedRedCount),
+      'decisionCount': serializer.toJson<int?>(decisionCount),
+      'shownTotalMinor': serializer.toJson<int?>(shownTotalMinor),
     };
   }
 
@@ -2036,6 +2226,11 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
     Value<String?> supersedesRunId = const Value.absent(),
     String? createdAt,
     Value<String?> finalizedAt = const Value.absent(),
+    Value<int?> warnCount = const Value.absent(),
+    Value<int?> fixedRedCount = const Value.absent(),
+    Value<int?> allowedRedCount = const Value.absent(),
+    Value<int?> decisionCount = const Value.absent(),
+    Value<int?> shownTotalMinor = const Value.absent(),
   }) => RunRecord(
     id: id ?? this.id,
     runDate: runDate ?? this.runDate,
@@ -2062,6 +2257,19 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
         : this.supersedesRunId,
     createdAt: createdAt ?? this.createdAt,
     finalizedAt: finalizedAt.present ? finalizedAt.value : this.finalizedAt,
+    warnCount: warnCount.present ? warnCount.value : this.warnCount,
+    fixedRedCount: fixedRedCount.present
+        ? fixedRedCount.value
+        : this.fixedRedCount,
+    allowedRedCount: allowedRedCount.present
+        ? allowedRedCount.value
+        : this.allowedRedCount,
+    decisionCount: decisionCount.present
+        ? decisionCount.value
+        : this.decisionCount,
+    shownTotalMinor: shownTotalMinor.present
+        ? shownTotalMinor.value
+        : this.shownTotalMinor,
   );
   RunRecord copyWithCompanion(RunsCompanion data) {
     return RunRecord(
@@ -2104,6 +2312,19 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
       finalizedAt: data.finalizedAt.present
           ? data.finalizedAt.value
           : this.finalizedAt,
+      warnCount: data.warnCount.present ? data.warnCount.value : this.warnCount,
+      fixedRedCount: data.fixedRedCount.present
+          ? data.fixedRedCount.value
+          : this.fixedRedCount,
+      allowedRedCount: data.allowedRedCount.present
+          ? data.allowedRedCount.value
+          : this.allowedRedCount,
+      decisionCount: data.decisionCount.present
+          ? data.decisionCount.value
+          : this.decisionCount,
+      shownTotalMinor: data.shownTotalMinor.present
+          ? data.shownTotalMinor.value
+          : this.shownTotalMinor,
     );
   }
 
@@ -2126,13 +2347,18 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
           ..write('correctionReason: $correctionReason, ')
           ..write('supersedesRunId: $supersedesRunId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('finalizedAt: $finalizedAt')
+          ..write('finalizedAt: $finalizedAt, ')
+          ..write('warnCount: $warnCount, ')
+          ..write('fixedRedCount: $fixedRedCount, ')
+          ..write('allowedRedCount: $allowedRedCount, ')
+          ..write('decisionCount: $decisionCount, ')
+          ..write('shownTotalMinor: $shownTotalMinor')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     runDate,
     versionNo,
@@ -2150,7 +2376,12 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
     supersedesRunId,
     createdAt,
     finalizedAt,
-  );
+    warnCount,
+    fixedRedCount,
+    allowedRedCount,
+    decisionCount,
+    shownTotalMinor,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2171,7 +2402,12 @@ class RunRecord extends DataClass implements Insertable<RunRecord> {
           other.correctionReason == this.correctionReason &&
           other.supersedesRunId == this.supersedesRunId &&
           other.createdAt == this.createdAt &&
-          other.finalizedAt == this.finalizedAt);
+          other.finalizedAt == this.finalizedAt &&
+          other.warnCount == this.warnCount &&
+          other.fixedRedCount == this.fixedRedCount &&
+          other.allowedRedCount == this.allowedRedCount &&
+          other.decisionCount == this.decisionCount &&
+          other.shownTotalMinor == this.shownTotalMinor);
 }
 
 class RunsCompanion extends UpdateCompanion<RunRecord> {
@@ -2192,6 +2428,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
   final Value<String?> supersedesRunId;
   final Value<String> createdAt;
   final Value<String?> finalizedAt;
+  final Value<int?> warnCount;
+  final Value<int?> fixedRedCount;
+  final Value<int?> allowedRedCount;
+  final Value<int?> decisionCount;
+  final Value<int?> shownTotalMinor;
   final Value<int> rowid;
   const RunsCompanion({
     this.id = const Value.absent(),
@@ -2211,6 +2452,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
     this.supersedesRunId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.finalizedAt = const Value.absent(),
+    this.warnCount = const Value.absent(),
+    this.fixedRedCount = const Value.absent(),
+    this.allowedRedCount = const Value.absent(),
+    this.decisionCount = const Value.absent(),
+    this.shownTotalMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RunsCompanion.insert({
@@ -2231,6 +2477,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
     this.supersedesRunId = const Value.absent(),
     required String createdAt,
     this.finalizedAt = const Value.absent(),
+    this.warnCount = const Value.absent(),
+    this.fixedRedCount = const Value.absent(),
+    this.allowedRedCount = const Value.absent(),
+    this.decisionCount = const Value.absent(),
+    this.shownTotalMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        runDate = Value(runDate),
@@ -2260,6 +2511,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
     Expression<String>? supersedesRunId,
     Expression<String>? createdAt,
     Expression<String>? finalizedAt,
+    Expression<int>? warnCount,
+    Expression<int>? fixedRedCount,
+    Expression<int>? allowedRedCount,
+    Expression<int>? decisionCount,
+    Expression<int>? shownTotalMinor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2280,6 +2536,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
       if (supersedesRunId != null) 'supersedes_run_id': supersedesRunId,
       if (createdAt != null) 'created_at': createdAt,
       if (finalizedAt != null) 'finalized_at': finalizedAt,
+      if (warnCount != null) 'warn_count': warnCount,
+      if (fixedRedCount != null) 'fixed_red_count': fixedRedCount,
+      if (allowedRedCount != null) 'allowed_red_count': allowedRedCount,
+      if (decisionCount != null) 'decision_count': decisionCount,
+      if (shownTotalMinor != null) 'shown_total_minor': shownTotalMinor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2302,6 +2563,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
     Value<String?>? supersedesRunId,
     Value<String>? createdAt,
     Value<String?>? finalizedAt,
+    Value<int?>? warnCount,
+    Value<int?>? fixedRedCount,
+    Value<int?>? allowedRedCount,
+    Value<int?>? decisionCount,
+    Value<int?>? shownTotalMinor,
     Value<int>? rowid,
   }) {
     return RunsCompanion(
@@ -2322,6 +2588,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
       supersedesRunId: supersedesRunId ?? this.supersedesRunId,
       createdAt: createdAt ?? this.createdAt,
       finalizedAt: finalizedAt ?? this.finalizedAt,
+      warnCount: warnCount ?? this.warnCount,
+      fixedRedCount: fixedRedCount ?? this.fixedRedCount,
+      allowedRedCount: allowedRedCount ?? this.allowedRedCount,
+      decisionCount: decisionCount ?? this.decisionCount,
+      shownTotalMinor: shownTotalMinor ?? this.shownTotalMinor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2380,6 +2651,21 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
     if (finalizedAt.present) {
       map['finalized_at'] = Variable<String>(finalizedAt.value);
     }
+    if (warnCount.present) {
+      map['warn_count'] = Variable<int>(warnCount.value);
+    }
+    if (fixedRedCount.present) {
+      map['fixed_red_count'] = Variable<int>(fixedRedCount.value);
+    }
+    if (allowedRedCount.present) {
+      map['allowed_red_count'] = Variable<int>(allowedRedCount.value);
+    }
+    if (decisionCount.present) {
+      map['decision_count'] = Variable<int>(decisionCount.value);
+    }
+    if (shownTotalMinor.present) {
+      map['shown_total_minor'] = Variable<int>(shownTotalMinor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2406,6 +2692,11 @@ class RunsCompanion extends UpdateCompanion<RunRecord> {
           ..write('supersedesRunId: $supersedesRunId, ')
           ..write('createdAt: $createdAt, ')
           ..write('finalizedAt: $finalizedAt, ')
+          ..write('warnCount: $warnCount, ')
+          ..write('fixedRedCount: $fixedRedCount, ')
+          ..write('allowedRedCount: $allowedRedCount, ')
+          ..write('decisionCount: $decisionCount, ')
+          ..write('shownTotalMinor: $shownTotalMinor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5524,6 +5815,11 @@ typedef $$RunsTableCreateCompanionBuilder =
       Value<String?> supersedesRunId,
       required String createdAt,
       Value<String?> finalizedAt,
+      Value<int?> warnCount,
+      Value<int?> fixedRedCount,
+      Value<int?> allowedRedCount,
+      Value<int?> decisionCount,
+      Value<int?> shownTotalMinor,
       Value<int> rowid,
     });
 typedef $$RunsTableUpdateCompanionBuilder =
@@ -5545,6 +5841,11 @@ typedef $$RunsTableUpdateCompanionBuilder =
       Value<String?> supersedesRunId,
       Value<String> createdAt,
       Value<String?> finalizedAt,
+      Value<int?> warnCount,
+      Value<int?> fixedRedCount,
+      Value<int?> allowedRedCount,
+      Value<int?> decisionCount,
+      Value<int?> shownTotalMinor,
       Value<int> rowid,
     });
 
@@ -5704,6 +6005,31 @@ class $$RunsTableFilterComposer extends Composer<_$AppDatabase, $RunsTable> {
 
   ColumnFilters<String> get finalizedAt => $composableBuilder(
     column: $table.finalizedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warnCount => $composableBuilder(
+    column: $table.warnCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fixedRedCount => $composableBuilder(
+    column: $table.fixedRedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get allowedRedCount => $composableBuilder(
+    column: $table.allowedRedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get decisionCount => $composableBuilder(
+    column: $table.decisionCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shownTotalMinor => $composableBuilder(
+    column: $table.shownTotalMinor,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5887,6 +6213,31 @@ class $$RunsTableOrderingComposer extends Composer<_$AppDatabase, $RunsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get warnCount => $composableBuilder(
+    column: $table.warnCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fixedRedCount => $composableBuilder(
+    column: $table.fixedRedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get allowedRedCount => $composableBuilder(
+    column: $table.allowedRedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decisionCount => $composableBuilder(
+    column: $table.decisionCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shownTotalMinor => $composableBuilder(
+    column: $table.shownTotalMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ParserProfilesTableOrderingComposer get parserProfileId {
     final $$ParserProfilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6003,6 +6354,29 @@ class $$RunsTableAnnotationComposer
 
   GeneratedColumn<String> get finalizedAt => $composableBuilder(
     column: $table.finalizedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warnCount =>
+      $composableBuilder(column: $table.warnCount, builder: (column) => column);
+
+  GeneratedColumn<int> get fixedRedCount => $composableBuilder(
+    column: $table.fixedRedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get allowedRedCount => $composableBuilder(
+    column: $table.allowedRedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get decisionCount => $composableBuilder(
+    column: $table.decisionCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get shownTotalMinor => $composableBuilder(
+    column: $table.shownTotalMinor,
     builder: (column) => column,
   );
 
@@ -6153,6 +6527,11 @@ class $$RunsTableTableManager
                 Value<String?> supersedesRunId = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String?> finalizedAt = const Value.absent(),
+                Value<int?> warnCount = const Value.absent(),
+                Value<int?> fixedRedCount = const Value.absent(),
+                Value<int?> allowedRedCount = const Value.absent(),
+                Value<int?> decisionCount = const Value.absent(),
+                Value<int?> shownTotalMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RunsCompanion(
                 id: id,
@@ -6172,6 +6551,11 @@ class $$RunsTableTableManager
                 supersedesRunId: supersedesRunId,
                 createdAt: createdAt,
                 finalizedAt: finalizedAt,
+                warnCount: warnCount,
+                fixedRedCount: fixedRedCount,
+                allowedRedCount: allowedRedCount,
+                decisionCount: decisionCount,
+                shownTotalMinor: shownTotalMinor,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6193,6 +6577,11 @@ class $$RunsTableTableManager
                 Value<String?> supersedesRunId = const Value.absent(),
                 required String createdAt,
                 Value<String?> finalizedAt = const Value.absent(),
+                Value<int?> warnCount = const Value.absent(),
+                Value<int?> fixedRedCount = const Value.absent(),
+                Value<int?> allowedRedCount = const Value.absent(),
+                Value<int?> decisionCount = const Value.absent(),
+                Value<int?> shownTotalMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RunsCompanion.insert(
                 id: id,
@@ -6212,6 +6601,11 @@ class $$RunsTableTableManager
                 supersedesRunId: supersedesRunId,
                 createdAt: createdAt,
                 finalizedAt: finalizedAt,
+                warnCount: warnCount,
+                fixedRedCount: fixedRedCount,
+                allowedRedCount: allowedRedCount,
+                decisionCount: decisionCount,
+                shownTotalMinor: shownTotalMinor,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

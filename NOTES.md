@@ -88,3 +88,12 @@ guide does not specify and the literal reading that was taken.
 4. **Search icon.** 16 px (the default icon size), muted.
 5. **Footer.** The shared grid footer is kept (its item count follows the search).
 
+### S29 (Tarixçə)
+
+1. **⚠ / ✕ marks.** Montserrat has neither glyph: the three count headers show the `warn` / `xcircle` icon (12 px, white) before `Fərq`, `Düzəldilib`, `İcazəli`; the first checkbox shows the two icons (orange, red) after its label.
+2. **Date format.** The Tarix column shows the ISO date (`2026-11-03`), so the guide's placeholder `məs. 2026-11` matches it.
+3. **Cəmi.** The total the final file shows (with allowed red rows it differs from the computed total), formatted like the rest of the app.
+4. **Unknown counts.** `—` for runs saved before the counts existed.
+5. **Status pill width.** Scaled down instead of clipped if a label ever outgrows the 200 px column.
+6. **Status dropdown.** Bordered like the filter inputs, 12 px text, `Hamısı` first.
+7. **Open button.** Icon only (`open_in_new`, 16 px, primary) with the tooltip `Faylı yalnız oxu rejimində aç`.

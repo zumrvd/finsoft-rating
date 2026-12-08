@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S29
+Current step: S30
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -48,7 +48,7 @@ Current step: S29
 ## M5-M6
 - [x] S27 İşçilər read-only list with search (A-019, DESIGN §12, D-046)
 - ~~S28 Employees Excel import~~ — cancelled (A-019; roster source pending)
-- [ ] S29 Tarixçə list with filters (DESIGN §11)
+- [x] S29 Tarixçə list with filters (DESIGN §11, D-047)
 - [ ] S30 History verify and corrected version
 
 ## M7 Hardening

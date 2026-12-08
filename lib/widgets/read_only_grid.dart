@@ -13,6 +13,7 @@ final class GridColumn {
     this.width,
     this.alignEnd = false,
     this.bold = false,
+    this.icon,
   });
 
   /// Header text from `app_az.arb`.
@@ -29,6 +30,10 @@ final class GridColumn {
 
   /// Bold cell text.
   final bool bold;
+
+  /// Icon before the header label (for marks the font lacks, such as ⚠
+  /// and ✕).
+  final IconData? icon;
 }
 
 /// Draws a cell as a widget (for example a pill) instead of its text;
@@ -48,6 +53,7 @@ final class ReadOnlyGrid extends StatefulWidget {
     this.showFooter = true,
     this.cellBuilder,
     this.emptyText,
+    this.filterCells,
     super.key,
   });
 
@@ -81,6 +87,11 @@ final class ReadOnlyGrid extends StatefulWidget {
   /// One row of text shown when no row is visible, if given.
   final String? emptyText;
 
+  /// Custom filter widgets, one per column (`null` leaves the cell empty).
+  /// When given, the filter row shows these instead of text inputs and the
+  /// caller filters [rows] itself.
+  final List<Widget?>? filterCells;
+
   @override
   State<ReadOnlyGrid> createState() => _ReadOnlyGridState();
 }
@@ -88,6 +99,24 @@ final class ReadOnlyGrid extends StatefulWidget {
 final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
   late final List<String> _filters = List.filled(widget.columns.length, '');
   int? _selected;
+
+  @override
+  void didUpdateWidget(ReadOnlyGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Other rows (for example after an outside filter): nothing selected.
+    if (!_sameRows(oldWidget.rows, widget.rows)) _selected = null;
+  }
+
+  static bool _sameRows(List<List<String>> a, List<List<String>> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].length != b[i].length) return false;
+      for (var c = 0; c < a[i].length; c++) {
+        if (a[i][c] != b[i][c]) return false;
+      }
+    }
+    return true;
+  }
 
   /// Indexes of rows whose cells contain every filter, case-insensitive.
   List<int> get _visible => [
@@ -111,7 +140,10 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header(),
-        if (widget.showFilterRow) _filterRow(),
+        if (widget.filterCells case final cells?)
+          _customFilterRow(cells)
+        else if (widget.showFilterRow)
+          _filterRow(),
         for (var v = 0; v < visible.length; v++) _row(visible[v], v),
         if (visible.isEmpty && widget.emptyText != null) _emptyRow(),
         if (widget.showFooter)
@@ -131,7 +163,7 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
             widget.columns[c],
             child: _cell(
               widget.columns[c],
-              Text(widget.columns[c].label, style: AppText.gridHeader),
+              _headerLabel(widget.columns[c]),
               right: c < widget.columns.length - 1
                   ? const BorderSide(color: AppColors.headerSeparator)
                   : BorderSide.none,
@@ -140,6 +172,24 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
       ],
     ),
   );
+
+  Widget _headerLabel(GridColumn column) {
+    final label = Text(
+      column.label,
+      style: AppText.gridHeader,
+      overflow: TextOverflow.ellipsis,
+    );
+    final icon = column.icon;
+    if (icon == null) return label;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.s4,
+      children: [
+        Icon(icon, size: AppSizes.pillIcon, color: AppColors.white),
+        Flexible(child: label),
+      ],
+    );
+  }
 
   Widget _filterRow() => Container(
     key: ReadOnlyGrid.filterRowKey,
@@ -178,6 +228,27 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
                     focusedBorder: _inputBorder,
                   ),
                 ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _customFilterRow(List<Widget?> cells) => Container(
+    key: ReadOnlyGrid.filterRowKey,
+    height: AppSizes.gridFilterHeight,
+    color: AppColors.white,
+    child: Row(
+      children: [
+        for (var c = 0; c < widget.columns.length; c++)
+          _sized(
+            widget.columns[c],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+              child: SizedBox(
+                height: AppSizes.gridFilterInputHeight,
+                child: c < cells.length ? cells[c] : null,
               ),
             ),
           ),

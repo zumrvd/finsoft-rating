@@ -32,6 +32,7 @@ final class FailingRunRepository implements RunRepository {
     required String archiveSourcePath,
     required String archiveOutputPath,
     required Actor actor,
+    RunReviewSummary? review,
   }) async {
     finalizeCalls++;
     if (failFinalize > 0) {
@@ -49,6 +50,7 @@ final class FailingRunRepository implements RunRepository {
       archiveSourcePath: archiveSourcePath,
       archiveOutputPath: archiveOutputPath,
       actor: actor,
+      review: review,
     );
   }
 

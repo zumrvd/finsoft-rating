@@ -15,6 +15,35 @@ enum RunStatus {
   quarantined,
 }
 
+/// What the review of a run found, stored with the final run for Tarixçə
+/// (DESIGN §11): the orange rows, the red rows corrected and allowed, the
+/// issue decisions, and the total the final file shows.
+final class RunReviewSummary {
+  /// Creates a [RunReviewSummary].
+  const RunReviewSummary({
+    required this.warnCount,
+    required this.fixedRedCount,
+    required this.allowedRedCount,
+    required this.decisionCount,
+    required this.shownTotalMinor,
+  });
+
+  /// Orange rows ("⚠ Fərq").
+  final int warnCount;
+
+  /// Red rows corrected back to the computed total ("✕ Düzəldilib").
+  final int fixedRedCount;
+
+  /// Red rows approved through dialog A ("✕ İcazəli", A-023).
+  final int allowedRedCount;
+
+  /// Issue decisions taken (confirmed warnings, excluded rows).
+  final int decisionCount;
+
+  /// Total the final file shows, in minor units.
+  final int shownTotalMinor;
+}
+
 /// Stored run header (money as exact integer minor units).
 final class StoredRun {
   /// Creates a [StoredRun].
@@ -36,6 +65,7 @@ final class StoredRun {
     this.correctionReason,
     this.supersedesRunId,
     this.finalizedAt,
+    this.review,
   });
 
   /// UUID.
@@ -88,6 +118,9 @@ final class StoredRun {
 
   /// UTC finalization time.
   final DateTime? finalizedAt;
+
+  /// The review summary, stored at finalization (`null` before).
+  final RunReviewSummary? review;
 }
 
 /// Stored ranked row of a run.
@@ -221,7 +254,9 @@ abstract interface class RunRepository {
   /// Atomically stores [ranking] as the final snapshot of the draft
   /// [draftRunId]: rows and issues first, then the status flip, then the
   /// `run_finalized` audit entry. [sourceSha256] and [versionNo] must match
-  /// the draft (the core ranking carries only the date).
+  /// the draft (the core ranking carries only the date). [review], when
+  /// given, is stored with the run; with no allowed red rows its shown
+  /// total must equal the grand total.
   Future<Result<StoredRun, AppFailure>> finalizeRun({
     required String draftRunId,
     required RankingResult ranking,
@@ -233,6 +268,7 @@ abstract interface class RunRepository {
     required String archiveSourcePath,
     required String archiveOutputPath,
     required Actor actor,
+    RunReviewSummary? review,
   });
 
   /// Records on the draft [draftRunId] the draft output file written for

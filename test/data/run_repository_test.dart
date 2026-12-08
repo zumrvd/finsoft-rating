@@ -183,6 +183,7 @@ Future<Result<StoredRun, AppFailure>> _finalize(
   String? hash,
   int? versionNo,
   List<IssueResolution>? resolutions,
+  RunReviewSummary? review,
 }) => f.runs.finalizeRun(
   draftRunId: draft.id,
   ranking: ranking ?? _ranking(f),
@@ -194,6 +195,21 @@ Future<Result<StoredRun, AppFailure>> _finalize(
   archiveSourcePath: r'C:\Mock\archive\source.xlsx',
   archiveOutputPath: r'C:\Mock\archive\output.xlsx',
   actor: _actor,
+  review: review,
+);
+
+RunReviewSummary _summary({
+  int warn = 1,
+  int fixed = 2,
+  int allowed = 0,
+  int decisions = 1,
+  int shown = _totalA + _totalB,
+}) => RunReviewSummary(
+  warnCount: warn,
+  fixedRedCount: fixed,
+  allowedRedCount: allowed,
+  decisionCount: decisions,
+  shownTotalMinor: shown,
 );
 
 void main() {
@@ -502,6 +518,78 @@ void main() {
         actor: _actor,
       );
       expect(emptyPath, _fails(RunFailureCode.invalidInput));
+    });
+  });
+
+  group('finalizeRun review summary (S29)', () {
+    test('is stored with the final run and read back', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      expect(draft.review, isNull);
+
+      _ok(await _finalize(f, draft, review: _summary()));
+
+      final stored = _ok(await f.runs.getRunDetail(draft.id)).run.review!;
+      expect(stored.warnCount, 1);
+      expect(stored.fixedRedCount, 2);
+      expect(stored.allowedRedCount, 0);
+      expect(stored.decisionCount, 1);
+      expect(stored.shownTotalMinor, _totalA + _totalB);
+    });
+
+    test('a run finalized without a summary reads back none', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final run = _ok(await _finalize(f, await _draft(f)));
+      expect(_ok(await f.runs.getRunDetail(run.id)).run.review, isNull);
+    });
+
+    test('allowed red rows may show another total', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+      _ok(await _finalize(f, draft, review: _summary(allowed: 1, shown: 7)));
+      final stored = _ok(await f.runs.getRunDetail(draft.id)).run.review!;
+      expect(stored.allowedRedCount, 1);
+      expect(stored.shownTotalMinor, 7);
+    });
+
+    test('without allowed red rows the shown total must be the grand total, '
+        'and negative counts are refused; nothing changes', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final draft = await _draft(f);
+
+      expect(
+        await _finalize(f, draft, review: _summary(shown: 7)),
+        _fails(RunFailureCode.rankingMismatch),
+      );
+      for (final bad in [
+        _summary(warn: -1),
+        _summary(fixed: -1),
+        _summary(allowed: -1),
+        _summary(decisions: -1),
+        _summary(allowed: 1, shown: -1),
+      ]) {
+        expect(
+          await _finalize(f, draft, review: bad),
+          _fails(RunFailureCode.invalidInput),
+        );
+      }
+      expect(_ok(await f.runs.findDraftRuns()), hasLength(1));
+    });
+
+    test('the stored summary of a final run cannot change', () async {
+      final f = await _build();
+      addTearDown(f.db.close);
+      final run = _ok(await _finalize(f, await _draft(f), review: _summary()));
+      await expectLater(
+        f.db.customStatement(
+          "UPDATE runs SET allowed_red_count = 5 WHERE id = '${run.id}';",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
     });
   });
 

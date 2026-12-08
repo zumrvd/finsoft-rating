@@ -364,13 +364,15 @@ final class ConfirmAndExport {
   /// the user edited it in Excel,
   /// checks the file is untouched and reads it back again, archives the
   /// source and the result (step 6, skipped for copies in [archived]),
-  /// finalizes the run (step 7), then makes the post-run backup.
+  /// finalizes the run (step 7) with the [review] summary for Tarixçə,
+  /// then makes the post-run backup.
   Future<ApprovalOutcome> approve(
     ImportChecked checked,
     DraftFile file, {
     Map<String, Money> amountOverrides = const <String, Money>{},
     List<ExportNote> notes = const <ExportNote>[],
     ArchivedFiles? archived,
+    RunReviewSummary? review,
   }) async {
     ApprovalFailed failed(AppFailure f, DraftFile at, [ArchivedFiles? a]) =>
         ApprovalFailed(failure: f, file: at, archived: a);
@@ -482,6 +484,7 @@ final class ConfirmAndExport {
       archiveSourcePath: copies.sourcePath,
       archiveOutputPath: copies.outputPath,
       actor: actor,
+      review: review,
     )) {
       case Ok(:final value):
         run = value;

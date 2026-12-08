@@ -8,6 +8,7 @@ import '../../app/issue_l10n.dart';
 import '../../app/providers.dart';
 import '../../application/output_file_name.dart';
 import '../../application/ports/app_failure.dart';
+import '../../application/ports/run_repository.dart';
 import '../../application/review/review_session.dart';
 import '../../application/ports/result_exporter.dart';
 import '../../application/use_cases/confirm_and_export.dart';
@@ -443,6 +444,18 @@ final class RatingController extends Notifier<RatingState> {
   /// finalizes the run and backs up. Locked while it runs, so a double
   /// press cannot export twice. A failure keeps the run a draft and the
   /// review open; pressing again retries with the archive copies made.
+  /// What Tarixçə shows for this run (DESIGN §11).
+  static RunReviewSummary _reviewSummary(
+    ReviewSession session,
+    ImportChecked checked,
+  ) => RunReviewSummary(
+    warnCount: session.warnRowCount,
+    fixedRedCount: session.fixedRedCount,
+    allowedRedCount: session.allowedRed.where(session.isRed).length,
+    decisionCount: checked.resolutions.length,
+    shownTotalMinor: session.shownTotal.minorUnits,
+  );
+
   Future<void> reviewFinish() async {
     final before = state;
     if (before is! RatingChecked || before.checked.needsCorrection) return;
@@ -494,6 +507,7 @@ final class RatingController extends Notifier<RatingState> {
         amountOverrides: _overrides(session),
         notes: _notes(before.checked),
         archived: output.archived,
+        review: _reviewSummary(session, before.checked),
       );
     } on Object catch (e) {
       ref.read(unexpectedErrorProvider.notifier).report(e);

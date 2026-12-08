@@ -4,11 +4,11 @@ Paste this into the new chat:
 
 > Read `AGENTS.md`, `PROGRESS.md`, `DECISIONS.md`, `NOTES.md`, `documents/DESIGN.md` and `handoff/RESUME.md`, then do the current step in `PROGRESS.md` and write the report to `handoff/Sxx_report.md`.
 
-## State (2026-12-07)
+## State (2026-12-08)
 
-- Last done: **S27** (İşçilər read-only list with search; D-046). Report: `handoff/S27_report.md`. M4 gate (S26) still waits for the owner's review.
-- Next: **S29** (Tarixçə list with filters, DESIGN §11). S28 is cancelled (A-019). Old prompts predate the design guide, so DECISIONS and DESIGN win over them.
-- Baseline: 487 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S29** (Tarixçə list with filters; D-047). Report: `handoff/S29_report.md`. M4 gate (S26) still waits for the owner's review. S28 is cancelled (A-019).
+- Next: **S30** (History verify and corrected version). Old prompts predate the design guide, so DECISIONS and DESIGN win over them.
+- Baseline: 511 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 
@@ -41,3 +41,5 @@ Paste this into the new chat:
 2. Is the guide's 11–13 px text OK?
 3. Does the letter ə look right on the owner's PC?
 4. On the owner's Windows PC: do Excel read-only, the file copy (paste into WhatsApp) and the mail draft work? They cannot be tried in the Linux test machine.
+5. Tarixçə open button: is opening the archived file read-only in Excel enough, or is the guide's read-only replay of the comparison screen wanted (S30)?
+6. Should inactive employees be listed with a grey `Deaktiv` pill (S27)?

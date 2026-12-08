@@ -220,8 +220,17 @@ final class DriftRunRepository implements RunRepository {
     required String archiveSourcePath,
     required String archiveOutputPath,
     required Actor actor,
+    RunReviewSummary? review,
   }) {
     if (!_sha256.hasMatch(outputSha256)) return _invalid('output_sha256');
+    if (review != null &&
+        (review.warnCount < 0 ||
+            review.fixedRedCount < 0 ||
+            review.allowedRedCount < 0 ||
+            review.decisionCount < 0 ||
+            review.shownTotalMinor < 0)) {
+      return _invalid('review');
+    }
     for (final (name, path) in [
       ('output_path', outputPath),
       ('archive_source_path', archiveSourcePath),
@@ -262,6 +271,12 @@ final class DriftRunRepository implements RunRepository {
         );
         final grandTotal = reconciliation.moneyAccounting.rankingTotalSum;
         if (rowSum != grandTotal.minorUnits) return _mismatch('grand_total');
+        // Only allowed red rows may make the file show another total.
+        if (review != null &&
+            review.allowedRedCount == 0 &&
+            review.shownTotalMinor != grandTotal.minorUnits) {
+          return _mismatch('shown_total');
+        }
 
         final issueCheck = _checkResolutions(
           ranking.issues,
@@ -306,6 +321,11 @@ final class DriftRunRepository implements RunRepository {
             rowsRead: Value(accounting.rowsRead),
             rowsApproved: Value(accounting.approvedCount),
             finalizedAt: Value(nowIso),
+            warnCount: Value(review?.warnCount),
+            fixedRedCount: Value(review?.fixedRedCount),
+            allowedRedCount: Value(review?.allowedRedCount),
+            decisionCount: Value(review?.decisionCount),
+            shownTotalMinor: Value(review?.shownTotalMinor),
           ),
         );
 
@@ -633,7 +653,30 @@ final class DriftRunRepository implements RunRepository {
     finalizedAt: r.finalizedAt == null
         ? null
         : DateTime.parse(r.finalizedAt!).toUtc(),
+    review: _reviewOf(r),
   );
+
+  static RunReviewSummary? _reviewOf(RunRecord r) {
+    final warn = r.warnCount;
+    final fixed = r.fixedRedCount;
+    final allowed = r.allowedRedCount;
+    final decisions = r.decisionCount;
+    final shown = r.shownTotalMinor;
+    if (warn == null ||
+        fixed == null ||
+        allowed == null ||
+        decisions == null ||
+        shown == null) {
+      return null;
+    }
+    return RunReviewSummary(
+      warnCount: warn,
+      fixedRedCount: fixed,
+      allowedRedCount: allowed,
+      decisionCount: decisions,
+      shownTotalMinor: shown,
+    );
+  }
 
   static StoredRunRow _toRow(RunRowRecord r) => StoredRunRow(
     employeeId: r.employeeId,

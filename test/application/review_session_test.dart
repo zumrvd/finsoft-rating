@@ -301,6 +301,58 @@ void main() {
     });
   });
 
+  group('Tarixçə counts (S29)', () {
+    test('a fresh review: orange rows counted, nothing fixed', () {
+      final s = ReviewSession.start(_model());
+      final orange = [
+        for (var i = 0; i < s.model.right.length; i++)
+          if (s.model.right[i].reason != null) i,
+      ];
+      expect(orange, isNotEmpty);
+      expect(s.warnRowCount, orange.length);
+      expect(
+        s.approveAll().session.warnRowCount,
+        orange.length,
+        reason: 'approving keeps the row orange in history',
+      );
+      expect(s.fixedRedCount, 0);
+    });
+
+    test('a red row set back to the computed total counts as fixed; a red '
+        'row still red does not', () {
+      final red = _withRed();
+      final g = _idx(red, 'gunel. gasimova');
+      expect(red.fixedRedCount, 0);
+      final fixed = red.editShown(g, red.model.right[g].expected).session;
+      expect(fixed.fixedRedCount, 1);
+      expect(fixed.select(g).fixedRedCount, 1);
+    });
+
+    test('an amount read back from Excel and then corrected counts as '
+        'fixed', () {
+      final start = ReviewSession.start(_model());
+      final tural = _idx(start, 'tural. guliyev');
+      final id = start.model.right[tural].employeeId;
+      final red = start.applyFileTotals({id: Money.fromMinorUnits(100)});
+      expect(red.session.fixedRedCount, 0);
+      final back = red.session.applyFileTotals({
+        id: start.model.right[tural].expected,
+      });
+      expect(back.session.fixedRedCount, 1);
+    });
+
+    test('an orange row made red no longer counts as orange', () {
+      final s = ReviewSession.start(_model());
+      final i = [
+        for (var k = 0; k < s.model.right.length; k++)
+          if (s.model.right[k].reason != null) k,
+      ].first;
+      final before = s.warnRowCount;
+      final red = s.editShown(i, Money.fromMinorUnits(12345)).session;
+      expect(red.warnRowCount, before - 1);
+    });
+  });
+
   group('applyFileTotals (A-024: amounts changed in Excel)', () {
     test('changed amounts become red rows, unchanged rows keep their '
         'approvals, and one event lists the changed employees', () {
