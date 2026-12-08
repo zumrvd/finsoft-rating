@@ -202,12 +202,6 @@ abstract class AppLocalizations {
   /// **'Ümumi elementlər: {count}'**
   String gridTotalItems(int count);
 
-  /// No description provided for @employeesCount.
-  ///
-  /// In az, this message translates to:
-  /// **'{count, plural, =0{Siyahıda hələ əməkdaş yoxdur.} other{Siyahıda {count} əməkdaş var.}}'**
-  String employeesCount(int count);
-
   /// No description provided for @employeesLoading.
   ///
   /// In az, this message translates to:
@@ -2384,6 +2378,60 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Salam,\n\n{date} tarixli gündəlik satış reytinqi əlavədədir ({file}).\n\nHörmətlə'**
   String emailBody(String date, String file);
+
+  /// No description provided for @employeesSearchHint.
+  ///
+  /// In az, this message translates to:
+  /// **'Ada görə axtar'**
+  String get employeesSearchHint;
+
+  /// No description provided for @employeesActiveCount.
+  ///
+  /// In az, this message translates to:
+  /// **'{count} aktiv'**
+  String employeesActiveCount(int count);
+
+  /// No description provided for @employeesInfo.
+  ///
+  /// In az, this message translates to:
+  /// **'Siyahı başqa mənbədən gəlir və buradan dəyişdirilmir. Adlar yalnız ingilis əlifbası ilə, kiçik hərflə yazılır: ad. soyad (məsələn: orkhan. hasanov).'**
+  String get employeesInfo;
+
+  /// No description provided for @employeesColNumber.
+  ///
+  /// In az, this message translates to:
+  /// **'№'**
+  String get employeesColNumber;
+
+  /// No description provided for @employeesColName.
+  ///
+  /// In az, this message translates to:
+  /// **'Ad (yekun faylda görünən)'**
+  String get employeesColName;
+
+  /// No description provided for @employeesColStatus.
+  ///
+  /// In az, this message translates to:
+  /// **'Status'**
+  String get employeesColStatus;
+
+  /// No description provided for @employeesStatusActive.
+  ///
+  /// In az, this message translates to:
+  /// **'Aktiv'**
+  String get employeesStatusActive;
+
+  /// No description provided for @employeesEmpty.
+  ///
+  /// In az, this message translates to:
+  /// **'Siyahıda hələ aktiv işçi yoxdur.'**
+  String get employeesEmpty;
+
+  /// No description provided for @gridNoResults.
+  ///
+  /// In az, this message translates to:
+  /// **'Nəticə tapılmadı'**
+  String get gridNoResults;
 }
 
 class _AppLocalizationsDelegate

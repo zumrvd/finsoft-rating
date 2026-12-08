@@ -6,9 +6,9 @@ Paste this into the new chat:
 
 ## State (2026-12-07)
 
-- Last done: **S26** (Excel actions, share menu, edited-file re-read; D-045). M4 gate is ready for the owner's review. Report: `handoff/S26_report.md`.
-- Next: **S27** (İşçilər read-only list with search, A-019, DESIGN §12). Its prompt predates the design guide, so DECISIONS and DESIGN win over it.
-- Baseline: 480 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S27** (İşçilər read-only list with search; D-046). Report: `handoff/S27_report.md`. M4 gate (S26) still waits for the owner's review.
+- Next: **S29** (Tarixçə list with filters, DESIGN §11). S28 is cancelled (A-019). Old prompts predate the design guide, so DECISIONS and DESIGN win over them.
+- Baseline: 487 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 

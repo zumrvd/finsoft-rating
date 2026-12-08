@@ -244,7 +244,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(EmployeesPage), findsOneWidget);
     expect(find.byType(RatingPage), findsNothing);
-    expect(find.text(l10n.employeesCount(12)), findsOneWidget);
+    expect(find.text(l10n.employeesActiveCount(12)), findsOneWidget);
 
     await tester.tap(find.text(l10n.navHistory));
     await tester.pumpAndSettle();
@@ -262,7 +262,8 @@ void main() {
     await _pumpStartedApp(tester, seed: false);
     await tester.tap(find.text(l10n.navEmployees));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.employeesCount(0)), findsOneWidget);
+    expect(find.text(l10n.employeesActiveCount(0)), findsOneWidget);
+    expect(find.text(l10n.employeesEmpty), findsOneWidget);
   });
 
   testWidgets('ExportLabels come from the ARB file', (tester) async {

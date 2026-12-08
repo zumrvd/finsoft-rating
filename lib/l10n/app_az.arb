@@ -58,14 +58,6 @@
       }
     }
   },
-  "employeesCount": "{count, plural, =0{Siyahıda hələ əməkdaş yoxdur.} other{Siyahıda {count} əməkdaş var.}}",
-  "@employeesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "employeesLoading": "Əməkdaş siyahısı yüklənir…",
   "historyPagePlaceholder": "Burada əvvəlki reytinqlərə baxacaq, onların bütövlüyünü yoxlayacaq və düzəliş edilmiş versiya yaradacaqsınız.",
   "actionClose": "Bağla",
@@ -1030,5 +1022,21 @@
         "type": "String"
       }
     }
-  }
+  },
+  "employeesSearchHint": "Ada görə axtar",
+  "employeesActiveCount": "{count} aktiv",
+  "@employeesActiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "employeesInfo": "Siyahı başqa mənbədən gəlir və buradan dəyişdirilmir. Adlar yalnız ingilis əlifbası ilə, kiçik hərflə yazılır: ad. soyad (məsələn: orkhan. hasanov).",
+  "employeesColNumber": "№",
+  "employeesColName": "Ad (yekun faylda görünən)",
+  "employeesColStatus": "Status",
+  "employeesStatusActive": "Aktiv",
+  "employeesEmpty": "Siyahıda hələ aktiv işçi yoxdur.",
+  "gridNoResults": "Nəticə tapılmadı"
 }

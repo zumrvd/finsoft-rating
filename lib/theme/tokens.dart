@@ -163,6 +163,13 @@ abstract final class AppText {
     height: 1.4,
   );
 
+  /// İşçilər info line (12 px, primary).
+  static const TextStyle infoLine = TextStyle(
+    fontSize: 12,
+    fontWeight: _n,
+    color: AppColors.primary,
+  );
+
   /// Share menu item (13 px, primary2).
   static const TextStyle menuItem = TextStyle(
     fontSize: 13,
@@ -630,6 +637,24 @@ abstract final class AppSizes {
 
   /// Share menu item horizontal padding.
   static const double menuItemPadH = 10;
+
+  /// İşçilər search field (DESIGN §12).
+  static const double employeesSearchWidth = 260;
+
+  /// İşçilər search field height.
+  static const double employeesSearchHeight = 32;
+
+  /// İşçilər grid: № column.
+  static const double employeesNumberWidth = 50;
+
+  /// İşçilər grid: Status column.
+  static const double employeesStatusWidth = 110;
+
+  /// İşçilər info line padding (8 × 12).
+  static const EdgeInsets employeesInfoPadding = EdgeInsets.symmetric(
+    vertical: 8,
+    horizontal: 12,
+  );
 
   /// Rename field width.
   static const double renameFieldWidth = 230;

@@ -12,6 +12,7 @@ final class GridColumn {
     this.flex = 1,
     this.width,
     this.alignEnd = false,
+    this.bold = false,
   });
 
   /// Header text from `app_az.arb`.
@@ -25,7 +26,14 @@ final class GridColumn {
 
   /// Right-align the cells (numbers).
   final bool alignEnd;
+
+  /// Bold cell text.
+  final bool bold;
 }
+
+/// Draws a cell as a widget (for example a pill) instead of its text;
+/// returns `null` to keep the text.
+typedef GridCellBuilder = Widget? Function(int row, int column);
 
 /// The guide's read-only data grid (DESIGN.md Step 7): a 28 px primary
 /// header, an optional filter row, 27 px zebra rows with single selection,
@@ -38,6 +46,8 @@ final class ReadOnlyGrid extends StatefulWidget {
     required this.rows,
     this.showFilterRow = false,
     this.showFooter = true,
+    this.cellBuilder,
+    this.emptyText,
     super.key,
   });
 
@@ -64,6 +74,12 @@ final class ReadOnlyGrid extends StatefulWidget {
 
   /// Whether to show the footer (page sizes and item count).
   final bool showFooter;
+
+  /// Optional widget cells.
+  final GridCellBuilder? cellBuilder;
+
+  /// One row of text shown when no row is visible, if given.
+  final String? emptyText;
 
   @override
   State<ReadOnlyGrid> createState() => _ReadOnlyGridState();
@@ -97,6 +113,7 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
         _header(),
         if (widget.showFilterRow) _filterRow(),
         for (var v = 0; v < visible.length; v++) _row(visible[v], v),
+        if (visible.isEmpty && widget.emptyText != null) _emptyRow(),
         if (widget.showFooter)
           _footer(AppLocalizations.of(context), visible.length),
       ],
@@ -197,11 +214,14 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
                 widget.columns[c],
                 child: _cell(
                   widget.columns[c],
-                  Text(
-                    widget.rows[index][c],
-                    style: style,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  widget.cellBuilder?.call(index, c) ??
+                      Text(
+                        widget.rows[index][c],
+                        style: widget.columns[c].bold
+                            ? style.copyWith(fontWeight: FontWeight.bold)
+                            : style,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   right: const BorderSide(color: AppColors.gridLine),
                   bottom: const BorderSide(color: AppColors.gridLine),
                 ),
@@ -211,6 +231,18 @@ final class _ReadOnlyGridState extends State<ReadOnlyGrid> {
       ),
     );
   }
+
+  Widget _emptyRow() => Container(
+    key: const ValueKey('grid-empty'),
+    height: AppSizes.gridRowHeight,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+    alignment: Alignment.centerLeft,
+    decoration: const BoxDecoration(
+      color: AppColors.white,
+      border: Border(bottom: BorderSide(color: AppColors.gridLine)),
+    ),
+    child: Text(widget.emptyText!, style: AppText.gridCell),
+  );
 
   /// A fixed-width column, or a flexible share of what is left.
   Widget _sized(GridColumn column, {required Widget child}) =>

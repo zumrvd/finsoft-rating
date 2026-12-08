@@ -71,17 +71,6 @@ class AppLocalizationsAz extends AppLocalizations {
   }
 
   @override
-  String employeesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Siyahıda $count əməkdaş var.',
-      zero: 'Siyahıda hələ əməkdaş yoxdur.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get employeesLoading => 'Əməkdaş siyahısı yüklənir…';
 
   @override
@@ -1394,4 +1383,34 @@ class AppLocalizationsAz extends AppLocalizations {
   String emailBody(String date, String file) {
     return 'Salam,\n\n$date tarixli gündəlik satış reytinqi əlavədədir ($file).\n\nHörmətlə';
   }
+
+  @override
+  String get employeesSearchHint => 'Ada görə axtar';
+
+  @override
+  String employeesActiveCount(int count) {
+    return '$count aktiv';
+  }
+
+  @override
+  String get employeesInfo =>
+      'Siyahı başqa mənbədən gəlir və buradan dəyişdirilmir. Adlar yalnız ingilis əlifbası ilə, kiçik hərflə yazılır: ad. soyad (məsələn: orkhan. hasanov).';
+
+  @override
+  String get employeesColNumber => '№';
+
+  @override
+  String get employeesColName => 'Ad (yekun faylda görünən)';
+
+  @override
+  String get employeesColStatus => 'Status';
+
+  @override
+  String get employeesStatusActive => 'Aktiv';
+
+  @override
+  String get employeesEmpty => 'Siyahıda hələ aktiv işçi yoxdur.';
+
+  @override
+  String get gridNoResults => 'Nəticə tapılmadı';
 }

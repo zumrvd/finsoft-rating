@@ -315,6 +315,15 @@ Format per entry: ID, date, decision, reason, status.
   - The S26 prompt's success banner with path and SHA-256 and its `Yeni reytinq hesabla` button are not built: the guide's result card is binding (A-017) and already has `Yeni fayl`.
   - No new package. `packages/rating_core` and `documents/` unchanged.
   - *Status:* Confirmed (A-024, A-025); share mechanics Assumed (safest default).
+- **D-046** (2026-12-08) S27 İşçilər read-only list (A-018, A-019, DESIGN §12; the S27 prompt's ManageRoster, edit dialog, aliases, deactivate/reactivate and import button are cancelled by A-018/A-019 and not built).
+  - `RosterListing` (pure, `lib/application/roster/`): active employees only, sorted with the core `AzerbaijaniCollation` (ties by employee ID, so the order never changes), numbered from 1. Search = case-insensitive contains-match on the name key (`buildNameKey`, so `I`/`İ`/`ı`/`i` count as one letter, as in name matching); the hits are numbered again from 1; a blank query lists everyone.
+  - Page per the guide: search field (260 × 32, magnifier at the left, `Ada görə axtar`), `{n} aktiv` (the active count, not the hit count), the info line, and the grid `№` 50 / `Ad (yekun faylda görünən)` flex bold / `Status` 110 with the ok pill `Aktiv`. The guide's `Alternativ yazılış (FinSoft)` column is not built (A-018).
+  - Inactive employees are not listed: the guide's status column only knows `Aktiv`, and the chief cannot change anyone (A-019). They stay in the database for history and the core rules.
+  - Empty states: `Siyahıda hələ aktiv işçi yoxdur.` for an empty roster, `Nəticə tapılmadı` when the search finds nothing (the same text the guide uses for Tarixçə).
+  - `ReadOnlyGrid` gained a bold column option, an optional widget cell (for pills; Tarixçə needs it too) and an optional one-row empty text. A new search clears the row selection.
+  - The page reads the roster through `rosterListingProvider` each time it opens (no edit path exists, so nothing else refreshes it).
+  - No new package. `packages/rating_core` and `documents/` unchanged.
+  - *Status:* Confirmed (A-019); inactive-hidden Assumed (safest literal reading).
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 

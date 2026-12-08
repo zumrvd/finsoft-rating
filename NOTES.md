@@ -80,3 +80,11 @@ guide does not specify and the literal reading that was taken.
 5. **Re-read toast.** `Excel-dəki dəyişikliklər oxundu: N məbləğ fərqlidir` (not in the guide).
 6. **Bottom bar status.** Two lines at most, cut with an ellipsis; the toast carries the full text.
 
+### S27 (İşçilər)
+
+1. **Inactive employees.** Not listed; the status column only ever shows `Aktiv`.
+2. **Empty roster.** One grid row: `Siyahıda hələ aktiv işçi yoxdur.`; no match: `Nəticə tapılmadı`.
+3. **Count.** `{n} aktiv` counts all active employees and does not change while searching.
+4. **Search icon.** 16 px (the default icon size), muted.
+5. **Footer.** The shared grid footer is kept (its item count follows the search).
+
