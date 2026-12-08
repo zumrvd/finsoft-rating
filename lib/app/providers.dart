@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:rating_core/rating_core.dart';
 
+import '../application/ports/share_actions.dart';
 import '../application/ports/actor.dart';
 import '../application/ports/app_failure.dart';
 import '../application/ports/audit_recorder.dart';
@@ -18,6 +19,7 @@ import '../application/ports/sales_source.dart';
 import '../application/ports/settings_repository.dart';
 import '../application/use_cases/confirm_and_export.dart';
 import '../application/use_cases/import_day.dart';
+import '../data/system/windows_share_actions.dart';
 import '../data/audit/audit_log_service.dart';
 import '../data/audit/drift_audit_recorder.dart';
 import '../data/backup/sqlite_backup_service.dart';
@@ -174,6 +176,12 @@ final backupServiceProvider = Provider<BackupService>(
 /// Copy-first staging of untrusted files.
 final fileStoreProvider = Provider<FileStore>(
   (ref) => LocalFileStore(ref.watch(clockProvider)),
+);
+
+/// Opens the result file in Excel or Explorer, or puts it on the
+/// clipboard (S26). Nothing is sent automatically.
+final shareActionsProvider = Provider<ShareActions>(
+  (ref) => const WindowsShareActions(),
 );
 
 /// Reads a day's sales from a FinSoft `.xlsx` export.

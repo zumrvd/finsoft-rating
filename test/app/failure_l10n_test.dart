@@ -5,6 +5,8 @@ import 'package:finsoft_rating/application/ports/backup_service.dart';
 import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/result_exporter.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
+import 'package:finsoft_rating/application/ports/share_actions.dart';
+import 'package:finsoft_rating/application/use_cases/confirm_and_export.dart';
 import 'package:finsoft_rating/application/use_cases/import_day.dart';
 import 'package:finsoft_rating/data/excel/excel_gate_failure.dart';
 import 'package:finsoft_rating/l10n/app_localizations.dart';
@@ -71,6 +73,23 @@ void main() {
     }
     for (final c in ImportFailureCode.values) {
       expectSpecific(ImportFailure(code: c));
+    }
+    for (final c in ExportFlowFailureCode.values) {
+      expectSpecific(ExportFlowFailure(code: c));
+    }
+    for (final p in EditedFileProblem.values) {
+      final message = failureMessage(
+        l10n,
+        EditedFileFailure(problem: p, cell: 'D7'),
+      );
+      expectSpecific(EditedFileFailure(problem: p, cell: 'D7'));
+      // Every row-level problem names its cell.
+      if (p.index >= EditedFileProblem.nameChanged.index) {
+        expect(message, contains('D7'), reason: '$p');
+      }
+    }
+    for (final c in ShareFailureCode.values) {
+      expectSpecific(ShareFailure(code: c));
     }
   });
 

@@ -277,6 +277,56 @@ final class ExportFailure extends AppFailure {
 }
 
 /// Writes a ranking to a verified result file that never overwrites another.
+/// Why a draft file edited in Excel could not be read back (A-024).
+enum EditedFileProblem {
+  /// The file fails a safety check or cannot be parsed.
+  unreadable,
+
+  /// The reading did not finish in time.
+  timeout,
+
+  /// The ranking sheet is missing or was renamed.
+  sheetMissing,
+
+  /// A ranking row holds a name that is not one of the day's employees
+  /// (rows added, deleted or renamed).
+  nameChanged,
+
+  /// A name appears twice.
+  nameRepeated,
+
+  /// An amount cell is empty or holds text.
+  amountNotNumber,
+
+  /// An amount is negative.
+  amountNegative,
+
+  /// An amount has more than 2 decimals or is out of range.
+  amountInvalid,
+}
+
+/// Typed failure of [ResultExporter.readShownTotals].
+final class EditedFileFailure extends AppFailure {
+  /// Creates an [EditedFileFailure].
+  const EditedFileFailure({
+    required this.problem,
+    this.cell,
+    super.detailCode,
+    super.cause,
+  });
+
+  /// What is wrong.
+  final EditedFileProblem problem;
+
+  /// The cell it is about (for example `D7`), if any.
+  final String? cell;
+
+  @override
+  String toString() =>
+      'EditedFileFailure(problem: ${problem.name}, cell: $cell, '
+      'detailCode: $detailCode)';
+}
+
 abstract interface class ResultExporter {
   /// Exports [request]; on any failure no final file is left behind.
   Future<Result<ExportResult, AppFailure>> export(ExportRequest request);
@@ -285,6 +335,15 @@ abstract interface class ResultExporter {
   /// workbook [request] describes (the read-back of the export, run again
   /// before approval). A mismatch fails with `fileMismatch`.
   Future<Result<void, AppFailure>> verifyFile(
+    ExportRequest request,
+    String path,
+  );
+
+  /// Reads the amounts of a draft file the user edited in Excel (A-024):
+  /// every ranked employee of [request] with the amount the file now
+  /// shows, keyed by employee ID. Anything else in the file is ignored.
+  /// Fails with [EditedFileFailure] (fail closed).
+  Future<Result<Map<String, Money>, AppFailure>> readShownTotals(
     ExportRequest request,
     String path,
   );

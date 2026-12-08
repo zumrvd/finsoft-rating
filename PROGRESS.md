@@ -1,6 +1,6 @@
 # Progress
 
-Current step: S26
+Current step: S27
 
 ## M0 Scaffold
 - [x] S01 Project skeleton, rules, progress files
@@ -43,7 +43,7 @@ Current step: S26
 - [x] S23 `Sürətli yoxlama` review screen: issue list with pop-up decisions (A-028), two-file comparison, F2 edit, dialogs A/B, audit (D-042)
 - [x] S24 Control summary in the `Bitir` dialog and corrected-version (v2) pop-up gate (A-030, D-043)
 - [x] S25 Draft file at the result, safe approval export, startup recovery (A-031, D-044)
-- [ ] S26 Done state and Share menu — re-scope to DESIGN §9 result stage (A-005 still applies: no email draft)
+- [x] S26 Result-stage Excel actions, share menu, edited-file re-read (A-024, A-025, D-045) — M4 gate ready for review
 
 ## M5-M6
 - [ ] S27 İşçilər read-only list with search (A-019, DESIGN §12)

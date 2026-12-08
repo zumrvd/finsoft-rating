@@ -305,6 +305,16 @@ Format per entry: ID, date, decision, reason, status.
   - Not built in S25: opening the file in Excel and re-reading the edited file (A-024 second half), and the Share menu — both S26. Review choices do not survive a restart (open question).
   - No new package. `packages/rating_core` and `documents/` unchanged.
   - *Status:* Confirmed (timing by owner, A-031); recovery behaviour Assumed (safest default).
+- **D-045** (2026-12-08) S26 result-stage file actions, share menu and the edited-file re-read (A-005, A-013, A-024, A-025, DESIGN §9; re-scoped from the S26 prompt, which predates A-013, A-017 and A-025).
+  - `Excel-də aç (yalnız oxu)` opens the draft or the approved file read-only in Excel (`excel.exe /r`). `Excel-də redaktə et` opens the draft with its default program, only before approval (locked after approval, while approving and while the v2 question is open). The guide's toasts confirm each action; a failure shows the reason.
+  - `Paylaş` stays locked until approval, then opens the guide's menu: `Qovluqda göstər` (Explorer with the file selected), `Faylı kopyala` (the file itself goes to the clipboard, ready to paste into WhatsApp), `E-poçt qaralaması` (the file goes to the clipboard, then a `mailto:` draft opens in the default mail program with a subject and body naming only the date and the file name; no names or amounts, no recipient, nothing sent). A-025 kept the e-mail item; `mailto:` cannot attach files, so the file is pasted with Ctrl+V (the toast says so).
+  - Implementation without a new package: port `ShareActions`, adapter `WindowsShareActions`. Explorer gets a literal argument list. Excel, the file clipboard and the mail draft go through Windows PowerShell `-EncodedCommand`, where a path is only a single-quoted literal with every quote form doubled. `open_filex` and `url_launcher` are not added. The S26 prompt's `url_launcher` guard rule is not added: A-013 turned the guard into a telemetry guard, and no network feature is added here (the mail program opens locally).
+  - Edited draft file (A-024): when the review opens and when `Bitir` is confirmed, the app compares the file's SHA-256 with the recorded one. A changed file is read back in an isolate through the import safety checks: only the `Reytinq` sheet's ranking rows (name in B, amount in D; rows may be sorted; each employee exactly once; amounts numeric, not negative, at most 2 decimals). Anything else in the file is ignored. The changed amounts become red rows in the review (audit `review_file_reread` with employee IDs and the count, no amounts), the new hash is recorded on the draft run (`draft_output_recorded`), and `Bitir` stops so the user sees them first. A file that cannot be read back is refused with the cell (fail closed). If the audit entry cannot be written, the review keeps the old amounts and the file is read again next time.
+  - Red rows from Excel follow A-023 (dialog A). On approval an edited file is always written again by the app with the shown amounts of the allowed rows, then verified; formatting or other changes made in Excel are not kept. Rank and the check sheet stay computed (D-044).
+  - The review's bottom-bar status now wraps to two lines and is cut, so a long failure reason no longer overflows (found by a new test).
+  - The S26 prompt's success banner with path and SHA-256 and its `Yeni reytinq hesabla` button are not built: the guide's result card is binding (A-017) and already has `Yeni fayl`.
+  - No new package. `packages/rating_core` and `documents/` unchanged.
+  - *Status:* Confirmed (A-024, A-025); share mechanics Assumed (safest default).
 
 ## Owner amendments (2026-12-05, after the S02–S14 PM audit)
 
@@ -379,4 +389,6 @@ Amendments are numbered `A-xxx` so they do not consume the `D-030`…`D-051` num
 - **A-030** (2026-12-07) Owner answers for S24: (1) a corrected version (v2) is confirmed with a pop-up only, no typed reason (extends A-028; the stored reason is `user_confirmed`); (2) the control summary is shown inside the `Bitir` dialog, right before approving, together with dialog B's allowed red rows.
   - *Status:* Confirmed (owner).
 - **A-031** (2026-12-07) Owner answer for S25: the draft output file is written as soon as the result shows, even when there is nothing to review (answers the A-024 timing question).
+  - *Status:* Confirmed (owner).
+- **A-032** (2026-12-08) Owner answer: review choices (approvals, allowances, F2 edits) do not need to survive an app restart before approval. After a crash the user uploads the file again (S25 recovery quarantines the old draft).
   - *Status:* Confirmed (owner).

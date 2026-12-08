@@ -13,10 +13,10 @@ import '../rating_state.dart';
 
 /// The result stage (DESIGN.md Step 8) on the real engine: the output name
 /// (renamable), the ranking summary, the approval status, the way into the
-/// review with its open issue counts, and the file actions. The file is
-/// written only by the export (S25), so the Excel and share actions stay
-/// locked until then.
-final class ResultView extends ConsumerWidget {
+/// review with its open issue counts, and the file actions: open in Excel
+/// (read-only), edit in Excel before approval (A-024), and the share menu
+/// once the file is approved.
+final class ResultView extends ConsumerStatefulWidget {
   /// Creates a [ResultView].
   const ResultView({required this.state, super.key});
 
@@ -47,11 +47,31 @@ final class ResultView extends ConsumerWidget {
   /// The warning that a final rating already exists for the day.
   static const Key existingFinalKey = ValueKey('result-existing-final');
 
+  /// "Excel-də aç (yalnız oxu)".
+  static const Key openExcelKey = ValueKey('result-open-excel');
+
+  /// "Excel-də redaktə et".
+  static const Key editExcelKey = ValueKey('result-edit-excel');
+
+  /// "Paylaş" (locked before approval).
+  static const Key shareKey = ValueKey('result-share');
+
+  /// The share menu under the buttons.
+  static const Key shareMenuKey = ValueKey('result-share-menu');
+
   /// The current state.
   final RatingChecked state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ResultView> createState() => _ResultViewState();
+}
+
+final class _ResultViewState extends ConsumerState<ResultView> {
+  bool _shareOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
     final l10n = AppLocalizations.of(context);
     final money = ref.watch(moneyFormatterProvider);
     final controller = ref.read(ratingControllerProvider.notifier);
@@ -67,6 +87,12 @@ final class ResultView extends ConsumerWidget {
     final finished = review?.finished ?? false;
     final output = state.output;
     final approved = output.done != null;
+    final hasFile = output.file != null && !output.writing;
+    final canEdit =
+        hasFile &&
+        !approved &&
+        !output.approving &&
+        !state.checked.needsCorrection;
     final allowed = review?.allowedRed.length ?? 0;
     // Sum of the totals shown in the final file (edits included).
     final total =
@@ -217,26 +243,50 @@ final class ResultView extends ConsumerWidget {
                       : () => controller.setReviewOpen(true),
                 ),
               AppButton(
+                key: ResultView.openExcelKey,
                 label: l10n.resultOpenExcel,
                 icon: AppIcons.open,
                 variant: AppButtonVariant.outlined,
                 large: true,
-                onPressed: null,
+                onPressed: hasFile
+                    ? () => controller.openInExcel(edit: false)
+                    : null,
               ),
               AppButton(
+                key: ResultView.editExcelKey,
                 label: l10n.resultEditExcel,
-                icon: AppIcons.pen,
+                icon: canEdit ? AppIcons.pen : AppIcons.lock,
                 variant: AppButtonVariant.outlined,
                 large: true,
-                onPressed: null,
+                onPressed: canEdit
+                    ? () => controller.openInExcel(edit: true)
+                    : null,
               ),
-              AppButton(
-                label: l10n.resultShareLocked,
-                icon: AppIcons.lock,
-                variant: AppButtonVariant.outlined,
-                large: true,
-                onPressed: null,
-              ),
+              if (approved)
+                AppButton(
+                  key: ResultView.shareKey,
+                  label: l10n.resultShare,
+                  icon: AppIcons.open,
+                  variant: AppButtonVariant.outlined,
+                  large: true,
+                  onPressed: () => setState(() => _shareOpen = !_shareOpen),
+                )
+              else
+                AppButton(
+                  key: ResultView.shareKey,
+                  label: l10n.resultShareLocked,
+                  icon: AppIcons.lock,
+                  variant: AppButtonVariant.outlined,
+                  large: true,
+                  onPressed: null,
+                ),
+              if (approved && _shareOpen)
+                _ShareMenu(
+                  onPick: (item) {
+                    setState(() => _shareOpen = false);
+                    controller.share(item);
+                  },
+                ),
               AppButton(
                 label: l10n.ratingNewFile,
                 variant: AppButtonVariant.outlined,
@@ -246,6 +296,50 @@ final class ResultView extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The "Paylaş" menu (DESIGN §9): white, 1 px border, radius 6, the menu
+/// shadow, three text buttons.
+final class _ShareMenu extends StatelessWidget {
+  const _ShareMenu({required this.onPick});
+
+  final ValueChanged<ShareItem> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget item(ShareItem value, String label) => TextButton(
+      key: ValueKey('share-${value.name}'),
+      onPressed: () => onPick(value),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.s8,
+          horizontal: AppSizes.menuItemPadH,
+        ),
+        alignment: Alignment.centerLeft,
+      ),
+      child: Text(label, style: AppText.menuItem),
+    );
+    return Container(
+      key: ResultView.shareMenuKey,
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border.all(color: AppColors.gridLine),
+        borderRadius: BorderRadius.circular(AppRadii.header),
+        boxShadow: AppShadows.menu,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          item(ShareItem.reveal, l10n.shareReveal),
+          item(ShareItem.copyFile, l10n.shareCopyFile),
+          item(ShareItem.email, l10n.shareEmail),
+        ],
       ),
     );
   }

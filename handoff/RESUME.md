@@ -6,9 +6,9 @@ Paste this into the new chat:
 
 ## State (2026-12-07)
 
-- Last done: **S25** (draft file at the result, safe approval export, startup recovery; A-031, D-044). Report: `handoff/S25_report.md`.
-- Next: **S26** (done state and Share menu, DESIGN §9; also `Excel-də redaktə et` + re-read of the edited draft file, A-024). The S26 prompt predates the design guide, so DECISIONS and DESIGN win over it.
-- Baseline: 452 app tests and 204 core tests pass, analyzer clean, both guards pass.
+- Last done: **S26** (Excel actions, share menu, edited-file re-read; D-045). M4 gate is ready for the owner's review. Report: `handoff/S26_report.md`.
+- Next: **S27** (İşçilər read-only list with search, A-019, DESIGN §12). Its prompt predates the design guide, so DECISIONS and DESIGN win over it.
+- Baseline: 480 app tests and 204 core tests pass, analyzer clean, both guards pass.
 
 ## Working rules (from the owner, in chat)
 
@@ -40,4 +40,4 @@ Paste this into the new chat:
 1. Where should Settings open (S31)?
 2. Is the guide's 11–13 px text OK?
 3. Does the letter ə look right on the owner's PC?
-4. Should the review state (approvals, allowances, edits) survive an app restart before export, or is S25's saved draft file enough?
+4. On the owner's Windows PC: do Excel read-only, the file copy (paste into WhatsApp) and the mail draft work? They cannot be tried in the Linux test machine.

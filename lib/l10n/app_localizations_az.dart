@@ -1275,7 +1275,7 @@ class AppLocalizationsAz extends AppLocalizations {
   String get reviewApproving => 'Fayl təsdiqlənir…';
 
   @override
-  String get toastFileApproved => 'Fayl təsdiqləndi';
+  String get toastFileApproved => 'Fayl təsdiqləndi — indi paylaşmaq olar';
 
   @override
   String get exportNoteConfirmed => 'İstifadəçi təsdiqlədi';
@@ -1307,4 +1307,91 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get recoveryOk => 'Aydındır';
+
+  @override
+  String get failureEditedUnreadable =>
+      'Excel-də dəyişdirilmiş faylı oxumaq olmur. Faylı Excel-də yadda saxlayıb bağlayın və yenidən cəhd edin.';
+
+  @override
+  String get failureEditedTimeout =>
+      'Dəyişdirilmiş faylın oxunması çox uzun çəkdi. Yenidən cəhd edin.';
+
+  @override
+  String get failureEditedSheetMissing =>
+      'Faylda reytinq vərəqi tapılmadı. Vərəqin adını dəyişməyin.';
+
+  @override
+  String failureEditedNameChanged(String cell) {
+    return '$cell xanasında işçi adı dəyişib və ya sətir əlavə edilib, ya da silinib. Adlara və sətirlərə toxunmayın, yalnız məbləğləri dəyişin.';
+  }
+
+  @override
+  String failureEditedNameRepeated(String cell) {
+    return '$cell xanasındakı işçi adı faylda ikinci dəfə yazılıb.';
+  }
+
+  @override
+  String failureEditedAmountNotNumber(String cell) {
+    return '$cell xanasında məbləğ boşdur və ya rəqəm deyil.';
+  }
+
+  @override
+  String failureEditedAmountNegative(String cell) {
+    return '$cell xanasında məbləğ mənfidir.';
+  }
+
+  @override
+  String failureEditedAmountInvalid(String cell) {
+    return '$cell xanasında məbləğ düzgün deyil (vergüldən sonra ən çoxu 2 rəqəm).';
+  }
+
+  @override
+  String get failureShareLaunch => 'Lazımi proqramı açmaq olmadı.';
+
+  @override
+  String get failureShareAction =>
+      'Əməliyyat alınmadı. Excel-in quraşdırıldığını və faylın yerində olduğunu yoxlayın.';
+
+  @override
+  String get resultShare => 'Paylaş';
+
+  @override
+  String get shareReveal => 'Qovluqda göstər';
+
+  @override
+  String get shareCopyFile => 'Faylı kopyala';
+
+  @override
+  String get shareEmail => 'E-poçt qaralaması';
+
+  @override
+  String get toastOpenReadOnly => 'Excel-də açılır (yalnız oxu)...';
+
+  @override
+  String get toastOpenEdit => 'Excel-də redaktə rejimində açılır...';
+
+  @override
+  String get toastRevealed => 'Qovluqda göstərilir';
+
+  @override
+  String get toastFileCopied => 'Fayl kopyalandı — WhatsApp-a yapışdırın';
+
+  @override
+  String get toastEmailDraft =>
+      'E-poçt qaralaması açılır — faylı Ctrl+V ilə əlavə edin';
+
+  @override
+  String toastFileReread(int count) {
+    return 'Excel-dəki dəyişikliklər oxundu: $count məbləğ fərqlidir';
+  }
+
+  @override
+  String emailSubject(String date) {
+    return 'Gündəlik satış reytinqi — $date';
+  }
+
+  @override
+  String emailBody(String date, String file) {
+    return 'Salam,\n\n$date tarixli gündəlik satış reytinqi əlavədədir ($file).\n\nHörmətlə';
+  }
 }

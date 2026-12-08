@@ -8,8 +8,11 @@ import 'package:rating_core/rating_core.dart';
 
 import '../../application/ports/app_failure.dart';
 import '../../application/ports/result_exporter.dart';
+import '../isolates/killable_isolate.dart';
+import 'edited_draft_reader.dart';
 import 'excel_output_reader_verifier.dart';
 import 'export_workbook.dart';
+import 'xlsx_container_inspector.dart' show ExcelGateConfig;
 
 /// The A-004 name for [runDate] and [versionNo] in [outputDir]:
 /// `<prefix>_YYYY-MM-DD.xlsx` (v1) or `<prefix>_YYYY-MM-DD_vN.xlsx`, then
@@ -683,6 +686,65 @@ final class ExcelResultExporter implements ResultExporter {
     }
     return const Ok(null);
   }
+
+  @override
+  Future<Result<Map<String, Money>, AppFailure>> readShownTotals(
+    ExportRequest request,
+    String path,
+  ) async {
+    final ExportWorkbook model;
+    switch (buildExportWorkbook(request)) {
+      case Ok(:final value):
+        model = value;
+      case Err(:final error):
+        return Err(error);
+    }
+    final idByName = {
+      for (final r in request.ranking.rankedRows) r.displayName: r.employeeId,
+    };
+    final sheetName = model.sheets.first.name;
+    final firstRow = model.firstRankRow;
+    final names = [for (final r in model.rankRows) r.name];
+    final outcome = await runInKillableIsolate(
+      () => readEditedAmounts(path, sheetName, firstRow, names),
+      timeout: const ExcelGateConfig().timeout,
+    );
+    switch (outcome) {
+      case Err(:final error):
+        return Err(
+          EditedFileFailure(
+            problem: error.code == IsolateRunFailureCode.timeout
+                ? EditedFileProblem.timeout
+                : EditedFileProblem.unreadable,
+            detailCode: error.detailCode,
+            cause: error,
+          ),
+        );
+      case Ok(value: EditedAmounts(:final code?, :final cell)):
+        return Err(
+          EditedFileFailure(
+            problem: _problem(code),
+            cell: cell,
+            detailCode: code,
+          ),
+        );
+      case Ok(:final value):
+        return Ok({
+          for (final MapEntry(:key, value: minor) in value.minorByName.entries)
+            idByName[key]!: Money.fromMinorUnits(minor),
+        });
+    }
+  }
+
+  static EditedFileProblem _problem(String code) => switch (code) {
+    'sheet_missing' => EditedFileProblem.sheetMissing,
+    'name_changed' => EditedFileProblem.nameChanged,
+    'name_repeated' => EditedFileProblem.nameRepeated,
+    'amount_not_number' => EditedFileProblem.amountNotNumber,
+    'amount_negative' => EditedFileProblem.amountNegative,
+    'amount_invalid' => EditedFileProblem.amountInvalid,
+    _ => EditedFileProblem.unreadable,
+  };
 
   static Future<void> _deleteQuietly(File file) async {
     try {

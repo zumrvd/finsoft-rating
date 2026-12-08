@@ -920,7 +920,7 @@
   "resultRetryWrite": "Yenidən yaz",
   "resultBackupWarning": "Fayl təsdiqləndi, amma ehtiyat nüsxə alınmadı. Proqram növbəti açılışda yenidən cəhd edəcək.",
   "reviewApproving": "Fayl təsdiqlənir…",
-  "toastFileApproved": "Fayl təsdiqləndi",
+  "toastFileApproved": "Fayl təsdiqləndi — indi paylaşmaq olar",
   "exportNoteConfirmed": "İstifadəçi təsdiqlədi",
   "exportNoteExcluded": "Sətir istifadəçi tərəfindən çıxarıldı",
   "recoveryTitle": "Əvvəlki iş tamamlanmayıb",
@@ -949,5 +949,86 @@
     }
   },
   "recoveryFailed": "Bərpa tamamlanmadı. Proqram növbəti açılışda yenidən cəhd edəcək.",
-  "recoveryOk": "Aydındır"
+  "recoveryOk": "Aydındır",
+  "failureEditedUnreadable": "Excel-də dəyişdirilmiş faylı oxumaq olmur. Faylı Excel-də yadda saxlayıb bağlayın və yenidən cəhd edin.",
+  "failureEditedTimeout": "Dəyişdirilmiş faylın oxunması çox uzun çəkdi. Yenidən cəhd edin.",
+  "failureEditedSheetMissing": "Faylda reytinq vərəqi tapılmadı. Vərəqin adını dəyişməyin.",
+  "failureEditedNameChanged": "{cell} xanasında işçi adı dəyişib və ya sətir əlavə edilib, ya da silinib. Adlara və sətirlərə toxunmayın, yalnız məbləğləri dəyişin.",
+  "@failureEditedNameChanged": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "failureEditedNameRepeated": "{cell} xanasındakı işçi adı faylda ikinci dəfə yazılıb.",
+  "@failureEditedNameRepeated": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "failureEditedAmountNotNumber": "{cell} xanasında məbləğ boşdur və ya rəqəm deyil.",
+  "@failureEditedAmountNotNumber": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "failureEditedAmountNegative": "{cell} xanasında məbləğ mənfidir.",
+  "@failureEditedAmountNegative": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "failureEditedAmountInvalid": "{cell} xanasında məbləğ düzgün deyil (vergüldən sonra ən çoxu 2 rəqəm).",
+  "@failureEditedAmountInvalid": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "failureShareLaunch": "Lazımi proqramı açmaq olmadı.",
+  "failureShareAction": "Əməliyyat alınmadı. Excel-in quraşdırıldığını və faylın yerində olduğunu yoxlayın.",
+  "resultShare": "Paylaş",
+  "shareReveal": "Qovluqda göstər",
+  "shareCopyFile": "Faylı kopyala",
+  "shareEmail": "E-poçt qaralaması",
+  "toastOpenReadOnly": "Excel-də açılır (yalnız oxu)...",
+  "toastOpenEdit": "Excel-də redaktə rejimində açılır...",
+  "toastRevealed": "Qovluqda göstərilir",
+  "toastFileCopied": "Fayl kopyalandı — WhatsApp-a yapışdırın",
+  "toastEmailDraft": "E-poçt qaralaması açılır — faylı Ctrl+V ilə əlavə edin",
+  "toastFileReread": "Excel-dəki dəyişikliklər oxundu: {count} məbləğ fərqlidir",
+  "@toastFileReread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emailSubject": "Gündəlik satış reytinqi — {date}",
+  "@emailSubject": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "emailBody": "Salam,\n\n{date} tarixli gündəlik satış reytinqi əlavədədir ({file}).\n\nHörmətlə",
+  "@emailBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -2202,7 +2202,7 @@ abstract class AppLocalizations {
   /// No description provided for @toastFileApproved.
   ///
   /// In az, this message translates to:
-  /// **'Fayl təsdiqləndi'**
+  /// **'Fayl təsdiqləndi — indi paylaşmaq olar'**
   String get toastFileApproved;
 
   /// No description provided for @exportNoteConfirmed.
@@ -2252,6 +2252,138 @@ abstract class AppLocalizations {
   /// In az, this message translates to:
   /// **'Aydındır'**
   String get recoveryOk;
+
+  /// No description provided for @failureEditedUnreadable.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-də dəyişdirilmiş faylı oxumaq olmur. Faylı Excel-də yadda saxlayıb bağlayın və yenidən cəhd edin.'**
+  String get failureEditedUnreadable;
+
+  /// No description provided for @failureEditedTimeout.
+  ///
+  /// In az, this message translates to:
+  /// **'Dəyişdirilmiş faylın oxunması çox uzun çəkdi. Yenidən cəhd edin.'**
+  String get failureEditedTimeout;
+
+  /// No description provided for @failureEditedSheetMissing.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylda reytinq vərəqi tapılmadı. Vərəqin adını dəyişməyin.'**
+  String get failureEditedSheetMissing;
+
+  /// No description provided for @failureEditedNameChanged.
+  ///
+  /// In az, this message translates to:
+  /// **'{cell} xanasında işçi adı dəyişib və ya sətir əlavə edilib, ya da silinib. Adlara və sətirlərə toxunmayın, yalnız məbləğləri dəyişin.'**
+  String failureEditedNameChanged(String cell);
+
+  /// No description provided for @failureEditedNameRepeated.
+  ///
+  /// In az, this message translates to:
+  /// **'{cell} xanasındakı işçi adı faylda ikinci dəfə yazılıb.'**
+  String failureEditedNameRepeated(String cell);
+
+  /// No description provided for @failureEditedAmountNotNumber.
+  ///
+  /// In az, this message translates to:
+  /// **'{cell} xanasında məbləğ boşdur və ya rəqəm deyil.'**
+  String failureEditedAmountNotNumber(String cell);
+
+  /// No description provided for @failureEditedAmountNegative.
+  ///
+  /// In az, this message translates to:
+  /// **'{cell} xanasında məbləğ mənfidir.'**
+  String failureEditedAmountNegative(String cell);
+
+  /// No description provided for @failureEditedAmountInvalid.
+  ///
+  /// In az, this message translates to:
+  /// **'{cell} xanasında məbləğ düzgün deyil (vergüldən sonra ən çoxu 2 rəqəm).'**
+  String failureEditedAmountInvalid(String cell);
+
+  /// No description provided for @failureShareLaunch.
+  ///
+  /// In az, this message translates to:
+  /// **'Lazımi proqramı açmaq olmadı.'**
+  String get failureShareLaunch;
+
+  /// No description provided for @failureShareAction.
+  ///
+  /// In az, this message translates to:
+  /// **'Əməliyyat alınmadı. Excel-in quraşdırıldığını və faylın yerində olduğunu yoxlayın.'**
+  String get failureShareAction;
+
+  /// No description provided for @resultShare.
+  ///
+  /// In az, this message translates to:
+  /// **'Paylaş'**
+  String get resultShare;
+
+  /// No description provided for @shareReveal.
+  ///
+  /// In az, this message translates to:
+  /// **'Qovluqda göstər'**
+  String get shareReveal;
+
+  /// No description provided for @shareCopyFile.
+  ///
+  /// In az, this message translates to:
+  /// **'Faylı kopyala'**
+  String get shareCopyFile;
+
+  /// No description provided for @shareEmail.
+  ///
+  /// In az, this message translates to:
+  /// **'E-poçt qaralaması'**
+  String get shareEmail;
+
+  /// No description provided for @toastOpenReadOnly.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-də açılır (yalnız oxu)...'**
+  String get toastOpenReadOnly;
+
+  /// No description provided for @toastOpenEdit.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-də redaktə rejimində açılır...'**
+  String get toastOpenEdit;
+
+  /// No description provided for @toastRevealed.
+  ///
+  /// In az, this message translates to:
+  /// **'Qovluqda göstərilir'**
+  String get toastRevealed;
+
+  /// No description provided for @toastFileCopied.
+  ///
+  /// In az, this message translates to:
+  /// **'Fayl kopyalandı — WhatsApp-a yapışdırın'**
+  String get toastFileCopied;
+
+  /// No description provided for @toastEmailDraft.
+  ///
+  /// In az, this message translates to:
+  /// **'E-poçt qaralaması açılır — faylı Ctrl+V ilə əlavə edin'**
+  String get toastEmailDraft;
+
+  /// No description provided for @toastFileReread.
+  ///
+  /// In az, this message translates to:
+  /// **'Excel-dəki dəyişikliklər oxundu: {count} məbləğ fərqlidir'**
+  String toastFileReread(int count);
+
+  /// No description provided for @emailSubject.
+  ///
+  /// In az, this message translates to:
+  /// **'Gündəlik satış reytinqi — {date}'**
+  String emailSubject(String date);
+
+  /// No description provided for @emailBody.
+  ///
+  /// In az, this message translates to:
+  /// **'Salam,\n\n{date} tarixli gündəlik satış reytinqi əlavədədir ({file}).\n\nHörmətlə'**
+  String emailBody(String date, String file);
 }
 
 class _AppLocalizationsDelegate

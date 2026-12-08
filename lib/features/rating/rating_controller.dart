@@ -26,6 +26,18 @@ enum ReviewNext {
   askAllow,
 }
 
+/// The items of the "Paylaş" menu (DESIGN §9).
+enum ShareItem {
+  /// "Qovluqda göstər".
+  reveal,
+
+  /// "Faylı kopyala".
+  copyFile,
+
+  /// "E-poçt qaralaması".
+  email,
+}
+
 /// The shortest time each loading step stays on screen (DESIGN.md: one
 /// step every 750 ms). A step is never shown done before its work is.
 final loadingStepPacingProvider = Provider<Duration>(
@@ -158,11 +170,157 @@ final class RatingController extends Notifier<RatingState> {
   /// "Yenidən yaz": writes the draft file again after a failure.
   Future<void> retryDraftFile() => _syncDraftFile();
 
-  /// Opens or closes the review screen ("Sürətli yoxlama").
-  void setReviewOpen(bool open) {
+  /// Opens or closes the review screen ("Sürətli yoxlama"). Opening it
+  /// first reads back any change the user saved in Excel (A-024).
+  Future<void> setReviewOpen(bool open) async {
     final current = state;
-    if (current is RatingChecked) state = current.copyWith(reviewOpen: open);
+    if (current is! RatingChecked) return;
+    state = current.copyWith(reviewOpen: open);
+    if (open && !_rereading) {
+      _rereading = true;
+      try {
+        await _rereadDraft();
+      } finally {
+        _rereading = false;
+      }
+    }
   }
+
+  /// "Excel-də aç (yalnız oxu)" ([edit] false) or "Excel-də redaktə et"
+  /// ([edit] true, only before approval, A-024). The edited file is read
+  /// back when the review opens or "Bitir" is pressed.
+  Future<void> openInExcel({required bool edit}) async {
+    final current = state;
+    if (current is! RatingChecked) return;
+    final output = current.output;
+    final file = output.file;
+    if (file == null) return;
+    if (edit && (output.done != null || output.approving)) return;
+    final share = ref.read(shareActionsProvider);
+    final result = edit
+        ? await share.openForEdit(file.path)
+        : await share.openReadOnly(file.path);
+    _shareToast(
+      result,
+      (l10n) => edit ? l10n.toastOpenEdit : l10n.toastOpenReadOnly,
+    );
+  }
+
+  /// A "Paylaş" menu item, only for an approved file. Nothing is sent: the
+  /// folder opens, the file goes to the clipboard, or a mail draft opens
+  /// with the file on the clipboard to paste in (A-005, A-025).
+  Future<void> share(ShareItem item) async {
+    final current = state;
+    if (current is! RatingChecked) return;
+    final done = current.output.done;
+    if (done == null) return;
+    final path = done.file.path;
+    final share = ref.read(shareActionsProvider);
+    switch (item) {
+      case ShareItem.reveal:
+        _shareToast(await share.revealInFolder(path), (l) => l.toastRevealed);
+      case ShareItem.copyFile:
+        _shareToast(
+          await share.copyFileToClipboard(path),
+          (l) => l.toastFileCopied,
+        );
+      case ShareItem.email:
+        final copied = await share.copyFileToClipboard(path);
+        if (copied case Err()) {
+          _shareToast(copied, (l) => l.toastEmailDraft);
+          return;
+        }
+        final l10n = ref.read(appLocalizationsProvider);
+        final date = done.run.runDate.toIsoString();
+        _shareToast(
+          await share.openEmailDraft(
+            subject: l10n.emailSubject(date),
+            body: l10n.emailBody(date, done.file.fileName),
+          ),
+          (l) => l.toastEmailDraft,
+        );
+    }
+  }
+
+  void _shareToast(
+    Result<void, AppFailure> result,
+    String Function(AppLocalizations l10n) ok,
+  ) => switch (result) {
+    Ok() => _toast(ok),
+    Err(:final error) => _toast((l10n) => failureMessage(l10n, error)),
+  };
+
+  bool _rereading = false;
+
+  /// Reads back the draft file if the user changed it in Excel (A-024).
+  /// The changed amounts go into the review as red rows (audit-logged
+  /// first) and the file is kept as recorded with its new hash. Returns
+  /// whether the file is unchanged, so "Bitir" can go on. A file that
+  /// cannot be read back, or an audit entry that cannot be written, stops
+  /// with the reason (fail closed).
+  Future<bool> _rereadDraft() async {
+    final current = state;
+    if (current is! RatingChecked) return false;
+    final file = current.output.file;
+    if (file == null || current.output.done != null) return true;
+    Result<DraftReread?, AppFailure> result;
+    try {
+      result = await _export.rereadDraft(
+        current.checked,
+        file,
+        notes: _notes(current.checked),
+      );
+    } on Object catch (e) {
+      ref.read(unexpectedErrorProvider.notifier).report(e);
+      result = Err(UnexpectedImportFailure(e.runtimeType.toString()));
+    }
+    final latest = state;
+    if (latest is! RatingChecked ||
+        !identical(latest.checked, current.checked)) {
+      return false;
+    }
+    switch (result) {
+      case Ok(value: null):
+        return true;
+      case Err(:final error):
+        state = latest.copyWith(
+          output: _withOutput(latest.output, approvalFailure: error),
+        );
+        _toast((l10n) => failureMessage(l10n, error));
+        return false;
+      case Ok(value: final reread?):
+        final before = latest.review;
+        await _review((s) => s.applyFileTotals(reread.shown));
+        final now = state;
+        if (now is! RatingChecked || !identical(now.checked, current.checked)) {
+          return false;
+        }
+        final applied =
+            before == null ||
+            !identical(now.review, before) ||
+            before.applyFileTotals(reread.shown).event == null;
+        // Without the audit entry the review keeps the old amounts, so the
+        // file is not taken as read: the next look reads it again.
+        if (!applied) return false;
+        state = now.copyWith(
+          output: _withOutput(now.output, file: reread.file),
+        );
+        final changed = reread.file.amountOverrides.length;
+        _toast((l10n) => l10n.toastFileReread(changed));
+        return false;
+    }
+  }
+
+  static OutputState _withOutput(
+    OutputState o, {
+    DraftFile? file,
+    AppFailure? approvalFailure,
+  }) => OutputState(
+    file: file ?? o.file,
+    archived: file == null ? o.archived : null,
+    approving: o.approving,
+    approvalFailure: approvalFailure,
+  );
 
   /// Saves [mapping] as a new profile version and imports the file again.
   /// Returns the refusal to show in the dialog, or `null` on success.
@@ -307,6 +465,27 @@ final class RatingController extends Notifier<RatingState> {
         approving: true,
       ),
     );
+    // A change saved in Excel is shown in the review first (A-024).
+    final unchanged = await _rereadDraft();
+    if (!unchanged) {
+      final latest = state;
+      if (latest is RatingChecked) {
+        final o = latest.output;
+        state = latest.copyWith(
+          output: OutputState(
+            file: o.file,
+            archived: o.archived,
+            approvalFailure: o.approvalFailure,
+          ),
+        );
+      }
+      return;
+    }
+    final locked = state;
+    if (locked is! RatingChecked ||
+        !identical(locked.checked, before.checked)) {
+      return;
+    }
     ApprovalOutcome outcome;
     try {
       outcome = await _export.approve(
@@ -578,6 +757,7 @@ String reviewAuditCode(ReviewEventCode code) => switch (code) {
   ReviewEventCode.redAllowed => 'review_red_row_allowed',
   ReviewEventCode.allowanceRevoked => 'review_red_allowance_revoked',
   ReviewEventCode.cellEdited => 'review_total_edited',
+  ReviewEventCode.fileReread => 'review_file_reread',
   ReviewEventCode.undone => 'review_undone',
   ReviewEventCode.finished => 'review_finished',
 };

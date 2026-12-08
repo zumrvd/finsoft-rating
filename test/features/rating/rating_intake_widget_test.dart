@@ -162,6 +162,12 @@ final class _InstantExporter implements ResultExporter {
     ExportRequest request,
     String path,
   ) async => const Ok(null);
+
+  @override
+  Future<Result<Map<String, Money>, AppFailure>> readShownTotals(
+    ExportRequest request,
+    String path,
+  ) async => const Ok({});
 }
 
 /// Starts the real app on a temp data folder (debug seed on), optionally
@@ -375,15 +381,17 @@ void main() {
       _inPill(ResultView.warnPillKey, l10n.resultWarnCount(11)),
       findsOneWidget,
     );
-    for (final locked in [
-      l10n.resultOpenExcel,
-      l10n.resultEditExcel,
-      l10n.resultShareLocked,
+    // S26: the draft file exists, so Excel can open it; sharing waits for
+    // the approval.
+    for (final (label, active) in [
+      (l10n.resultOpenExcel, true),
+      (l10n.resultEditExcel, true),
+      (l10n.resultShareLocked, false),
     ]) {
       final button = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, locked),
+        find.widgetWithText(AppButton, label),
       );
-      expect(button.onPressed, isNull, reason: locked);
+      expect(button.onPressed != null, active, reason: label);
     }
 
     // Review: the two-file comparison, Bugün stays active, no strip,

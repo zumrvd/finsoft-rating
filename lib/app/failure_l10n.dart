@@ -3,6 +3,7 @@ import '../application/ports/backup_service.dart';
 import '../application/ports/file_store.dart';
 import '../application/ports/result_exporter.dart';
 import '../application/ports/sales_source.dart';
+import '../application/ports/share_actions.dart';
 import '../application/use_cases/confirm_and_export.dart';
 import '../application/use_cases/import_day.dart';
 import '../data/excel/excel_gate_failure.dart';
@@ -25,6 +26,15 @@ String failureMessage(AppLocalizations l10n, AppFailure failure) =>
       ),
       ExportFailure(:final code) => _export(l10n, code),
       ExportFlowFailure(:final code) => _flow(l10n, code),
+      EditedFileFailure(:final problem, :final cell) => _edited(
+        l10n,
+        problem,
+        cell ?? '',
+      ),
+      ShareFailure(:final code) => switch (code) {
+        ShareFailureCode.launchFailed => l10n.failureShareLaunch,
+        ShareFailureCode.actionFailed => l10n.failureShareAction,
+      },
       ExcelGateFailure(:final code) => _gate(l10n, code),
       FileStoreFailure(:final code) => _fileStore(l10n, code),
       SalesSourceFailure(:final code) => _sales(l10n, code),
@@ -117,6 +127,21 @@ String _export(AppLocalizations l10n, ExportFailureCode code) => switch (code) {
   ExportFailureCode.roundTripMismatch => l10n.failureExportRoundTripMismatch,
   ExportFailureCode.renameFailed => l10n.failureExportRenameFailed,
   ExportFailureCode.fileMismatch => l10n.failureExportFileMismatch,
+};
+
+String _edited(
+  AppLocalizations l10n,
+  EditedFileProblem p,
+  String cell,
+) => switch (p) {
+  EditedFileProblem.unreadable => l10n.failureEditedUnreadable,
+  EditedFileProblem.timeout => l10n.failureEditedTimeout,
+  EditedFileProblem.sheetMissing => l10n.failureEditedSheetMissing,
+  EditedFileProblem.nameChanged => l10n.failureEditedNameChanged(cell),
+  EditedFileProblem.nameRepeated => l10n.failureEditedNameRepeated(cell),
+  EditedFileProblem.amountNotNumber => l10n.failureEditedAmountNotNumber(cell),
+  EditedFileProblem.amountNegative => l10n.failureEditedAmountNegative(cell),
+  EditedFileProblem.amountInvalid => l10n.failureEditedAmountInvalid(cell),
 };
 
 String _flow(AppLocalizations l10n, ExportFlowFailureCode code) =>

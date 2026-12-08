@@ -546,19 +546,8 @@ final class _SheetParser {
     return false;
   }
 
-  /// Numeric `<v>` text -> exact money via `MoneyParser.parseNumber`: whole
-  /// numbers as `int`; others through `double`, whose shortest decimal text
-  /// `parseNumber` re-parses and rejects past 2 decimals. No arithmetic.
-  static MoneyParseResult _parseNumberText(MoneyParser money, String v) {
-    if (RegExp(r'^-?\d{1,15}$').hasMatch(v)) {
-      return money.parseNumber(int.parse(v));
-    }
-    final d = double.tryParse(v);
-    if (d == null) {
-      return const MoneyParseFailure(MoneyParseFailureCode.invalidCharacter);
-    }
-    return money.parseNumber(d);
-  }
+  static MoneyParseResult _parseNumberText(MoneyParser money, String v) =>
+      parseExcelNumberMoney(money, v);
 
   static bool _isEmpty(XlsxCell cell) =>
       cell.type == XlsxCellType.text && _clean(cell.value).isEmpty;
@@ -601,4 +590,18 @@ final class _SheetParser {
         ? raw
         : String.fromCharCodes(runes.take(_maxTextRunes));
   }
+}
+
+/// Numeric `<v>` text -> exact money via `MoneyParser.parseNumber`: whole
+/// numbers as `int`; others through `double`, whose shortest decimal text
+/// `parseNumber` re-parses and rejects past 2 decimals. No arithmetic.
+MoneyParseResult parseExcelNumberMoney(MoneyParser money, String v) {
+  if (RegExp(r'^-?\d{1,15}$').hasMatch(v)) {
+    return money.parseNumber(int.parse(v));
+  }
+  final d = double.tryParse(v);
+  if (d == null) {
+    return const MoneyParseFailure(MoneyParseFailureCode.invalidCharacter);
+  }
+  return money.parseNumber(d);
 }

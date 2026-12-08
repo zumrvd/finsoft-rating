@@ -198,6 +198,9 @@ enum ReviewEventCode {
   /// A final-file total changed (F2).
   cellEdited,
 
+  /// Amounts read back from the draft file the user edited in Excel.
+  fileReread,
+
   /// The last approval or allowance undone.
   undone,
 
@@ -508,6 +511,47 @@ final class ReviewSession {
       event: ReviewEvent(
         ReviewEventCode.cellEdited,
         employeeIds: [model.right[i].employeeId],
+      ),
+    );
+  }
+
+  /// A-024: takes the amounts of the draft file the user edited in Excel
+  /// ([totals] by employee ID). Every row whose amount differs from what
+  /// is shown now is changed as by [editShown] (its approval and allowance
+  /// are dropped); other rows keep theirs. Unknown IDs and negative amounts
+  /// are ignored. The current row moves to the first queue row.
+  ReviewStep applyFileTotals(Map<String, Money> totals) {
+    if (finished) return ReviewStep(this);
+    final shownNext = {..._shown};
+    final approvedNext = {...approved};
+    final allowedNext = {...allowedRed};
+    final changed = <String>[];
+    for (var i = 0; i < model.right.length; i++) {
+      final row = model.right[i];
+      final value = totals[row.employeeId];
+      if (value == null || value.isNegative || value == shown(i)) continue;
+      if (value == row.expected) {
+        shownNext.remove(i);
+      } else {
+        shownNext[i] = value;
+      }
+      approvedNext.remove(i);
+      allowedNext.remove(i);
+      changed.add(row.employeeId);
+    }
+    if (changed.isEmpty) return ReviewStep(this);
+    final next = _copy(
+      shown: shownNext,
+      approved: approvedNext,
+      allowedRed: allowedNext,
+    );
+    final queue = next.queue;
+    return ReviewStep(
+      next._copy(current: queue.isEmpty ? current : queue.first),
+      event: ReviewEvent(
+        ReviewEventCode.fileReread,
+        employeeIds: changed,
+        count: changed.length,
       ),
     );
   }

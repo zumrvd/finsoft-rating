@@ -17,6 +17,7 @@ final class DraftFile {
     required this.path,
     required this.sha256,
     this.amountOverrides = const <String, Money>{},
+    this.edited = false,
   });
 
   /// Where the file is.
@@ -25,8 +26,14 @@ final class DraftFile {
   /// Lowercase hex SHA-256 of the file as written.
   final String sha256;
 
-  /// Edited amounts the file holds (allowed red rows, A-023).
+  /// Edited amounts the file holds (allowed red rows, A-023, or amounts
+  /// changed in Excel).
   final Map<String, Money> amountOverrides;
+
+  /// Whether the user changed the file in Excel (A-024). An edited file is
+  /// always written again by the app before approval: only its amounts are
+  /// carried over, so the approved file is one the app wrote and verified.
+  final bool edited;
 
   /// File name with `.xlsx`.
   String get fileName => path.split(RegExp(r'[\\/]')).last;
@@ -35,6 +42,18 @@ final class DraftFile {
   String get baseName => fileName.endsWith('.xlsx')
       ? fileName.substring(0, fileName.length - '.xlsx'.length)
       : fileName;
+}
+
+/// A draft file the user changed in Excel, read back (A-024).
+final class DraftReread {
+  /// Creates a [DraftReread].
+  const DraftReread({required this.file, required this.shown});
+
+  /// The file with its new hash, recorded on the draft run.
+  final DraftFile file;
+
+  /// The amount the file now shows for every ranked employee (by ID).
+  final Map<String, Money> shown;
 }
 
 /// Archive copies made by an approval that failed later, so a retry does
@@ -253,6 +272,7 @@ final class ConfirmAndExport {
       path: path,
       sha256: file.sha256,
       amountOverrides: file.amountOverrides,
+      edited: file.edited,
     );
     switch (await runs.recordDraftOutput(
       draftRunId: draft.id,
@@ -269,8 +289,79 @@ final class ConfirmAndExport {
     }
   }
 
+  /// Checks whether the user changed the draft [file] of [checked] in
+  /// Excel (A-024). An unchanged file gives `null`. A changed one is read
+  /// back through the safe reader: every ranked employee's amount, nothing
+  /// else. Its new hash is recorded on the draft run (audit-logged) and the
+  /// returned file is marked [DraftFile.edited]. A file that cannot be
+  /// read back is refused (fail closed) and nothing is recorded.
+  Future<Result<DraftReread?, AppFailure>> rereadDraft(
+    ImportChecked checked,
+    DraftFile file, {
+    List<ExportNote> notes = const <ExportNote>[],
+  }) async {
+    final draft = checked.draft;
+    if (draft == null) {
+      return const Err(
+        ExportFlowFailure(code: ExportFlowFailureCode.draftMissing),
+      );
+    }
+    final String sha;
+    switch (await fileStore.sha256OfFile(file.path)) {
+      case Ok(:final value):
+        sha = value;
+      case Err():
+        return const Err(
+          ExportFlowFailure(
+            code: ExportFlowFailureCode.outputChanged,
+            detailCode: 'missing',
+          ),
+        );
+    }
+    if (sha == file.sha256) return const Ok(null);
+    final Map<String, Money> shown;
+    switch (await exporter.readShownTotals(
+      _request(checked, file.amountOverrides, notes, baseName: file.baseName),
+      file.path,
+    )) {
+      case Ok(:final value):
+        shown = value;
+      case Err(:final error):
+        return Err(error);
+    }
+    final computed = {
+      for (final r in checked.ranking.rankedRows) r.employeeId: r.total,
+    };
+    final overrides = {
+      for (final MapEntry(:key, :value) in shown.entries)
+        if (computed[key] != value) key: value,
+    };
+    switch (await runs.recordDraftOutput(
+      draftRunId: draft.id,
+      outputPath: file.path,
+      outputSha256: sha,
+      actor: actor,
+    )) {
+      case Ok():
+        return Ok(
+          DraftReread(
+            file: DraftFile(
+              path: file.path,
+              sha256: sha,
+              amountOverrides: Map.unmodifiable(overrides),
+              edited: true,
+            ),
+            shown: Map.unmodifiable(shown),
+          ),
+        );
+      case Err(:final error):
+        return Err(error);
+    }
+  }
+
   /// Approves [file] for [checked]: re-checks the day (step 1), rewrites
-  /// the file first when [amountOverrides] differ from what it holds,
+  /// the file first when [amountOverrides] differ from what it holds or
+  /// the user edited it in Excel,
   /// checks the file is untouched and reads it back again, archives the
   /// source and the result (step 6, skipped for copies in [archived]),
   /// finalizes the run (step 7), then makes the post-run backup.
@@ -288,7 +379,8 @@ final class ConfirmAndExport {
     if (refusal != null) return failed(refusal, file, archived);
 
     var current = file;
-    if (!_sameAmounts(current.amountOverrides, amountOverrides)) {
+    if (current.edited ||
+        !_sameAmounts(current.amountOverrides, amountOverrides)) {
       switch (await writeDraft(
         checked,
         baseName: current.baseName,

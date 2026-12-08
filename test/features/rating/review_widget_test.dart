@@ -13,6 +13,7 @@ import 'package:finsoft_rating/application/ports/file_store.dart';
 import 'package:finsoft_rating/application/ports/parser_profile.dart';
 import 'package:finsoft_rating/application/ports/run_repository.dart';
 import 'package:finsoft_rating/application/ports/sales_source.dart';
+import 'package:finsoft_rating/application/ports/share_actions.dart';
 import 'package:finsoft_rating/application/review/review_session.dart';
 import 'package:finsoft_rating/application/use_cases/import_day.dart';
 import 'package:finsoft_rating/features/rating/rating_controller.dart';
@@ -111,6 +112,54 @@ final class _Disk {
   /// How many of the next exports / archive copies fail.
   int failExports = 0;
   int failArchives = 0;
+
+  /// Amounts the user typed in Excel (by employee ID), or a refusal.
+  final Map<String, Money> excelEdits = {};
+  AppFailure? excelRefusal;
+
+  /// Simulates saving [path] in Excel: a new hash and [edits].
+  void editInExcel(Map<String, Money> edits) {
+    final path = files.keys.single;
+    files[path] = 'f' * 64;
+    excelEdits.addAll(edits);
+  }
+}
+
+/// Records the share actions instead of starting programs.
+final class _Share implements ShareActions {
+  _Share({this.fail = false});
+
+  final bool fail;
+  final List<String> calls = [];
+
+  Future<Result<void, ShareFailure>> _done(String call) async {
+    calls.add(call);
+    return fail
+        ? const Err(ShareFailure(code: ShareFailureCode.actionFailed))
+        : const Ok(null);
+  }
+
+  @override
+  Future<Result<void, ShareFailure>> openReadOnly(String path) =>
+      _done('readOnly:$path');
+
+  @override
+  Future<Result<void, ShareFailure>> openForEdit(String path) =>
+      _done('edit:$path');
+
+  @override
+  Future<Result<void, ShareFailure>> revealInFolder(String path) =>
+      _done('reveal:$path');
+
+  @override
+  Future<Result<void, ShareFailure>> copyFileToClipboard(String path) =>
+      _done('copy:$path');
+
+  @override
+  Future<Result<void, ShareFailure>> openEmailDraft({
+    required String subject,
+    required String body,
+  }) => _done('email:$subject|$body');
 }
 
 final class _Exporter implements ResultExporter {
@@ -151,6 +200,18 @@ final class _Exporter implements ResultExporter {
   ) async => disk.files.containsKey(path)
       ? const Ok(null)
       : const Err(ExportFailure(code: ExportFailureCode.fileMismatch));
+
+  @override
+  Future<Result<Map<String, Money>, AppFailure>> readShownTotals(
+    ExportRequest request,
+    String path,
+  ) async {
+    if (disk.excelRefusal case final refusal?) return Err(refusal);
+    return Ok({
+      for (final r in request.ranking.rankedRows)
+        r.employeeId: disk.excelEdits[r.employeeId] ?? r.total,
+    });
+  }
 }
 
 final class _Files implements FileStore {
@@ -261,6 +322,7 @@ Future<StartedApp> _pump(
   bool brokenAudit = false,
   bool brokenBackup = false,
   _Disk? disk,
+  _Share? share,
 }) async {
   final files = disk ?? _Disk();
   final started = await tester.runAsync(() async {
@@ -289,6 +351,7 @@ Future<StartedApp> _pump(
         fileStoreProvider.overrideWithValue(_Files(files)),
         resultExporterProvider.overrideWithValue(_Exporter(files)),
         backupServiceProvider.overrideWithValue(_Backup(fail: brokenBackup)),
+        shareActionsProvider.overrideWithValue(share ?? _Share()),
         pickXlsxFileProvider.overrideWithValue(
           () async => '/mock/FinSoft_ixrac.xlsx',
         ),
@@ -669,13 +732,11 @@ void main() {
     final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
     expect(runs!.single.status, 'final');
     expect(runs.single.outputSha256, disk.files.values.single);
+    // S26: an approved file can be shared.
+    expect(find.text(l10n.resultShareLocked), findsNothing);
     expect(
-      tester
-          .widget<AppButton>(
-            find.widgetWithText(AppButton, l10n.resultShareLocked),
-          )
-          .onPressed,
-      isNull,
+      tester.widget<AppButton>(find.byKey(ResultView.shareKey)).onPressed,
+      isNotNull,
     );
   });
 
@@ -1052,5 +1113,205 @@ void main() {
     expect(find.text(l10n.resultFileName('Dekabr')), findsOneWidget);
     final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
     expect(runs!.single.outputPath, disk.files.keys.single);
+  });
+
+  Future<void> approveDay(WidgetTester tester) async {
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+  }
+
+  bool enabled(WidgetTester tester, Key key) =>
+      tester.widget<AppButton>(find.byKey(key)).onPressed != null;
+
+  testWidgets('before approval: Excel opens the draft read-only or for '
+      'editing, and "Paylaş" stays locked', (tester) async {
+    final disk = _Disk();
+    final share = _Share();
+    await _pump(tester, disk: disk, share: share);
+    final path = disk.files.keys.single;
+    expect(enabled(tester, ResultView.shareKey), isFalse);
+    expect(find.text(l10n.resultShareLocked), findsOneWidget);
+
+    await tester.tap(find.byKey(ResultView.openExcelKey));
+    await tester.pump();
+    expect(share.calls, ['readOnly:$path']);
+    expect(find.text(l10n.toastOpenReadOnly), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    await tester.tap(find.byKey(ResultView.editExcelKey));
+    await tester.pump();
+    expect(share.calls.last, 'edit:$path');
+    expect(find.text(l10n.toastOpenEdit), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('after approval: editing is locked, "Paylaş" opens the menu, '
+      'and each item acts on the approved file; nothing is sent', (
+    tester,
+  ) async {
+    final disk = _Disk();
+    final share = _Share();
+    await _pump(tester, disk: disk, share: share);
+    await approveDay(tester);
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    final path = disk.files.keys.single;
+    expect(enabled(tester, ResultView.editExcelKey), isFalse);
+    expect(enabled(tester, ResultView.openExcelKey), isTrue);
+    expect(find.byKey(ResultView.shareMenuKey), findsNothing);
+
+    Future<void> pick(ShareItem item, String toast) async {
+      await tester.tap(find.byKey(ResultView.shareKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ResultView.shareMenuKey), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('share-${item.name}')));
+      await tester.pump();
+      expect(find.text(toast), findsOneWidget);
+      expect(find.byKey(ResultView.shareMenuKey), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    }
+
+    await pick(ShareItem.reveal, l10n.toastRevealed);
+    expect(share.calls.last, 'reveal:$path');
+    await pick(ShareItem.copyFile, l10n.toastFileCopied);
+    expect(share.calls.last, 'copy:$path');
+    await pick(ShareItem.email, l10n.toastEmailDraft);
+    expect(share.calls.sublist(share.calls.length - 2), [
+      'copy:$path',
+      'email:${l10n.emailSubject('2026-12-02')}|'
+          '${l10n.emailBody('2026-12-02', 'Reytinq_2026-12-02.xlsx')}',
+    ]);
+    // The mail holds no names or amounts.
+    expect(share.calls.last, isNot(contains('gasimova')));
+    expect(share.calls.last, isNot(contains('2100')));
+  });
+
+  testWidgets('a share action that fails says why', (tester) async {
+    await _pump(tester, share: _Share(fail: true));
+    await tester.tap(find.byKey(ResultView.openExcelKey));
+    await tester.pump();
+    expect(find.text(l10n.failureShareAction), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('an amount changed in Excel shows as a red row when the '
+      'review opens; it is approved only through dialog A and the approved '
+      'file is written again', (tester) async {
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
+    final ranking =
+        (_container(tester).read(ratingControllerProvider) as RatingChecked)
+            .checked
+            .ranking;
+    final gunel = ranking.rankedRows.firstWhere(
+      (r) => r.displayName == 'gunel. gasimova',
+    );
+    disk.editInExcel({gunel.employeeId: Money.fromMinorUnits(201000)});
+
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.toastFileReread(1)), findsOneWidget);
+    final g = _row(tester, 'gunel. gasimova');
+    expect(_session(tester).kind(g), ReviewKind.red);
+    expect(_session(tester).shown(g), Money.fromMinorUnits(201000));
+    final audit = await _audit(tester, app);
+    expect(audit.last.$1, 'review_file_reread');
+    expect(audit.last.$2['employee_ids'], [gunel.employeeId]);
+    expect(audit.last.$2.containsKey('shown_minor'), isFalse);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    // Opening again reads nothing new.
+    await _tap(tester, l10n.reviewBack);
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.toastFileReread(1)), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey('review-right-$g')));
+    await tester.pumpAndSettle();
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byKey(const ValueKey('allow-yes')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.toastFileApproved), findsOneWidget);
+    expect(disk.writes, 2, reason: 'the edited file was written again');
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'final');
+    expect(runs.single.outputSha256, disk.files.values.single);
+  });
+
+  testWidgets('a change saved in Excel after the review stops "Bitir" and '
+      'shows the new red row first', (tester) async {
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    final tural = _session(tester).model.right[_row(tester, 'tural. guliyev')];
+    disk.editInExcel({tural.employeeId: Money.fromMinorUnits(100)});
+
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.toastFileReread(1)), findsOneWidget);
+    expect(find.text(l10n.toastFileApproved), findsNothing);
+    expect(_session(tester).unresolvedRedCount, 1);
+    expect(_session(tester).finished, isFalse);
+    expect(
+      tester
+          .widget<AppButton>(find.byKey(const ValueKey('review-finish')))
+          .onPressed,
+      isNull,
+    );
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'draft');
+  });
+
+  testWidgets('an edited file that cannot be read back is refused with the '
+      'cell, and nothing is approved', (tester) async {
+    final disk = _Disk();
+    final app = await _pump(tester, disk: disk);
+    await _tap(tester, l10n.reviewTitle);
+    await tester.tap(find.text(l10n.reviewApproveAll(7)));
+    await tester.pumpAndSettle();
+    disk
+      ..editInExcel(const {})
+      ..excelRefusal = const EditedFileFailure(
+        problem: EditedFileProblem.nameChanged,
+        cell: 'B5',
+      );
+    await tester.tap(find.byKey(const ValueKey('review-finish')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.failureEditedNameChanged('B5')), findsWidgets);
+    final runs = await tester.runAsync(() => app.db.select(app.db.runs).get());
+    expect(runs!.single.status, 'draft');
+  });
+
+  testWidgets('if the re-read cannot be audit-logged the review keeps the '
+      'old amounts and the file is read again next time', (tester) async {
+    final disk = _Disk();
+    await _pump(tester, disk: disk, brokenAudit: true);
+    final checked =
+        (_container(tester).read(ratingControllerProvider) as RatingChecked);
+    final oldSha = checked.output.file!.sha256;
+    final top = checked.checked.ranking.rankedRows.first;
+    disk.editInExcel({top.employeeId: Money.fromMinorUnits(100)});
+    await _tap(tester, l10n.reviewTitle);
+    expect(find.text(l10n.failureAuditWrite), findsOneWidget);
+    expect(find.text(l10n.toastFileReread(1)), findsNothing);
+    final now =
+        (_container(tester).read(ratingControllerProvider) as RatingChecked);
+    expect(now.output.file!.sha256, oldSha);
+    expect(now.review!.unresolvedRedCount, 0);
   });
 }

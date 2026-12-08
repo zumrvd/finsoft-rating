@@ -195,4 +195,10 @@ final class FailingExporter implements ResultExporter {
     ExportRequest request,
     String path,
   ) => inner.verifyFile(request, path);
+
+  @override
+  Future<Result<Map<String, Money>, AppFailure>> readShownTotals(
+    ExportRequest request,
+    String path,
+  ) => inner.readShownTotals(request, path);
 }

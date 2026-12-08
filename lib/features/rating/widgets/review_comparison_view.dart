@@ -1316,11 +1316,20 @@ final class _BottomBar extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
-          Text(
-            status,
-            key: const ValueKey('review-status'),
-            style: AppText.reviewBold12.copyWith(color: color),
+          // A long reason (a failed approval) wraps to two lines and is
+          // cut; the toast shows it in full.
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                status,
+                key: const ValueKey('review-status'),
+                style: AppText.reviewBold12.copyWith(color: color),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+              ),
+            ),
           ),
           ExcludeFocus(
             child: AppButton(

@@ -163,6 +163,13 @@ abstract final class AppText {
     height: 1.4,
   );
 
+  /// Share menu item (13 px, primary2).
+  static const TextStyle menuItem = TextStyle(
+    fontSize: 13,
+    fontWeight: _n,
+    color: AppColors.primary2,
+  );
+
   /// Header bar title.
   static const TextStyle pageTitle = TextStyle(
     fontSize: 18,
@@ -620,6 +627,9 @@ abstract final class AppSizes {
 
   /// Pen / check button next to the file name.
   static const double renameButton = 34;
+
+  /// Share menu item horizontal padding.
+  static const double menuItemPadH = 10;
 
   /// Rename field width.
   static const double renameFieldWidth = 230;

@@ -300,4 +300,66 @@ void main() {
       expect(parseEditedTotal('10000000000'), isNotNull);
     });
   });
+
+  group('applyFileTotals (A-024: amounts changed in Excel)', () {
+    test('changed amounts become red rows, unchanged rows keep their '
+        'approvals, and one event lists the changed employees', () {
+      final start = ReviewSession.start(_model()).approveAll().session;
+      final g = _idx(start, 'gunel. gasimova');
+      final tural = _idx(start, 'tural. guliyev');
+      final chinare = _idx(start, 'chinare. babayeva');
+      expect(start.approved, containsAll([tural, chinare]));
+      final step = start.applyFileTotals({
+        for (final r in start.model.right) r.employeeId: r.expected,
+        start.model.right[g].employeeId: Money.fromMinorUnits(201000),
+        start.model.right[tural].employeeId: Money.fromMinorUnits(100),
+      });
+      final s = step.session;
+      expect(s.kind(g), ReviewKind.red);
+      expect(s.kind(tural), ReviewKind.red);
+      expect(s.approved, isNot(contains(tural)));
+      expect(s.approved, contains(chinare));
+      expect(s.current, s.queue.first);
+      expect(s.unresolvedRedCount, 2);
+      expect(step.event!.code, ReviewEventCode.fileReread);
+      expect(step.event!.employeeIds.toSet(), {
+        start.model.right[g].employeeId,
+        start.model.right[tural].employeeId,
+      });
+      expect(step.event!.count, 2);
+      expect(step.event!.shownMinor, isNull, reason: 'no amounts logged');
+    });
+
+    test('an amount set back to the computed total clears an F2 edit and '
+        'its allowance', () {
+      final s = _withRed().allowCurrentRed().session;
+      final g = _idx(s, 'gunel. gasimova');
+      final step = s.applyFileTotals({
+        s.model.right[g].employeeId: s.model.right[g].expected,
+      });
+      expect(step.session.kind(g), ReviewKind.ok);
+      expect(step.session.allowedRed, isEmpty);
+    });
+
+    test('nothing changed, unknown IDs and negative amounts change '
+        'nothing', () {
+      final s = ReviewSession.start(_model());
+      final same = s.applyFileTotals({
+        for (final r in s.model.right) r.employeeId: r.expected,
+        'nobody': Money.fromMinorUnits(5),
+        s.model.right.first.employeeId: Money.fromMinorUnits(-1),
+      });
+      expect(same.event, isNull);
+      expect(identical(same.session, s), isTrue);
+    });
+
+    test('a finished review is never changed', () {
+      final s = ReviewSession.start(_model()).approveAll().session;
+      final done = s.finish().session;
+      final step = done.applyFileTotals({
+        s.model.right.first.employeeId: Money.fromMinorUnits(1),
+      });
+      expect(step.event, isNull);
+    });
+  });
 }

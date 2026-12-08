@@ -71,3 +71,12 @@ guide does not specify and the literal reading that was taken.
 5. **Backup warning.** A warn-coloured line under the file name when the post-run backup failed.
 6. **Recovery dialog.** Standard dialog, one `Aydındır` button (focused), lines for closed dates, deleted files and kept files.
 
+### S26 (file actions, share menu)
+
+1. **Edit lock.** After approval `Excel-də redaktə et` stays visible but disabled with the lock icon.
+2. **Share menu place.** The menu opens right under the `Paylaş` button inside the result card, full card width; it closes after a pick or a second tap on `Paylaş`.
+3. **E-mail toast.** The guide's `E-poçt qaralaması açılır` gets ` — faylı Ctrl+V ilə əlavə edin`, because a `mailto:` draft cannot carry the file.
+4. **Finish toast.** Now the guide's `Fayl təsdiqləndi — indi paylaşmaq olar` (the share menu exists).
+5. **Re-read toast.** `Excel-dəki dəyişikliklər oxundu: N məbləğ fərqlidir` (not in the guide).
+6. **Bottom bar status.** Two lines at most, cut with an ellipsis; the toast carries the full text.
+
